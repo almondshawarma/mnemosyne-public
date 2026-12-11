@@ -5,38 +5,35 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Mnemosyne">
-<meta name="theme-color" content="#e8ecf1" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#0f141b" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#F9F6EF" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0A0A0F" media="(prefers-color-scheme: dark)">
 <title>Mnemosyne review</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%232f4fb5'/%3E%3Ctext x='16' y='22' font-size='17' text-anchor='middle' fill='white' font-family='Georgia'%3EM%3C/text%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230A0A0F'/%3E%3Ctext x='16' y='22' font-size='17' text-anchor='middle' fill='%23E88C2A' font-family='Georgia'%3EM%3C/text%3E%3C/svg%3E">
 <script>
   window.MathJax = { tex: { inlineMath: [["\\(", "\\)"]], displayMath: [["\\[", "\\]"]] },
                      options: { enableMenu: false }, startup: { typeset: false } };
 </script>
 <script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Playfair+Display:ital,wght@0,500;0,700;1,500&family=Source+Serif+4:ital,opsz,wght@0,8..60,300..600;1,8..60,300..500&display=swap">
+<link rel="stylesheet" href="/web/helios_tokens.css">
 <style>
-:root {
-  --ground: #e8ecf1; --face: #fbfcfd; --ink: #17202e; --muted: #5a6677; --line: #d3dae3;
-  --accent: #2f4fb5; --accent-ink: #fff; --approve: #237a4b; --edit: #9a6208; --reject: #b3261e;
-  --ask-bg: #fff4dc; --ask-ink: #6b4a05; --warn-bg: #fdeceb; --chip: #eef1f6;
-  --serif: "Iowan Old Style", "Source Serif 4", Georgia, serif;
-  --sans: -apple-system, "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
-  --mono: ui-monospace, "IBM Plex Mono", Consolas, monospace;
-}
-@media (prefers-color-scheme: dark) {
-  :root {
-    color-scheme: dark;
-    --ground: #0f141b; --face: #18202a; --ink: #e3e8ef; --muted: #97a3b4; --line: #2b3542;
-    --accent: #8aa4f2; --accent-ink: #0f141b; --approve: #5cc08a; --edit: #e2a743; --reject: #f07b72;
-    --ask-bg: #33290f; --ask-ink: #f0cf86; --warn-bg: #3a1f1e; --chip: #222c38;
-  }
-}
+/* Palette, type and corners: helios.css (linked below), from Aman's Helios tokens. */
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
-body { margin: 0; background: var(--ground); color: var(--ink); font: 16px/1.45 var(--sans);
+body { margin: 0; background: var(--ground); color: var(--ink); font: 16px/1.45 var(--body);
        padding: env(safe-area-inset-top) 0 calc(env(safe-area-inset-bottom) + 24px); }
-main { max-width: 760px; margin: 0 auto; padding: 0 16px; }
-header.top { position: sticky; top: 0; z-index: 5; background: var(--ground); padding: 14px 0 10px;
+:root { --fit: 1000px; }   /* wider than this, the page scales with the window (helios.css) */
+main { max-width: 840px; margin: 0 auto; padding: 0 16px; }
+header.top { position: sticky; top: 0; z-index: 5; background: var(--ground); }
+nav.pages { display: flex; gap: 2px; align-items: center; }
+nav.pages a { font: 500 14px var(--body); text-decoration: none; color: var(--accent); padding: 6px 9px; border-radius: var(--radius); }
+nav.pages a[aria-current="page"] { background: var(--chip); color: var(--ink); }
+button.refresh { min-height: 34px; padding: 4px 10px; font-size: 14px; white-space: nowrap; }
+button.refresh:disabled { opacity: .55; cursor: progress; }
+@media (max-width: 480px) { button.refresh .lbl { display: none; } nav.pages a { padding: 6px 7px; } }
+header.top { padding: 14px 0 10px;
              border-bottom: 1px solid var(--line); margin-bottom: 14px; }
 .row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .grow { flex: 1; }
@@ -45,26 +42,26 @@ h2 { font: 600 17px/1.3 var(--serif); margin: 22px 0 10px; }
 .muted { color: var(--muted); }
 .small { font-size: 13px; }
 .tabs { display: flex; gap: 6px; margin-top: 10px; }
-.tab { flex: 1; border: 1px solid var(--line); background: var(--face); color: var(--ink); border-radius: 10px;
-       padding: 8px 10px; font: 500 15px var(--sans); }
+.tab { flex: 1; border: 1px solid var(--line); background: var(--face); color: var(--ink); border-radius: var(--radius);
+       padding: 8px 10px; font: 500 15px var(--body); }
 .tab[aria-selected="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
-button, .btn { font: 500 15px var(--sans); border-radius: 10px; border: 1px solid var(--line);
+button, .btn { font: 500 15px var(--body); border-radius: var(--radius); border: 1px solid var(--line);
                background: var(--face); color: var(--ink); padding: 9px 14px; min-height: 42px; cursor: pointer; }
 button:disabled { opacity: .5; }
 .approve { background: var(--approve); border-color: var(--approve); color: #fff; }
 .reject { color: var(--reject); border-color: var(--reject); background: transparent; }
 .editb { color: var(--edit); border-color: var(--edit); background: transparent; }
 .plain { border: none; background: none; color: var(--accent); padding: 6px 4px; min-height: 0; }
-a.plain { font: 500 15px var(--sans); text-decoration: none; }
-.batch { background: var(--face); border: 1px solid var(--line); border-radius: 14px; margin-bottom: 18px; overflow: hidden; }
+a.plain { font: 500 15px var(--body); text-decoration: none; }
+.batch { background: var(--face); border: 1px solid var(--line); border-radius: var(--radius); margin-bottom: 18px; overflow: hidden; }
 .batch > .head { padding: 12px 14px; border-bottom: 1px solid var(--line); }
 .batch .title { font: 600 16px var(--serif); }
 .card { padding: 14px; border-bottom: 1px solid var(--line); }
 .card:last-child { border-bottom: none; }
 .card.done { opacity: .55; }
 .card.done .actions { display: none; }
-.chip { display: inline-block; font-size: 12px; padding: 2px 8px; border-radius: 999px; background: var(--chip); color: var(--muted); }
-.reason { font-size: 14px; border-radius: 10px; padding: 8px 10px; margin: 8px 0; background: var(--chip); }
+.chip { display: inline-block; font-size: 12px; padding: 2px 8px; border-radius: var(--radius-xs); background: var(--chip); color: var(--muted); }
+.reason { font-size: 14px; border-radius: var(--radius); padding: 8px 10px; margin: 8px 0; background: var(--chip); }
 .reason.question { background: var(--ask-bg); color: var(--ask-ink); }
 .reason.failed { background: var(--warn-bg); }
 .field { margin: 8px 0; }
@@ -77,35 +74,35 @@ summary { color: var(--muted); font-size: 13px; cursor: pointer; }
 .verdict { font-weight: 600; font-size: 14px; margin-top: 8px; }
 .problems { color: var(--reject); font-size: 14px; margin-top: 8px; }
 textarea, input[type=text], input[type=password], select {
-  width: 100%; font: 16px var(--sans); color: var(--ink); background: var(--ground);
-  border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; }
+  width: 100%; font: 16px var(--body); color: var(--ink); background: var(--ground);
+  border: 1px solid var(--line); border-radius: var(--radius); padding: 8px 10px; }
 textarea { font-family: var(--mono); font-size: 14px; resize: vertical; min-height: 44px; }
 label.f { display: block; font-size: 12px; color: var(--muted); margin: 10px 0 4px; text-transform: uppercase; letter-spacing: .05em; }
-.exam { background: var(--face); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; margin-bottom: 10px; }
+.exam { background: var(--face); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 14px; margin-bottom: 10px; }
 .exam .when { font-size: 13px; color: var(--muted); }
 .pill-ok { color: var(--approve); font-weight: 600; font-size: 13px; }
 .pill-no { color: var(--edit); font-weight: 600; font-size: 13px; }
 .empty { text-align: center; padding: 40px 10px; color: var(--muted); }
-.gate { max-width: 420px; margin: 12vh auto 0; background: var(--face); border: 1px solid var(--line); border-radius: 14px; padding: 20px; }
+.gate { max-width: 420px; margin: 12vh auto 0; background: var(--face); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; }
 a.exam { display: block; color: inherit; text-decoration: none; }
 .back { display: inline-block; margin: 4px 0 8px; color: var(--accent); text-decoration: none; font-size: 15px; }
 .filters { display: flex; gap: 6px; margin: 10px 0 14px; }
 .filters button { flex: 1; min-height: 36px; padding: 6px 8px; font-size: 14px; }
 .filters button[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
-.bar { height: 6px; border-radius: 3px; background: var(--chip); overflow: hidden; margin-top: 8px; }
+.bar { height: 6px; border-radius: var(--radius-xs); background: var(--chip); overflow: hidden; margin-top: 8px; }
 .bar > span { display: block; height: 100%; background: var(--approve); }
 .why { font-size: 14px; color: var(--muted); margin: 8px 0; border-left: 2px solid var(--line); padding-left: 10px; }
 .why .chip { margin: 0 4px 4px 0; }
-details.ctx { font-size: 14px; border: 1px dashed var(--line); border-radius: 10px; padding: 6px 10px; margin: 8px 0; }
+details.ctx { font-size: 14px; border: 1px dashed var(--line); border-radius: var(--radius); padding: 6px 10px; margin: 8px 0; }
 details.ctx .field { opacity: .75; }
 .said { border-left: 2px solid var(--reject); padding-left: 10px; margin-top: 6px; }
 .skip { display: flex; gap: 10px; align-items: flex-start; padding: 10px 0; border-bottom: 1px solid var(--line); }
 .skip:last-child { border-bottom: none; }
 .skip button { min-height: 34px; padding: 5px 10px; font-size: 13px; white-space: nowrap; }
 .skip button[aria-pressed="true"] { background: var(--approve); border-color: var(--approve); color: #fff; }
-.panel { background: var(--face); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; margin-bottom: 16px; }
+.panel { background: var(--face); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 14px; margin-bottom: 16px; }
 .toast { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 18px); transform: translateX(-50%);
-         background: var(--ink); color: var(--ground); padding: 10px 16px; border-radius: 10px; font-size: 14px;
+         background: var(--ink); color: var(--ground); padding: 10px 16px; border-radius: var(--radius); font-size: 14px;
          opacity: 0; transition: opacity .2s; pointer-events: none; max-width: 90vw; }
 .toast.show { opacity: 1; }
 .label { font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin: 12px 0 2px; }
@@ -117,6 +114,7 @@ details.ctx .field { opacity: .75; }
 .tab { white-space: nowrap; }
 [hidden] { display: none !important; }
 </style>
+<link rel="stylesheet" href="/web/helios.css">
 </head>
 <body>
 <main>
@@ -134,17 +132,17 @@ details.ctx .field { opacity: .75; }
     <header class="top">
       <div class="row">
         <h1 class="grow">Mnemosyne</h1>
-        <a class="plain" href="/watch">Watch</a>
-        <button class="plain" id="refresh" type="button">Refresh</button>
-        <button class="plain" id="forget" type="button">Forget token</button>
+        <nav class="pages" aria-label="Mnemosyne pages"><a href="/review" aria-current="page">Review</a><a href="/watch">Watch</a><a href="/study">Study</a></nav>
+        <button class="refresh" id="refresh" type="button" title="Refresh" aria-label="Refresh">↻<span class="lbl"> Refresh</span></button>
       </div>
-      <div id="summary" class="muted small"></div>
+      <div class="row"><div id="summary" class="muted small grow"></div><button class="plain small" id="forget" type="button">Forget token</button></div>
       <div class="tabs" role="tablist">
         <button class="tab" role="tab" id="tab-reviews" aria-selected="true" type="button">From Claude</button>
         <button class="tab" role="tab" id="tab-cards" aria-selected="false" type="button">Waiting</button>
         <button class="tab" role="tab" id="tab-questions" aria-selected="false" type="button">Questions</button>
         <button class="tab" role="tab" id="tab-read" aria-selected="false" type="button">Read</button>
         <button class="tab" role="tab" id="tab-leeches" aria-selected="false" type="button">Leeches</button>
+        <button class="tab" role="tab" id="tab-sources" aria-selected="false" type="button">Sources</button>
         <button class="tab" role="tab" id="tab-exams" aria-selected="false" type="button">Exams</button>
       </div>
     </header>
@@ -153,6 +151,7 @@ details.ctx .field { opacity: .75; }
     <div id="view-questions" hidden></div>
     <div id="view-read" hidden></div>
     <div id="view-leeches" hidden></div>
+    <div id="view-sources" hidden></div>
     <div id="view-exams" hidden></div>
   </section>
 </main>
@@ -162,7 +161,7 @@ details.ctx .field { opacity: .75; }
 "use strict";
 const KEY = "mn-approve-token";
 const HIDDEN = new Set(["MnemosyneID", "Source", "SourceLink", "AudioFront", "AudioBack", "TargetAudio",
-                        "SoundAudio", "ExampleAudio", "PromptAudio", "Video"]);
+                        "SoundAudio", "ExampleAudio", "PromptAudio", "Video", "Image", "Occlusion"]);
 const OWNED = new Set(["MnemosyneID", "AudioFront", "AudioBack", "TargetAudio", "SoundAudio", "ExampleAudio",
                        "PromptAudio", "Video"]);
 const $ = (id) => document.getElementById(id);
@@ -186,7 +185,8 @@ function toast(msg) {
 
 // Card fields come from LLM output: escape everything, then allow a few attribute-free formatting tags back.
 function safe(html) {
-  const esc = String(html ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  // A visual card's photo (figures.front_image) shows through its button below, not as markup
+  const esc = String(html ?? "").replace(/<img src="mn_fig_[0-9a-f]+\.(?:png|jpg)"[^>]*>/g, "[photo]").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
   return esc.replace(/&lt;(\/?)(b|i|u|em|strong|sub|sup|br|div|p|ul|ol|li)\s*\/?&gt;/gi, "<$1$2>");
 }
 function text(s) { return safe(s).replace(/<[^>]*>/g, ""); }
@@ -223,16 +223,17 @@ async function load() {
   const cards = data.batches.reduce((n, b) => n + b.drafts.length, 0) + (data.stuck || []).length;
   const failed = (data.documents || []).filter((d) => !d.waiting_on_gateway).length;
   const unmapped = data.exams.filter((e) => e.kind === "exam" && !e.confirmed).length;
-  const open = data.reviews.filter((r) => r.status === "open").length;
+  const open = data.reviews.filter((r) => r.status === "open").length + (data.guides || []).filter((g) => g.status === "waiting").length;
   const leeches = (data.leeches || []).length;
   $("summary").textContent = `${open} review${open === 1 ? "" : "s"} from Claude · ${cards} card${cards === 1 ? "" : "s"} waiting · ${failed ? `${failed} document${failed === 1 ? "" : "s"} failed · ` : ""}${leeches} leech${leeches === 1 ? "" : "es"} · ${data.maps.length} map${data.maps.length === 1 ? "" : "s"} to confirm · ${unmapped} exam${unmapped === 1 ? "" : "s"} without coverage`;
   $("tab-leeches").textContent = `Leeches${leeches ? ` (${leeches})` : ""}`;
+  sourcesTab();
   const qn = (data.questions || []).length;
   $("tab-questions").textContent = `Questions${qn ? ` (${qn})` : ""}`;
   $("tab-reviews").textContent = `From Claude${open ? ` (${open})` : ""}`;
   $("tab-cards").textContent = `Waiting${cards + failed ? ` (${cards + failed})` : ""}`;
   $("tab-exams").textContent = `Exams${data.maps.length + unmapped ? ` (${data.maps.length + unmapped})` : ""}`;
-  renderCards(); renderExams(); renderLeeches(); renderQuestions();
+  renderCards(); renderExams(); renderLeeches(); renderQuestions(); renderSources();
   await route();
 }
 
@@ -324,7 +325,7 @@ function documentsHtml() {
       <div class="reason ${d.waiting_on_gateway ? "" : "failed"}">${text(d.problem || d.error)}</div>
       <div class="small muted">${text(when)}</div>
       ${d.waiting_on_gateway ? "" : `<details><summary>The error</summary><div class="small muted">${text(d.error)}</div></details>
-      <div class="actions"><button class="approve" data-d="retry" type="button">Try again</button></div>`}
+      <div class="actions"><button class="approve" data-d="retry" type="button">Try again</button><button data-d="clear" type="button">Nothing to card</button></div>`}
       <div class="slot"></div><div class="verdict"></div></div>`;
     }).join("")}</section>`;
 }
@@ -398,6 +399,21 @@ $("view-cards").addEventListener("click", async (ev) => {
   const docEl = btn.closest("[data-doc]");
   if (docEl) {
     const d = data.documents[+docEl.dataset.doc], verdict = docEl.querySelector(".verdict");
+    if (btn.dataset.d === "clear") {
+      // Already carded, a duplicate, or not worth cards: it leaves the list with his reason kept on the job
+      const note = (prompt("Why does it need no cards? (kept with the document)", "already carded") || "").trim();
+      if (!note) return;
+      btn.disabled = true;
+      try {
+        const res = await api(`/pipeline/document/${d.doc_id}/clear`,
+          { method: "POST", body: JSON.stringify({ job: d.job, note }) });
+        docEl.classList.add("done"); docEl.querySelector(".actions").remove();
+        verdict.textContent = res.cleared ? "✓ Cleared: nothing to card" : "✓ Already cleared";
+        verdict.style.color = "var(--approve)";
+        setTimeout(load, 3000);
+      } catch (e) { toast(e.message); btn.disabled = false; }
+      return;
+    }
     btn.disabled = true; btn.textContent = "Working… a lecture can take a few minutes";
     try {
       const res = await api(`/pipeline/document/${d.doc_id}?job=${encodeURIComponent(d.job)}`, { method: "POST" });
@@ -494,24 +510,58 @@ function lectureOf(tags) {
   return m ? `L${m[1]}` : "";
 }
 // The recording or video a card gets when it's written (audio.py), playable before approving it
-const MEDIA = { "M-IPA": ["Symbol", "▶ Play the recording"], "M-Sign": ["Gloss", "▶ Show the video"] };
+const MEDIA = { "M-IPA": ["Symbol", "▶ Play the recording"], "M-Sign": ["Gloss", "▶ Show the video"],
+                "M-Lang": ["Target", "▶ Hear it", "Lang"] };
 function mediaHtml(noteType, fields) {
+  if (noteType === "M-Occlusion") return figureHtml(fields || {});
+  const photo = /src="(mn_fig_[0-9a-f]+\.(?:png|jpg))"/.exec(Object.values(fields || {}).join(" "));
+  if (photo) return `<div class="media"><button type="button" class="plain" data-figure="${photo[1]}" data-boxes="[]">▶ Show the photo</button></div>`;
   const spec = MEDIA[noteType], key = spec && fields ? text(fields[spec[0]] || "") : "";
-  return key ? `<div class="media"><button type="button" class="plain" data-media="${safe(noteType)}" data-key="${key.replace(/"/g, "&quot;")}">${spec[1]}</button></div>` : "";
+  const lang = spec && spec[2] && fields ? text(fields[spec[2]] || "") : "";
+  return key ? `<div class="media"><button type="button" class="plain" data-media="${safe(noteType)}" data-key="${key.replace(/"/g, "&quot;")}" data-lang="${lang.replace(/"/g, "&quot;")}">${spec[1]}</button></div>` : "";
 }
+
+// A figure card (figures.py): the cropped slide with each region it hides, numbered as its cards are (c1, c2, …)
+function figureHtml(fields) {
+  const m = /src="(mn_fig_[0-9a-f]+\.(?:png|jpg))"/.exec(fields.Image || "");
+  if (!m) return "";
+  const boxes = [...(fields.Occlusion || "").matchAll(/c(\d+)::image-occlusion:rect:left=([\d.]+):top=([\d.]+):width=([\d.]+):height=([\d.]+)/g)]
+    .map((b) => b.slice(1).map(Number));
+  return `<div class="media"><button type="button" class="plain" data-figure="${m[1]}" data-boxes="${safe(JSON.stringify(boxes))}">▶ Show the figure (${new Set(boxes.map((b) => b[0])).size} hidden)</button></div>`;
+}
+
+async function showFigure(btn) {
+  const box = btn.parentElement, regions = JSON.parse(btn.dataset.boxes || "[]");
+  btn.disabled = true; btn.textContent = "Loading…";
+  try {
+    const res = await fetch(`/figures/${encodeURIComponent(btn.dataset.figure)}`, { headers: { "Authorization": "Bearer " + token() } });
+    if (!res.ok) throw new Error(String(res.status));
+    const url = URL.createObjectURL(await res.blob());
+    const masks = regions.map(([n, x, y, w, h]) =>
+      `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#E88C2A" fill-opacity="0.85" stroke="#0A0A0F" stroke-width="0.003"/>` +
+      `<text x="${x + w / 2}" y="${y + h / 2}" font-size="0.035" fill="#0A0A0F" text-anchor="middle" dominant-baseline="central">${n}</text>`).join("");
+    box.innerHTML = `<div style="position:relative;max-width:560px"><img src="${url}" style="width:100%;display:block;border-radius: var(--radius)">
+      <svg viewBox="0 0 1 1" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%">${masks}</svg></div>
+      <div class="small muted">Each number is one card: that region is asked, the others stay covered.</div>`;
+  } catch (e) { btn.disabled = false; btn.textContent = "Couldn't load it — tap to retry"; }
+}
+document.addEventListener("click", (e) => {
+  const btn = e.target.closest && e.target.closest("button[data-figure]");
+  if (btn) { e.preventDefault(); e.stopPropagation(); showFigure(btn); }
+}, true);
 
 async function playMedia(btn) {
   const box = btn.parentElement;
   btn.disabled = true; btn.textContent = "Loading…";
   try {
-    const q = new URLSearchParams({ note_type: btn.dataset.media, key: btn.dataset.key });
+    const q = new URLSearchParams({ note_type: btn.dataset.media, key: btn.dataset.key, lang: btn.dataset.lang || "" });
     const res = await fetch(`/media/preview?${q}`, { headers: { "Authorization": "Bearer " + token() } });
     if (res.status === 404) { box.innerHTML = `<span class="small muted">No file for this card yet: it would be written without one.</span>`; return; }
     if (!res.ok) throw new Error(String(res.status));
     const blob = await res.blob(), url = URL.createObjectURL(blob);
     const video = blob.type.startsWith("video/");
     box.innerHTML = video
-      ? `<video controls autoplay muted playsinline loop src="${url}" style="width:100%;max-width:420px;border-radius:8px"></video>`
+      ? `<video controls autoplay muted playsinline loop src="${url}" style="width:100%;max-width:420px;border-radius: var(--radius)"></video>`
       : `<audio controls autoplay src="${url}"></audio>`;
   } catch (e) { btn.disabled = false; btn.textContent = "Couldn't load it — tap to retry"; }
 }
@@ -530,16 +580,56 @@ function verdictText(it) {
     + (it.reason ? ` — ${it.reason}` : "");
 }
 
+// Guides a chat proposed (mnemosyne_guide_submit): nothing is filed until File here
+function guidesHtml() {
+  const list = data.guides || [];
+  if (!list.length) return "";
+  return `<h2 id="guides">Guides to file</h2>` + list.map((g) => `<div class="exam" data-guide="${text(g.id)}">
+      <div class="row"><b class="grow">${text(g.title)}</b><span class="${g.status === "failed" ? "pill-no" : "chip"}">${text(g.status)}</span></div>
+      <div class="when">${text(g.exam || "~Guide::" + g.deck)} · ${text((g.courses || []).join(", "))} · ${Math.round(g.size / 1024)} KB · proposed ${text(String(g.created_at).slice(0, 10))}</div>
+      ${g.note ? `<div class="small">${text(g.note)}</div>` : ""}
+      ${g.error ? `<div class="reason failed">${text(g.error)}</div>` : ""}
+      <ol class="small">${(g.sections || []).map((s) => `<li>${text(s.name)}${s.page ? ` · p. ${s.page}` : ""} · ${s.notes} existing card${s.notes === 1 ? "" : "s"}</li>`).join("")}</ol>
+      <div class="actions"><button class="plain" data-guide-go="pdf" type="button">Open PDF</button>
+        <button class="approve" data-guide-go="file" type="button">File</button>
+        <button class="reject" data-guide-go="reject" type="button">Reject</button></div>
+      <p class="small muted">File puts it in Paperless (type Guide) and builds its section decks now; its cards stay on Waiting.</p>
+    </div>`).join("");
+}
+
+$("view-reviews").addEventListener("click", async (ev) => {
+  const btn = ev.target.closest("button[data-guide-go]"); if (!btn) return;
+  const id = btn.closest("[data-guide]").dataset.guide, go = btn.dataset.guideGo;
+  if (go === "pdf") {
+    const win = window.open("", "_blank");   // opened inside the tap, so iOS allows it
+    try {
+      const res = await fetch(`/guides/proposals/${encodeURIComponent(id)}/pdf`, { headers: { "Authorization": "Bearer " + token() } });
+      if (!res.ok) throw new Error(`${res.status}: ${(await res.text()).slice(0, 200)}`);
+      const url = URL.createObjectURL(await res.blob());
+      if (win) win.location = url; else location.href = url;
+    } catch (e) { if (win) win.close(); toast(e.message); }
+    return;
+  }
+  if (go === "reject" && !confirm("Reject this guide? Nothing is filed.")) return;
+  btn.disabled = true;
+  try {
+    if (go === "file") toast("Filing… building the decks takes a minute");
+    const res = await api(`/guides/proposals/${encodeURIComponent(id)}/decision`, { method: "POST", body: JSON.stringify({ action: go }) });
+    toast(go === "file" ? `Filed as Paperless ${res.doc_id}${res.linked_cards ? ` · ${res.linked_cards} cards linked` : ""}` : "Rejected");
+    await load(); showTab("reviews");
+  } catch (e) { toast(e.message); await load(); showTab("reviews"); }
+});
+
 function renderReviewList() {
   const view = $("view-reviews");
   const list = data.reviews;
-  view.innerHTML = list.length ? `<h2>Batches Claude wrote for you</h2>` + list.map((r) => {
+  view.innerHTML = guidesHtml() + (list.length ? `<h2>Batches Claude wrote for you</h2>` + list.map((r) => {
     const pct = r.cards ? Math.round(100 * (r.decided || 0) / r.cards) : 0;
     return `<a class="exam" href="#r/${encodeURIComponent(r.id)}">
       <div class="row"><b class="grow">${text(r.title)}</b><span class="chip">${text(r.kind)}</span></div>
       <div class="when">${r.decided || 0} of ${r.cards} decided · ${r.status === "reviewed" ? "finished, waiting for Claude" : "open"}</div>
       <div class="bar"><span style="width:${pct}%"></span></div></a>`;
-  }).join("") : `<div class="empty">No batches from Claude right now. Ask for cards "reviewed on the page" in any session.</div>`;
+  }).join("") : (data.guides || []).length ? "" : `<div class="empty">No batches from Claude right now. Ask for cards "reviewed on the page" in any session.</div>`);
 }
 
 function itemHtml(it, i) {
@@ -964,6 +1054,85 @@ $("view-leeches").addEventListener("click", async (ev) => {
   } catch (e) { toast(e.message); btn.disabled = false; }
 });
 
+// ---------- sources (the source watch, watch.py) ----------
+
+function sourcesTab() {
+  const n = (data.sources || []).reduce((k, e) => k + Math.max(1, e.cards.length), 0);
+  $("tab-sources").textContent = `Sources${n ? ` (${n})` : ""}`;
+}
+
+function sourceCardHtml(c, e, i, k) {
+  return `<div class="card" data-e="${i}" data-c="${k}">
+    <div class="row small"><span class="chip">${text(c.deck)}</span><span class="chip">matched ${text(c.matched)}</span></div>
+    ${faceHtml(Object.fromEntries(Object.entries(c.fields).filter(([f]) => !OWNED.has(f) && f !== "Source" && f !== "SourceLink")))}
+    <div class="actions">
+      <button class="approve" data-sv="keep" type="button">Still true</button>
+      ${c.mnemosyne_id ? `<button class="editb" data-sv="edit" type="button">Edit</button>` : ""}
+      <button class="reject" data-sv="retire" type="button">Retire</button></div>
+    <div class="slot"></div><div class="verdict"></div></div>`;
+}
+
+function sourceEventHtml(e, i) {
+  const d = e.detail || {}, names = d.names || {};
+  const head = e.kind === "due"
+    ? `<div class="label">Time to recheck</div><div>${text(e.name)}</div>${d.check ? `<div class="small muted">Check: ${text(d.check)}</div>` : ""}`
+    : `<div class="label">Changed ${text((e.detected_at || "").slice(0, 10))}</div><div>${text(e.name)}</div>
+       <div class="small muted">${text(e.old_version || "")} → ${text(e.new_version || "")}</div>
+       ${e.sections.length ? `<div class="small">Sections: ${e.sections.map((s) => text(names[s] || s)).join("; ")}</div>` : `<div class="small">The whole document</div>`}
+       ${d.url ? `<div class="small"><a href="${text(d.url)}" target="_blank" rel="noopener">${text(d.url)}</a></div>` : ""}
+       ${(d.documents || []).slice(0, 1).map((x) => `<div class="small"><a href="${text(x.html_url || "")}" target="_blank" rel="noopener">${text(x.type)} ${text(x.publication_date)}: ${text(x.title)}</a></div>`).join("")}
+       ${e.kept ? `<div class="small">New copy: ${text(e.kept)}</div>` : ""}`;
+  const cards = e.cards.length ? e.cards.map((c, k) => sourceCardHtml(c, e, i, k)).join("")
+    : `<div class="small muted">${e.cards_listed ? "No cards rest on it." : "Cards not listed yet (anki-core was unreachable); the next run lists them."}</div>`;
+  return `<section class="batch" data-e="${i}"><div class="why">${head}</div>${cards}
+    ${e.kind === "due" ? `<div class="actions"><button class="approve" data-recheck="${i}" type="button">Rechecked</button></div>` : ""}</section>`;
+}
+
+function renderSources() {
+  const view = $("view-sources"), list = data.sources || [];
+  view.innerHTML = `<p class="small muted">Documents and facts your cards rest on that changed or came due. Nothing changes in Anki until you tap.
+      Still true leaves the card; Edit rewrites it in place and keeps its history; Retire tags it <code>watch::retired</code> to suspend on Desktop.</p>`
+    + (list.length ? list.map(sourceEventHtml).join("")
+                   : `<div class="empty">Nothing has changed. The watch looks each morning at 05:00.</div>`);
+  typeset(view);
+}
+
+$("view-sources").addEventListener("click", async (ev) => {
+  const btn = ev.target.closest("button"); if (!btn) return;
+  try {
+    if (btn.dataset.recheck != null) {
+      const e = data.sources[+btn.dataset.recheck]; btn.disabled = true;
+      await api(`/sources/${encodeURIComponent(e.key)}/rechecked`, { method: "POST" });
+      data.sources = data.sources.filter((x) => x !== e); renderSources(); sourcesTab(); return;
+    }
+    const el = btn.closest(".card"); if (!el) return;
+    const e = data.sources[+el.dataset.e], c = e && e.cards[+el.dataset.c]; if (!c) return;
+    const slot = el.querySelector(".slot"), sv = btn.dataset.sv, go = btn.dataset.sgo;
+    const send = async (body) => {
+      btn.disabled = true;
+      const res = await api(`/sources/reviews/${c.id}/decision`, { method: "POST", body: JSON.stringify(body) });
+      el.classList.add("done"); slot.innerHTML = "";
+      const v = el.querySelector(".verdict");
+      v.textContent = { kept: "✓ Still true", edited: "✓ Edited in place", retired: "✗ Retired: suspend it on Desktop (tag:watch::retired)" }[res.status] || res.status;
+      v.style.color = res.status === "retired" ? "var(--reject)" : "var(--approve)";
+      e.cards = e.cards.filter((x) => x !== c); sourcesTab();
+    };
+    if (sv === "keep") await send({ verdict: "keep" });
+    else if (sv === "retire") await send({ verdict: "retire" });
+    else if (sv === "edit") {
+      slot.innerHTML = Object.keys(c.fields).filter((f) => !OWNED.has(f) && f !== "Source" && f !== "SourceLink").map((f) =>
+        `<label class="f">${text(f)}</label><textarea data-field="${text(f)}" rows="2"></textarea>`).join("")
+        + `<label class="f">What changed (optional)</label><input type="text" class="reason-in" maxlength="500">`
+        + `<div class="actions"><button class="approve" data-sgo="save" type="button">Save</button><button data-sgo="cancel" type="button">Cancel</button></div>`;
+      slot.querySelectorAll("textarea").forEach((ta) => { ta.value = c.fields[ta.dataset.field] || ""; });
+    } else if (go === "cancel") slot.innerHTML = "";
+    else if (go === "save") {
+      const fields = Object.fromEntries([...slot.querySelectorAll("textarea")].map((ta) => [ta.dataset.field, ta.value]));
+      await send({ verdict: "edit", fields, note: slot.querySelector(".reason-in").value.trim() });
+    }
+  } catch (err) { toast(err.message); btn.disabled = false; }
+});
+
 // ---------- exams ----------
 
 // Cards are tagged course::<code>::lNN-<slug>; a filtered deck takes this search as-is (built on Desktop, PLAN §5.2).
@@ -1070,7 +1239,7 @@ $("view-exams").addEventListener("click", async (ev) => {
 
 // ---------- shell ----------
 
-const TABS = ["reviews", "cards", "questions", "read", "leeches", "exams"];
+const TABS = ["reviews", "cards", "questions", "read", "leeches", "sources", "exams"];
 function showTab(which) {
   for (const t of TABS) {
     $(`tab-${t}`).setAttribute("aria-selected", String(t === which));
@@ -1078,6 +1247,7 @@ function showTab(which) {
   }
   if (which === "cards") typeset($("view-cards"));
   if (which === "leeches") typeset($("view-leeches"));
+  if (which === "sources") typeset($("view-sources"));
   if (which === "questions") typeset($("view-questions"));
 }
 
@@ -1089,19 +1259,22 @@ async function route() {
   if (h === "exams") return showTab("exams");
   if (h === "waiting") return showTab("cards");
   if (h === "leeches") return showTab("leeches");
+  if (h === "sources") return showTab("sources");
   if (h === "questions") return showTab("questions");
   if (h === "read") { showTab("read"); return loadReadings(); }
   renderReviewList();
-  showTab(h === "reviews" || data.reviews.some((r) => r.status === "open") ? "reviews" : "cards");
+  showTab(h === "reviews" || h === "guides" || (data.guides || []).length || data.reviews.some((r) => r.status === "open") ? "reviews" : "cards");
+  if (h === "guides" && $("guides")) $("guides").scrollIntoView();
 }
 $("tab-reviews").onclick = () => { location.hash = "#reviews"; };
 $("tab-cards").onclick = () => { location.hash = "#waiting"; };
 $("tab-leeches").onclick = () => { location.hash = "#leeches"; };
+$("tab-sources").onclick = () => { location.hash = "#sources"; };
 $("tab-questions").onclick = () => { location.hash = "#questions"; };
 $("tab-read").onclick = () => { location.hash = "#read"; };
 $("tab-exams").onclick = () => { location.hash = "#exams"; };
 window.addEventListener("hashchange", () => { if (data) route(); });
-$("refresh").onclick = () => load();
+$("refresh").onclick = async () => { const b = $("refresh"); b.disabled = true; try { await load(); } finally { b.disabled = false; } };
 $("forget").onclick = () => { setToken(""); showGate(); };
 $("gate-form").onsubmit = (ev) => { ev.preventDefault(); setToken($("gate-token").value.trim()); $("gate-token").value = ""; load(); };
 window.addEventListener("load", () => typeset(document.body));

@@ -147,6 +147,49 @@ def listing(con: sqlite3.Connection, status: str = "open", limit: int = 200) -> 
     return [row(r) for r in rows]
 
 
+SEARCHED = ("asked", "sharper", "about", "answer", "lecture_title", "note")
+QUIET = frozenset(["the", "and", "for", "with", "what", "why", "how", "does", "is", "of", "in", "on", "a", "an", "to"])
+
+
+def terms(query: str) -> list[str]:
+    """A topic's words as stems ("eigenvalues" → "eigenvalue", "operators" → "operator"), quiet words left out, so
+    each one matches its forms in a question by prefix."""
+    out: list[str] = []
+    for w in words(query).split():
+        if w in QUIET or len(w) < 2:
+            continue
+        stem = w[:-1] if len(w) > 4 and w.endswith("s") and not w.endswith("ss") else w
+        if stem not in out:
+            out.append(stem)
+    return out
+
+
+def search(con: sqlite3.Connection, query: str, course: str | None = None, status: str = "open",
+           limit: int = 20) -> list[dict[str, Any]]:
+    """Aman's questions on a topic, from every course unless `course` names one: what a guide or a tutor answers where
+    the topic comes up. A question matches when its words (asked, sharper, about, answer, lecture title, note) hold at
+    least half the topic's terms; the most terms first, then the newest. `status` "all" takes every status."""
+    want = terms(query)
+    if not want:
+        return []
+    sql, args = "SELECT * FROM question WHERE 1 = 1", list[str]()
+    if status != "all":
+        sql += " AND status = ?"
+        args.append(status)
+    if course:
+        sql += " AND course = ?"
+        args.append(course.replace(" ", "").upper())
+    need = max(1, -(-len(want) // 2))
+    scored: list[tuple[int, str, dict[str, Any]]] = []
+    for r in con.execute(sql, args):
+        have = set(words(" ".join(str(r[k] or "") for k in SEARCHED)).split())
+        hit = [t for t in want if any(h.startswith(t) for h in have)]
+        if len(hit) >= need:
+            scored.append((len(hit), str(r["created_at"]), row(r) | {"matched": hit}))
+    scored.sort(key=lambda x: (x[0], x[1]), reverse=True)
+    return [q for *_, q in scored[:max(1, min(limit, 100))]]
+
+
 def for_doc(con: sqlite3.Connection, doc_id: int) -> list[dict[str, Any]]:
     return [row(r) for r in con.execute("SELECT * FROM question WHERE doc_id = ? ORDER BY page, id", (doc_id,))]
 

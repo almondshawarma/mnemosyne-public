@@ -1,0 +1,330 @@
+# The source watch (watch.py; docs/design/source-watch.md): what his cards rest on that can change after carding.
+# The job runs daily at 05:00 Chicago and polls each source when its interval has passed. A change becomes a notice
+# on Telegram and a decision per card on /review (Sources): still true, edit, or retire. Nothing reaches Anki
+# without his tap.
+#
+# sources: documents. Each has a detector (cheapest first):
+#   ecfr              eCFR's versions API for a CFR part: version = its latest amendment date; the changed sections
+#                     come from the API too (title, part)
+#   federal-register  documents under a regulation identifier (rin): version = the newest document number
+#   link              the set of links on `page` matching `pattern`: version = those links, sorted
+#   file              the file at `url`: ETag/Last-Modified first (a conditional GET), then SHA-256 of the bytes
+#   version           the highest match of `pattern`'s first group on `page` ('D' for NPR 7123.1D)
+#   reminder          no fetch: comes due every `every` days, for paid or login-only sources
+# baseline: the version his copy is (what Calibre or Paperless holds). A source without one takes its first
+#   successful poll as the baseline and raises nothing.
+# Cards it touches: `book` (the books.yaml key: its src::book::<slug>:: tags, by changed section), `cards` (any Anki
+#   search, e.g. nid:… or tag:watch::<key>), and always tag:watch::<key>.
+# paperless: the document a Paperless-held source lives in; a change adds the new file as a new version.
+# every: days between polls.
+
+user_agent: mnemosyne-source-watch/1.0 (self-hosted study tool)
+host_gap_s: 1.0          # at least this long between two requests to one host
+fail_flag: 3             # failures in a row before the weekly audit flags a source
+
+sources:
+  # ---- regulation: the NRC fusion rule (proposed) and 10 CFR ----
+  - key: nrc-fusion-rule
+    name: NRC "Regulatory Framework for Fusion Machines" (RIN 3150-AL00, docket NRC-2023-0071)
+    detector: federal-register
+    rin: 3150-AL00
+    every: 7
+    baseline: "2026-03865"            # the proposed rule, 91 FR 9476 (2026-02-26)
+    paperless: 730
+    note: Cards say "proposed (Feb 2026)" and carry tag watch::nrc-fusion-rule until the final rule is out.
+  - {key: cfr-10-19,  name: "10 CFR 19",  detector: ecfr, title: 10, part: "19",  book: cfr-19,  every: 7, baseline: "2026-04-29"}
+  - {key: cfr-10-20,  name: "10 CFR 20",  detector: ecfr, title: 10, part: "20",  book: cfr-20,  every: 7, baseline: "2026-10-05"}
+  - {key: cfr-10-21,  name: "10 CFR 21",  detector: ecfr, title: 10, part: "21",  book: cfr-21,  every: 7, baseline: "2026-04-29"}
+  - {key: cfr-10-30,  name: "10 CFR 30",  detector: ecfr, title: 10, part: "30",  book: cfr-30,  every: 7, baseline: "2026-10-05"}
+  - {key: cfr-10-40,  name: "10 CFR 40",  detector: ecfr, title: 10, part: "40",  book: cfr-40,  every: 7, baseline: "2026-10-05"}
+  - {key: cfr-10-50,  name: "10 CFR 50 (incl. App. B, nuclear QA)", detector: ecfr, title: 10, part: "50", book: cfr-50, every: 7, baseline: "2026-11-25"}
+  - {key: cfr-10-52,  name: "10 CFR 52",  detector: ecfr, title: 10, part: "52",  book: cfr-52,  every: 7, baseline: "2026-11-17"}
+  - {key: cfr-10-53,  name: "10 CFR 53",  detector: ecfr, title: 10, part: "53",  book: cfr-53,  every: 7, baseline: "2026-11-25"}
+  - {key: cfr-10-54,  name: "10 CFR 54",  detector: ecfr, title: 10, part: "54",  book: cfr-54,  every: 7, baseline: "2026-11-17"}
+  - {key: cfr-10-55,  name: "10 CFR 55",  detector: ecfr, title: 10, part: "55",  book: cfr-55,  every: 7, baseline: "2026-04-29"}
+  - {key: cfr-10-70,  name: "10 CFR 70",  detector: ecfr, title: 10, part: "70",  book: cfr-70,  every: 7, baseline: "2026-10-05"}
+  - {key: cfr-10-100, name: "10 CFR 100", detector: ecfr, title: 10, part: "100", book: cfr-100, every: 7, baseline: "2026-06-16"}
+  - {key: cfr-10-150, name: "10 CFR 150", detector: ecfr, title: 10, part: "150", book: cfr-150, every: 7, baseline: "2026-06-16"}
+  # named in NCEES's PE Nuclear codes and standards list (October 2027 exam); 835 is DOE's, 40 CFR 261 EPA's
+  - {key: cfr-10-51, name: "10 CFR 51", detector: ecfr, title: 10, part: "51", book: cfr-51, every: 7, baseline: "2026-11-03"}
+  - {key: cfr-10-61, name: "10 CFR 61", detector: ecfr, title: 10, part: "61", book: cfr-61, every: 7, baseline: "2026-01-08"}
+  - {key: cfr-10-62, name: "10 CFR 62", detector: ecfr, title: 10, part: "62", book: cfr-62, every: 7, baseline: "2026-05-15"}
+  - {key: cfr-10-71, name: "10 CFR 71", detector: ecfr, title: 10, part: "71", book: cfr-71, every: 7, baseline: "2026-06-16"}
+  - {key: cfr-10-72, name: "10 CFR 72", detector: ecfr, title: 10, part: "72", book: cfr-72, every: 7, baseline: "2026-11-09"}
+  - {key: cfr-10-835, name: "10 CFR 835", detector: ecfr, title: 10, part: "835", book: cfr-835, every: 7, baseline: "2023-06-26"}
+  - {key: cfr-40-261, name: "40 CFR 261", detector: ecfr, title: 40, part: "261", book: cfr40-261, every: 7, baseline: "2025-09-11"}
+
+  # ---- Texas: DSHS radiation rules (Paperless 731-734) and the engineering board's Act and Rules ----
+  - key: tac-289-201
+    name: 25 TAC §289.201 (general provisions for radioactive material)
+    detector: file
+    url: https://www.dshs.texas.gov/sites/default/files/radiation/pdffiles/Rules/289.201%20General%20Provisions%20for%20Radioactive%20Material.pdf
+    every: 30
+    baseline: 2b0fe9747470983a0d651d1f59adcb25eab278e80e0211c8ee487ac6d31b4cc2
+    paperless: 731
+  - key: tac-289-202
+    name: 25 TAC §289.202 (standards for protection against radiation)
+    detector: file
+    url: https://www.dshs.texas.gov/sites/default/files/radiation/pdffiles/Rules/289.202%20Standards%20for%20Protection%20Against%20Radiation%20from%20Radioactive%20Materials.pdf
+    every: 30
+    baseline: 00138c9dc07462a102f01bbb280c53ae70f30400feca1e6dc1c6cdf6f5d5c690
+    paperless: 732
+  - key: tac-289-229
+    name: 25 TAC §289.229 (accelerators)
+    detector: file
+    url: https://www.dshs.texas.gov/sites/default/files/radiation/pdffiles/Rules/289.229-radiation-safety-requirements-for-accelerators.pdf
+    every: 30
+    baseline: 2c74b41406323ff969c11d8dac8367f0ff4e295ab64fb4c86053badb26be690f
+    paperless: 733
+  - key: tac-289-231
+    name: 25 TAC §289.231 (general provisions and standards for protection against machine-produced radiation)
+    detector: file
+    url: https://www.dshs.texas.gov/sites/default/files/radiation/pdffiles/Rules/231fn_12_2011.pdf
+    every: 30
+    baseline: 2d250fbb22ade3ce1176093c182adaa4070698f1d3f5e8d3e08317b7b67decc4
+    paperless: 734
+  - key: texas-pe-rules
+    name: Texas Engineering and Land Surveying Practice Acts and Rules (TBPELS)
+    detector: file
+    url: https://pels.texas.gov/downloads/lawrules.pdf
+    book: texas-pe-rules
+    every: 30
+    baseline: ba15ab9571e0a90e818153dcbb3ad82ed696b54e9d8d3581e1b548cf43a2bdb5
+
+  # ---- engineering design (T14) ----
+  - key: nspe-code
+    name: NSPE Code of Ethics for Engineers
+    detector: file
+    url: https://www.nspe.org/sites/default/files/resources/pdfs/Ethics/CodeofEthics/NSPECodeofEthicsforEngineers.pdf
+    every: 365
+    baseline: 62847da5598046bbcd24bab7072849dffbb46709b246eb06afbb1110ff8b090a
+    paperless: 728
+  - key: npr-7123
+    name: NPR 7123.1 (NASA SE processes and requirements; D expires 2028-07-05)
+    detector: version
+    page: https://nodis3.gsfc.nasa.gov/displayDir.cfm?t=NPR&c=7123&s=1
+    pattern: 'NPR\s*7123\.1([A-Z])'
+    book: npr-7123
+    every: 30
+    baseline: "D"
+  - key: iter-pcdh
+    name: ITER Plant Control Design Handbook
+    detector: link
+    page: https://www.iter.org/node/2756
+    pattern: '[^"]*plant-control-design-handbook[^"]*\.pdf'
+    book: iter-pcdh
+    every: 30
+    baseline: /sites/default/files/media/2024-04/itr-23-009-plant-control-design-handbook.pdf
+  - key: iter-codac
+    name: ITER CODAC Core System Overview (34SDZ5, a PCDH satellite)
+    detector: link
+    page: https://www.iter.org/machine/supporting-systems/codac/codac-core-system
+    pattern: '[^"]*codac_core_system_overview_34sdz5[^"]*\.pdf'
+    book: iter-codac
+    every: 30
+    baseline: https://www.iter.org/sites/default/files/media/2026-03/codac_core_system_overview_34sdz5_v7_5.pdf
+  - key: nasa-se
+    name: NASA Systems Engineering Handbook (SP-2016-6105 Rev 2)
+    detector: link
+    page: https://www.nasa.gov/reference/systems-engineering-handbook/
+    pattern: '[^"]*systems_engineering_handbook[^"]*\.pdf'
+    book: nasa-se
+    every: 90
+    baseline: https://www.nasa.gov/wp-content/uploads/2018/09/nasa_systems_engineering_handbook_0.pdf
+  - key: fe-other-spec
+    name: FE Other Disciplines exam specification (the FE he plans to take)
+    detector: link
+    page: https://ncees.org/exams/fe-exam/
+    pattern: '[^"]*FE-Other-Disciplines[^"]*\.pdf'
+    every: 90
+    baseline: /wp-content/uploads/2022/09/FE-Other-Disciplines-CBT-specs.pdf
+    paperless: 736
+  - key: fe-mechanical-spec
+    name: FE Mechanical exam specification
+    detector: link
+    page: https://ncees.org/exams/fe-exam/
+    pattern: '[^"]*FE-Mechanical[^"]*\.pdf'
+    every: 90
+    baseline: /wp-content/uploads/2022/09/FE-Mechanical-CBT-specs.pdf
+    paperless: 737
+  - key: pe-nuclear-spec
+    name: PE Nuclear exam specification
+    detector: link
+    page: https://ncees.org/exams/pe-exam/nuclear/
+    pattern: '[^"]*PE-Nuclear[^"]*\.pdf'
+    every: 30
+    baseline: https://ncees.org/wp-content/uploads/2026/11/PE-Nuclear-2027.pdf
+    paperless: 735
+  - key: nfpa-70e
+    name: NFPA 70E (electrical safety in the workplace)
+    detector: version
+    page: https://www.nfpa.org/codes-and-standards/nfpa-70e-standard-development/70e
+    pattern: 'Electrical Safety in the Workplace\W{0,12}(20\d\d) edition'
+    every: 30
+    baseline: "2027"        # NFPA's page lists a 2027 edition (2026-12-04); SOURCES.md planned on 2024
+    # He has no PDF (NFPA's free access is a read-only viewer), so the watch sees editions, never the text: no sections,
+    # no card matching beyond tag:watch::nfpa-70e. When a PDF lands in Calibre or Paperless, add `book:`/`paperless:`.
+  - key: nrc-pe-guides
+    name: NRC Reg Guides and NUREG-1571 on the PE Nuclear list (Paperless 738-744, Calibre 99)
+    detector: reminder
+    every: 120
+    check: >-
+      nrc.gov refuses scripts (403), so check by hand or in the browser pane: the Division 1 Reg Guide index
+      (nrc.gov/regulations-legislation/regulatory-guides-by-division/division-1---power-reactors) against the
+      revisions held. RG 1.3 Rev 2 (withdrawn 2016), 1.7 Rev 3 (2023 review said revise), 1.28 Rev 6, 1.105 Rev 4,
+      1.174 Rev 3, 1.183 Rev 1 (draft Rev 2, DG-1425, July 2026), 1.203 Rev 0; NUREG-1571 (1996). Also NCEES's
+      PE Nuclear codes list (Paperless 735) for guides added or dropped. A new revision goes into its Paperless
+      document as a new version.
+  - key: nqa-1
+    name: ASME NQA-1 (nuclear QA; the next edition after 2024 was expected in 2026)
+    detector: reminder
+    every: 90
+    check: ASME's NQA-1 page and the ANSI webstore, for an edition newer than NQA-1-2024. Paid; never buy, never use a mirror.
+  - key: fe-handbook
+    name: NCEES FE Reference Handbook
+    detector: reminder
+    every: 365
+    book: fe-handbook
+    check: The version on MyNCEES (behind his login) against Calibre's 10.6 (eighth printing, April 2026).
+  - key: pe-nuc-handbook
+    name: NCEES PE Nuclear Reference Handbook
+    detector: reminder
+    every: 180
+    book: pe-nuc-handbook
+    check: The version on MyNCEES (behind his login) against Calibre's 1.6 (August 2026). NCEES revises it more often than the FE's.
+  - key: mit-16842
+    name: MIT 16.842 (Fall 2015)
+    detector: reminder
+    every: 3650
+    check: Static OCW course; nothing to watch.
+  - key: mit-2214
+    name: MIT 22.14 Materials in Nuclear Engineering (Spring 2015; Paperless 808-824, NUEN 265's companion)
+    detector: reminder
+    every: 3650
+    check: Static OCW course; nothing to watch.
+  - key: doe-hdbk-1019
+    name: DOE Fundamentals Handbook, Nuclear Physics and Reactor Theory (DOE-HDBK-1019/1-93 and /2-93; Calibre 131, 136)
+    detector: reminder
+    every: 365
+    book: doe-hdbk-1019-v1
+    cards: "tag:src::book::doe-hdbk-1019-v2::*"
+    check: >-
+      standards.doe.gov's handbook list for a revision or cancellation of DOE-HDBK-1019-93 (January 1993; both
+      volumes are in Calibre).
+
+  # ---- fusion: design and how the machines work (2026-12-04; docs/sources/fusion-reading-list.md) ----
+  - key: iter-ebh
+    name: ITER Engineering Basis Handbook (chapters released on iter.org; Calibre 111-112)
+    detector: link
+    page: https://www.iter.org/node/33373
+    pattern: '[^"]*/sites/default/files/media/[^"]*\.pdf'
+    book: iter-ebh-2
+    cards: "tag:src::book::iter-ebh-1::*"
+    every: 14
+    baseline: >-
+      /sites/default/files/media/2026-06/iter-engineering-basis-handbook_biographies-iter-handbook_v1.pdf
+      https://www.iter.org/sites/default/files/media/2025-12/vol.1_ch.03_introduction_preprint-v01.0.pdf
+      https://www.iter.org/sites/default/files/media/2025-12/vol.1_ch.2_acknowledgements_preprint-v01.0.pdf
+      https://www.iter.org/sites/default/files/media/2026-01/vol.1_ch.01_foreword_preprint-v01.0.pdf
+      https://www.iter.org/sites/default/files/media/2026-01/vol.1_ch.04_role_and_distinctive_feature_dv4qgd_v2_0.pdf
+      https://www.iter.org/sites/default/files/media/2026-02/vol.1_ch.09_gaps_to_fill_beyond_iter_e5ynb7.pdf
+      https://www.iter.org/sites/default/files/media/2026-03/vol.1_ch.05_key_historical_events_dv4z9x.pdf
+      https://www.iter.org/sites/default/files/media/2026-05/ch7.1_combined_files.pdf
+      https://www.iter.org/sites/default/files/media/2026-05/vol.1_ch.07.3_design_evolution_and_techn_dv5c7p_v1_2-code_3.pdf
+      https://www.iter.org/sites/default/files/media/2026-06/vol2.chap-516-engineering-instrumentation_simulation.pdf
+      https://www.iter.org/sites/default/files/media/2026-07/vol.1_ch.06_project_genesis_evolution_dv52fd_v2_1.pdf
+      https://www.iter.org/sites/default/files/media/2026-07/vol.1_ch.08.1_managing_the_design_and_co_e36dsf_v1_3.pdf
+      https://www.iter.org/sites/default/files/media/2026-08/ch6.1_vol2_fully_assembled_emi_2.pdf
+      https://www.iter.org/sites/default/files/media/2026-09/ch.7.2_combined_emi_1.pdf
+      https://www.iter.org/sites/default/files/media/2026-09/ch.8.2_combined.pdf
+      https://www.iter.org/sites/default/files/media/2026-09/ch.8.4_combined_emi.pdf
+      https://www.iter.org/sites/default/files/media/2026-09/ch.8.6_combined_emi.pdf
+      https://www.iter.org/sites/default/files/media/2026-09/vol.1_ch.10_final_observations_and_lesso_e5yw5e_v3.0.pdf
+      https://www.iter.org/sites/default/files/media/2026-10/ch.6.18_combined.pdf
+      https://www.iter.org/sites/default/files/media/2026-10/ch.8.3_combined.pdf
+      https://www.iter.org/sites/default/files/media/2026-10/ch.8.5_combined.pdf
+      https://www.iter.org/sites/default/files/media/2026-11/vol_2._5.5_combined_final.pdf
+    # The 22 links of 2026-12-04 (21 chapters and the editors' biographies). A new or re-released chapter is a changed
+    # set: download it, rerun the compile (two volumes) and replace Calibre's file.
+  - key: iter-reports
+    name: ITER technical reports (Research Plan, R&D needs, codes, vacuum, electrical and cabling handbooks)
+    detector: link
+    page: https://www.iter.org/technical-reports
+    pattern: '[^"]*/sites/default/files/media/[^"]*\.pdf'
+    book: iter-research-plan
+    cards: "tag:src::book::iter-codes::* OR tag:src::book::iter-vacuum::* OR tag:src::book::iter-edh-codes::* OR tag:src::book::iter-emc::* OR tag:src::book::iter-earthing::* OR tag:src::book::iter-cabling::*"
+    every: 30
+    baseline: >-
+      /sites/default/files/media/2024-04/development_of_hts_current_leads_for_the_iter_project_0.pdf
+      /sites/default/files/media/2024-04/iter_cabling_handbook.pdf
+      /sites/default/files/media/2024-04/iter_disruption_mitigation_workshop.pdf
+      /sites/default/files/media/2024-04/iter_research_plan_within_the_staged_approach_leviii_provversion.pdf
+      /sites/default/files/media/2024-04/iter_vacuum_handbook.pdf
+      /sites/default/files/media/2024-04/itr-23-009-plant_control_design_handbook.pdf
+      /sites/default/files/media/2024-04/itr-24-004-baseline-ok.pdf
+      /sites/default/files/media/2024-04/itr-24-005-ok1.pdf
+      /sites/default/files/media/2024-04/itr_20_005_iter_electrical_handbook.pdf
+      /sites/default/files/media/2024-04/itr_20_006_iter_electrical_handbook.pdf
+      /sites/default/files/media/2024-04/itr_20_007_iter_electrical_handbook.pdf
+      /sites/default/files/media/2024-04/itr_20_008_required_rd_in_existing_fusion_facilities_to_support_the_iter_research_plan_v2.pdf
+      /sites/default/files/media/2025-01/itr-24-012-ok.pdf
+      /sites/default/files/media/2025-06/itr-25-005-final.pdf
+      /sites/default/files/media/2026-10/codes_standards_iter_documents_used_f_gvhyw4_v1_3_1.pdf
+    # The 15 report links of 2026-12-04. The PCDH has its own watch (iter-pcdh).
+  - key: doe-fusion-roadmap
+    name: DOE Fusion Science and Technology Roadmap (final, June 2026; Paperless 746)
+    detector: file
+    url: https://www.energy.gov/articles/fusion-st-roadmap
+    paperless: 746
+    every: 30
+    baseline: 749c1113a152295f690f4d17091f3349f0fd386e785853be80781231cc965431   # sha256 of the June 2026 PDF
+  - key: iaea-wfo
+    name: IAEA World Fusion Outlook (annual; 2026 edition in Paperless 745)
+    detector: reminder
+    every: 365
+    paperless: 745
+    check: >-
+      iaea.org refuses scripts (a bot check), so check by hand each November: the IAEA's publications page for a
+      newer World Fusion Outlook than 2026 (the 4th edition, 12 Nov 2026). Its PDF on www-pub.iaea.org fetches
+      fine once known; file it as a new version of Paperless 745.
+  - key: iaea-fusion-safety
+    name: IAEA safety standards and fusion safety publications (Calibre 115-117; INSAG-10 and SF-1 in Paperless)
+    detector: reminder
+    every: 180
+    check: >-
+      The IAEA's safety standards status (iaea.org, by hand): revisions of SSR-2/1 Rev. 1 (2016), GSR Part 3 (2014)
+      and SF-1 (2006); and the fusion Safety Report in preparation since 2025 ("Safety and Regulation
+      Considerations for Fusion Facilities", after TECDOC-2076). File a new one beside TECDOC-2076.
+  - key: fusion-programme-plans
+    name: Fusion plans and machines with no cheap page to poll (JT-60SA, DOE fusion safety standards, SPARC, NSTX-U, Helion, Pacific Fusion)
+    detector: reminder
+    every: 180
+    check: >-
+      JT-60SA's research plan (Calibre 114, v4.0 2018: jt60sa.org for a v5); DOE-STD-6002/6003-96 status on
+      standards.doe.gov (Paperless, current as of 2026-12-04); Helion's blog for new technical posts (its
+      diagnostics posts are joined in one Paperless document) and any peer-reviewed Polaris paper. For the Fusion
+      Machines guide (filed 2026-12-10): SPARC's first-plasma date, NSTX-U's restart date, DIII-D's budget, and any
+      newer diagnostics paper from Pacific Fusion than AMPS §3.7 (Paperless 826).
+
+# Facts: numbers and claims in his cards that drift, with no page cheap enough to poll. Each comes due every `every`
+# days, shows on /review and in the weekly audit, and stays due until he (or a session) marks it rechecked.
+facts:
+  - key: neutron-lifetime
+    claim: Free neutron lifetime ≈880 s; the beam-vs-bottle gap (~888 vs ~878 s, as of 2024)
+    cards: nid:1790456522469,1793072848764
+    check: PDG's neutron listing, and the newest beam and bottle results
+    every: 365
+  - key: us-nuclear-share
+    claim: Share of US electricity from nuclear ≈19%
+    cards: nid:1790457070848
+    check: EIA, "What is U.S. electricity generation by energy source?" (yearly data, published each spring)
+    every: 365
+  - key: dated-claims
+    claim: Every card that says "as of <year>"
+    cards: '"as of 20*"'
+    check: Each claim against its current source; edit or retire on /review
+    every: 365
+  - key: nndc-anchors
+    claim: The nuclear data in data/anchors.yaml (half-lives, masses; NNDC-sourced)
+    check: NNDC (NuDat, AME) for revised values; a change goes through the verify gate's anchors
+    every: 365

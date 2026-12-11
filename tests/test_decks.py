@@ -15,7 +15,7 @@ from mnemosyne.cards import Schema
 from mnemosyne.extract import fingerprint, parse_title, same_deck, unseen
 from mnemosyne.ingest.paperless import Doc
 from mnemosyne.ledger import db, decks, store
-from mnemosyne.pipeline import Services, process, record_job, same_copy, settle_upload, span_title
+from mnemosyne.pipeline import PipelineError, Services, process, record_job, same_copy, settle_upload, span_title
 from mnemosyne.project import obsidian
 from test_pipeline import ROOT, BagEmbedder, FakeCore, ScriptedLLM, UploadPaperless, card, fenced
 
@@ -113,7 +113,7 @@ class DeckPaperless(UploadPaperless):
         self.events: list[tuple[str, int, Any]] = []
         self.task_result: tuple[str, int | None, str] = ("success", None, "")
 
-    async def download(self, doc_id: int) -> bytes:
+    async def download(self, doc_id: int, original: bool = True) -> bytes:
         return self.docs[doc_id][1]
 
     async def document(self, doc_id: int) -> Doc:
@@ -212,7 +212,7 @@ def test_a_deck_reused_for_the_next_lecture_replaces_its_copy_and_cards_only_wha
     assert ("note", 501, "prof: on the exam") in paperless.events
     assert paperless.events[-1] == ("trash", 420, None)
     core: RecordingCore = svc.core  # type: ignore[assignment]
-    assert core.updates == [{"note_id": 9001, "fields": {"SourceLink": "http://paperless/documents/501/details"},
+    assert core.updates == [{"note_id": 9001, "fields": {"SourceLink": "http://paperless/api/documents/501/preview/"},
                              "idempotency_key": "mn-relink-9001-501"}], "the written card follows the new copy"
     moved = qstore.for_doc(con, 501)
     assert [q["asked"] for q in moved] == ["why eps0?"] and moved[0]["lecture_title"] == "PHYS 207 L07-L08 - Capacitors"
@@ -226,6 +226,45 @@ def test_a_deck_reused_for_the_next_lecture_replaces_its_copy_and_cards_only_wha
     assert "carded before, from an earlier copy" in json.dumps(second.prompts[-1][1], default=str)
     assert out2.pages == 2 and out2.created == 1
     assert decks.predecessor(con, 501) == 420
+
+
+def figure_only(hide: str, page: int, question: str | None = None, tag: str = TAG8) -> str:
+    """A reply whose one card is a figure card, plus a question read off the slide's ink."""
+    body: dict[str, Any] = {
+        "source": {"kind": "slides"},
+        "cards": [{"note_type": "M-Occlusion", "deck": "Now", "mode": "visual",
+                   "fields": {"Header": "Capacitors (PHYS 207 L08): name the hidden part", "Source": "PHYS207 L08"},
+                   "tags": [tag, "topic::physics::em::capacitance", "type::definition", "src::slides"],
+                   "figure": {"page": page, "hide": [hide]}, "checks": []}],
+        "questions": [{"page": page, "asked": question, "about": "series capacitors", "kind": "mechanism",
+                       "answer": "The charge is shared, so the voltages add.", "sharper": question,
+                       "beyond_course": False, "card": None, "no_card": "a reason, not a fact"}] if question else [],
+        "skipped": []}
+    return "Here you go.\n```mnemosyne-cards\n" + json.dumps(body) + "\n```"
+
+
+def test_a_resent_deck_whose_only_new_card_is_an_unfound_figure_still_finishes(
+        con: sqlite3.Connection, schema: Schema) -> None:
+    """PHYS 207 L14 (2026-11-16): the changed slide's one card hid an italic 'c' no pass could read. The deck failed,
+    and the questions in Aman's ink were lost with it."""
+    paperless = DeckPaperless({420: ("PHYS 207 L07 - Capacitors", deck(SLIDES))})
+    svc = make(con, schema, ScriptedLLM(fenced([cap_card("Capacitance, defining relation")])), paperless)
+    asyncio.run(process(svc, asyncio.run(paperless.document(420)), {41: "PHYS207"}))
+    record_job(con, 420, "done", 1)
+
+    paperless.docs[501] = ("PHYS 207 L08 - Capacitors", deck(SLIDES, ink={4: "why reciprocal?"}))
+    svc.llm = ScriptedLLM(figure_only("c", 4, "why do reciprocals add?"))  # type: ignore[assignment]
+    out = asyncio.run(process(svc, asyncio.run(paperless.document(501)), {41: "PHYS207"}))
+    assert out.created == 0 and out.batch_id is None and out.pages == 1
+    assert [q["asked"] for q in qstore.for_doc(con, 501)] == ["why do reciprocals add?"], "the ink's question is kept"
+    assert len(decks.marks(con, 501)) == 5, "its pages are recorded: a later copy won't card the slide again"
+
+
+def test_a_whole_deck_with_only_an_unfound_figure_still_fails(con: sqlite3.Connection, schema: Schema) -> None:
+    paperless = DeckPaperless({420: ("PHYS 207 L07 - Capacitors", deck(SLIDES))})
+    svc = make(con, schema, ScriptedLLM(figure_only("c", 4, tag=TAG7)), paperless)
+    with pytest.raises(PipelineError, match="no cards left after figures"):
+        asyncio.run(process(svc, asyncio.run(paperless.document(420)), {41: "PHYS207"}))
 
 
 def test_an_identical_copy_adds_nothing(con: sqlite3.Connection, schema: Schema) -> None:
@@ -334,7 +373,7 @@ def test_a_lecture_sent_under_the_wrong_course_moves_to_the_right_one(
     assert ("anki_notes_add_tags", [9001], [MATH_TAG]) in core.tag_calls
     assert ("anki_notes_remove_tags", [9002], [WRONG_TAG]) in core.tag_calls
     assert ("anki_notes_remove_tags", [9001], [WRONG_TAG]) in core.tag_calls
-    assert any(u.get("fields") == {"SourceLink": "http://paperless/documents/501/details"} and u["note_id"] == 9001
+    assert any(str(u.get("fields", {}).get("SourceLink", "")).startswith("http://paperless/api/documents/501/preview/") and u["note_id"] == 9001
                for u in core.updates), "the earlier copy's card follows it"
     q = qstore.for_doc(con, 501)
     assert [(x["course"], x["lecture"], x["lecture_title"]) for x in q] == [("MATH309", 7, "MATH 309 L07 - Matrices")]

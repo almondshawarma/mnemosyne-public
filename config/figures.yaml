@@ -1,0 +1,7 @@
+# Figure cards (docs/figures-plan.md, figures.py): M-Occlusion cards cropped from lecture slides.
+# On since 2026-11-03: Aman created M-Occlusion on Desktop (docs/desktop-sessions/2026-11-figures.md) and approved the
+# canon (SKILL.md canon 24). Set false to stop them: an M-Occlusion card the model writes is then skipped with the
+# reason, never written.
+enabled: true
+max_px: 1200            # the cropped image's long side
+max_per_lecture: 2      # figures a lecture can carry; more are skipped, the rest of the lecture's cards unaffected

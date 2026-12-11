@@ -279,6 +279,14 @@
   "source": "File:Open-mid front rounded vowel (2).ogg",
   "url": "https://upload.wikimedia.org/wikipedia/commons/9/9f/Open-mid_front_rounded_vowel_%282%29.ogg"
  },
+ "œ̃": {
+  "author": "Vion Nicolas",
+  "file": "mn_ipa_fr-un.mp3",
+  "license": "CC BY 2.0 fr",
+  "page": "https://commons.wikimedia.org/wiki/File:Fr-un.ogg",
+  "source": "File:Fr-un.ogg",
+  "url": "https://upload.wikimedia.org/wikipedia/commons/d/db/Fr-un.ogg"
+ },
  "ɐ": {
   "author": "Denelson83",
   "file": "mn_ipa_near-open-central-vowel.mp3",
@@ -295,6 +303,14 @@
   "source": "File:Open back unrounded vowel.ogg",
   "url": "https://upload.wikimedia.org/wikipedia/commons/e/e5/Open_back_unrounded_vowel.ogg"
  },
+ "ɑ̃": {
+  "author": "RoachPeter",
+  "file": "mn_ipa_pr-open-back-unrounded-nasalized-vowel.mp3",
+  "license": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:PR-open_back_unrounded_nasalized_vowel.ogg",
+  "source": "File:PR-open back unrounded nasalized vowel.ogg",
+  "url": "https://upload.wikimedia.org/wikipedia/commons/a/a0/PR-open_back_unrounded_nasalized_vowel.ogg"
+ },
  "ɒ": {
   "author": "RoachPeter",
   "file": "mn_ipa_open-back-rounded-vowel.mp3",
@@ -310,6 +326,14 @@
   "page": "https://commons.wikimedia.org/wiki/File:PR-open-mid_back_rounded_vowel.ogg",
   "source": "File:PR-open-mid back rounded vowel.ogg",
   "url": "https://upload.wikimedia.org/wikipedia/commons/d/d0/PR-open-mid_back_rounded_vowel.ogg"
+ },
+ "ɔ̃": {
+  "author": "RoachPeter",
+  "file": "mn_ipa_pr-open-mid-back-rounded-nasalized-vowel.mp3",
+  "license": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:PR-open-mid_back_rounded_nasalized_vowel.ogg",
+  "source": "File:PR-open-mid back rounded nasalized vowel.ogg",
+  "url": "https://upload.wikimedia.org/wikipedia/commons/3/32/PR-open-mid_back_rounded_nasalized_vowel.ogg"
  },
  "ɖ": {
   "author": "uploaded by Karmosin~commonswiki",
@@ -342,6 +366,14 @@
   "page": "https://commons.wikimedia.org/wiki/File:Open-mid_front_unrounded_vowel.ogg",
   "source": "File:Open-mid front unrounded vowel.ogg",
   "url": "https://upload.wikimedia.org/wikipedia/commons/7/71/Open-mid_front_unrounded_vowel.ogg"
+ },
+ "ɛ̃": {
+  "author": "RoachPeter",
+  "file": "mn_ipa_pr-open-mid-front-unrounded-nasalized-vowel.mp3",
+  "license": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:PR-open-mid_front_unrounded_nasalized_vowel.ogg",
+  "source": "File:PR-open-mid front unrounded nasalized vowel.ogg",
+  "url": "https://upload.wikimedia.org/wikipedia/commons/8/8c/PR-open-mid_front_unrounded_nasalized_vowel.ogg"
  },
  "ɜ": {
   "author": "Denelson83",
@@ -398,6 +430,14 @@
   "page": "https://commons.wikimedia.org/wiki/File:Close-mid_back_unrounded_vowel.ogg",
   "source": "File:Close-mid back unrounded vowel.ogg",
   "url": "https://upload.wikimedia.org/wikipedia/commons/2/26/Close-mid_back_unrounded_vowel.ogg"
+ },
+ "ɥ": {
+  "author": "WikiLucas00",
+  "file": "mn_ipa_ll-q150-fra-wikilucas00-ipa.mp3",
+  "license": "CC BY-SA 4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:LL-Q150_(fra)-WikiLucas00-IPA_%C9%A5.wav",
+  "source": "File:LL-Q150 (fra)-WikiLucas00-IPA ɥ.wav",
+  "url": "https://upload.wikimedia.org/wikipedia/commons/3/32/LL-Q150_%28fra%29-WikiLucas00-IPA_%C9%A5.wav"
  },
  "ɦ": {
   "author": "Karmosin",

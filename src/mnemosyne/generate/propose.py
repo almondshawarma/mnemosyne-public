@@ -38,6 +38,7 @@ class Lecture:
     required_tag: str | None = None
     about: str | None = None
     reference: str | None = None
+    lecturer: str | None = None    # config/courses.yaml, never Paperless's correspondent
 
     @property
     def tag(self) -> str:
@@ -110,16 +111,21 @@ def system_prompt(skill_md: str, golden: str, ctx: Context | None = None) -> str
 
 def user_content(lec: Lecture) -> Content:
     header = [lec.about, f"Every card needs the tag {lec.tag}."] if lec.about else [
-        f"Source: {lec.ref} ({lec.kind}). Course {lec.course}, lecture {lec.lecture}.",
+        f"Source: {lec.ref} ({lec.kind}). Course {lec.course}, lecture {lec.lecture}."
+        + (f" Taught by {lec.lecturer}: when a card names who said something, it's {lec.lecturer}, whoever the "
+           "document's metadata names." if lec.lecturer else ""),
         f"Every card needs the tag {lec.tag}.",
-        "Page images show Aman's handwritten annotations; treat them as the strongest priority signals (canon 16).",
+        ("Page images show the printed slides and Aman's handwriting. His marks are the strongest signal for which "
+         "printed content to card (canon 16), but his own writing is his, never the lecture's: it becomes questions or "
+         "beyond-course cards (\"Printed and ink\"). Give every card its basis."),
     ]
     if lec.part:
         header.append(f"This deck is long, so it's carded in parts to keep each request small; this part is {lec.part}. "
                       "Card these pages. Cards from the earlier parts are in the list below: don't repeat them.")
     if lec.partial:
         header.append("This deck was carded before, from an earlier copy. Only the pages that are new, or that carry "
-                      "writing the earlier copy didn't, are included: card what they add, mainly what's newly marked.")
+                      "writing the earlier copy didn't, are included: card what they add, mainly the printed content "
+                      "that's newly marked. New writing of his own is his (questions or beyond-course cards).")
     if lec.emphasis:
         header.append("Emphasis notes from Aman:\n" + "\n".join(f"- {e}" for e in lec.emphasis))
     if lec.existing:
@@ -167,7 +173,25 @@ def uncomputable(card: CardIn, anchors: Path | None) -> list[str]:
     return []
 
 
-def questions(doc: dict[str, Any], schema: Schema) -> list[dict[str, Any]]:
+INK_SRC = "src::notes"
+
+
+def provenance(card: CardIn, tag: str | None) -> list[str]:
+    """Printed vs ink (canon, "Printed and ink"): a card from the page carries the source's tag (the lecture's, or a
+    reading's or paper's src:: tag); a card from Aman's own handwriting never does, and is src::notes. NUEN 201 L16,
+    2026-11-10: his exploration on a blank page became four lecture cards."""
+    if card.basis != "ink":
+        return [f"missing the lecture tag {tag}"] if tag and tag not in card.tags else []
+    out: list[str] = []
+    if tag and tag in card.tags:
+        out.append(f"basis is ink (Aman's own writing), so it can't carry {tag}, which is for what the page prints: "
+                   "give it the bare course:: tag instead (none for self-study)")
+    if INK_SRC not in card.tags or any(t.startswith("src::") and t != INK_SRC for t in card.tags):
+        out.append(f"basis is ink, so its only src:: tag is {INK_SRC}")
+    return out
+
+
+def questions(doc: dict[str, Any], schema: Schema, tag: str | None = None) -> list[dict[str, Any]]:
     """Aman's questions from the payload, cleaned. A question's card keeps its problems instead of being dropped."""
     out: list[dict[str, Any]] = []
     raw: list[Any] = doc.get("questions") or []
@@ -190,7 +214,7 @@ def questions(doc: dict[str, Any], schema: Schema) -> list[dict[str, Any]]:
         if item["card"] is not None:
             try:
                 card = CardIn.model_validate(item["card"])
-                item["card_problems"] = schema.problems(card)
+                item["card_problems"] = schema.problems(card) + provenance(card, tag)
             except ValidationError as e:
                 item["card_problems"] = [err["msg"] for err in e.errors()][:3]
         out.append(item)
@@ -211,9 +235,7 @@ def check(doc: dict[str, Any], lec: Lecture, schema: Schema,
         except ValidationError as e:
             problems.append({"index": i, "problems": [err["msg"] for err in e.errors()], "card": raw})
             continue
-        found = schema.problems(card) + uncomputable(card, anchors)
-        if lec.tag not in card.tags:
-            found.append(f"missing the lecture tag {lec.tag}")
+        found = schema.problems(card) + uncomputable(card, anchors) + provenance(card, lec.tag)
         if found:
             problems.append({"index": i, "problems": found, "card": raw})
         else:
@@ -249,7 +271,7 @@ async def generate(llm: LLM, route: str, skill_md: str, golden: str, lec: Lectur
         if isinstance(item, dict):
             skipped.append({str(k): str(v) for k, v in item.items()})  # pyright: ignore[reportUnknownVariableType, reportUnknownArgumentType]
     prereqs: Any = doc.get("prerequisites") or []
-    return Generated(payload, problems, skipped, raw, questions(doc, schema),
+    return Generated(payload, problems, skipped, raw, questions(doc, schema, lec.tag),
                      list(prereqs) if isinstance(prereqs, list) else [])  # pyright: ignore[reportUnknownArgumentType]
 
 
@@ -301,9 +323,7 @@ def check_question_card(doc: dict[str, Any], tag: str | None, schema: Schema,
         card = CardIn.model_validate(raw)
     except ValidationError as e:
         return None, None, [err["msg"] for err in e.errors()][:3]
-    found = schema.problems(card) + uncomputable(card, anchors)
-    if tag and tag not in card.tags:
-        found.append(f"missing the lecture tag {tag}")
+    found = schema.problems(card) + uncomputable(card, anchors) + provenance(card, tag)
     if anchors is not None and card.checks:
         v = verify_card(card.note_type, card.tags, [c.model_dump() for c in card.checks], anchors)
         if v.status == "fail":
@@ -343,4 +363,4 @@ async def extract_questions(llm: LLM, route: str, skill_md: str, lec: Lecture, s
     raw = await llm.complete(route, system, user_content(lec))
     doc = parse(raw)
     stars: list[Any] = doc.get("must_card") or []
-    return questions(doc, schema), [dict(s) for s in stars if isinstance(s, dict)]  # pyright: ignore[reportUnknownArgumentType]
+    return questions(doc, schema, lec.tag), [dict(s) for s in stars if isinstance(s, dict)]  # pyright: ignore[reportUnknownArgumentType]

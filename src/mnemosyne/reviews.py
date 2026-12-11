@@ -13,6 +13,7 @@ from typing import Any, Literal
 from pydantic import BaseModel, Field, ValidationError
 
 from mnemosyne.cards import CardIn, Payload, Schema, Source, content_hash
+from mnemosyne.figures import attach_photos
 from mnemosyne.inbox import Verdict, propose
 from mnemosyne.ledger import store
 from mnemosyne.web.review import CardAction, resolve
@@ -67,11 +68,37 @@ def parse_cards(review: ReviewIn, schema: Schema) -> list[Parsed]:
         else:
             key = str(raw.get("key") or content_hash(card)[:10])
             problems = schema.problems(card)
+            if card.figure is not None or card.image is not None:
+                # Only an uploaded photo resolves here (with_photos); a slide figure needs its lecture (/inbox)
+                problems.append("figure not resolved: upload the photo first, or send slide figures through /inbox")
             out.append((key, pos, raw, None if problems else card, problems or None))
         if key in seen:
             raise ValueError(f"duplicate card key {key!r}")
         seen.add(key)
     return out
+
+
+def with_photos(con: sqlite3.Connection, review: ReviewIn) -> tuple[ReviewIn, list[dict[str, str]]]:
+    """Cards that name an uploaded photo, resolved before anything else (figures.attach_photos), keeping their
+    review-only keys (key, why, canon, question). A card whose photo can't be resolved stays as it was, and
+    parse_cards then shows it without a draft."""
+    out: list[dict[str, Any]] = []
+    skips: list[dict[str, str]] = []
+    for raw in review.cards:
+        figure: Any = raw.get("figure")
+        named: Any = figure.get("image") if isinstance(figure, dict) else None  # pyright: ignore[reportUnknownMemberType, reportUnknownVariableType]
+        if not (raw.get("image") or named):
+            out.append(raw)
+            continue
+        try:
+            card = CardIn.model_validate(raw)
+        except ValidationError:
+            out.append(raw)
+            continue
+        done, skipped = attach_photos(con, [card])
+        skips += skipped
+        out.append(raw if not done else {**raw, "fields": done[0].fields, "figure": None, "image": None})
+    return review.model_copy(update={"cards": out}), skips
 
 
 def new_cards(con: sqlite3.Connection, parsed: list[Parsed]) -> list[CardIn]:

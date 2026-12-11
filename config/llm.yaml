@@ -9,11 +9,15 @@ providers:
     timeout_s: 300
 routes:
   lecture:  {provider: tamu, model: "protected.Claude Opus 4.8", max_tokens: 16000}
-  graded:   {provider: tamu, model: "protected.Claude-Opus-5", max_tokens: 16000, stream: true}     # debriefs (2026-10-06): a few a month, and the diagnosis must be right
+  graded:   {provider: tamu, model: "protected.Claude-Opus-5", max_tokens: 32000, stream: true, fallback: graded_fast}     # debriefs (2026-10-06): a few a month, and the diagnosis must be right. 32k (2026-11-11): Gradescope copies of MEEN 221 Exam 2 and Quiz 4 (key crops + his scan) ran past 16k twice each. A 524 (the gateway sends nothing while Opus 5 thinks over a big scan) goes straight to graded_fast
+  graded_fast: {provider: tamu, model: "protected.Claude Opus 4.8", max_tokens: 32000, stream: true}   # the debrief's fallback (2026-11-12): fastest and most faithful on his handwriting in check C0
   syllabus: {provider: tamu, model: "protected.Claude Sonnet 4.6", max_tokens: 8000}
   question: {provider: tamu, model: "protected.Claude Opus 4.8", max_tokens: 4000}   # the card a question's answer teaches (2026-10-07)
   leech:    {provider: tamu, model: "protected.Claude Opus 4.8", max_tokens: 8000}   # the leech doctor (P4)
   prep:     {provider: tamu, model: "protected.Claude Opus 4.8", max_tokens: 12000, stream: true}  # review sheets, practice exams, keys → their problems (2026-10-07)
+  check:        {provider: tamu, model: "protected.Claude-Sonnet-5", max_tokens: 4000}   # check my work from the iPad (docs/check-plan.md); C0 times these three
+  check_opus:   {provider: tamu, model: "protected.Claude-Opus-5", max_tokens: 4000}
+  check_opus48: {provider: tamu, model: "protected.Claude Opus 4.8", max_tokens: 4000}
 limits:
   max_pages: 60                           # longer PDFs send the text layer only past this page
   chunk_pages: 24                         # a lecture's page images per request: the gateway allows 100k tokens a minute

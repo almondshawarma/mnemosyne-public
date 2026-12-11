@@ -1,13 +1,13 @@
 # mnemosyne
 
->(NOTE: This cut is almost entirely AI-maintained and updated)
+> (NOTE: This cut is almost entirely AI-maintained and updated)
 
-> **This is the public cut** of a private repo. The code, canon, skills, and docs are all here. Aman's own record
+> **This is the public cut** of a private repo. The code, canon, skills, and design docs are here. Aman's own record
 > is not: the collection's audits and run diffs, his status and exam dates, weekly audit records, and the exam
-> prep (the exam skill's examples and `docs/exam-prep/`), which is built from his courses' material. The design
+> prep, study guides, and curricula that are built from his courses' material (one guide is kept as an example). The design
 > docs keep their method and results without his own review numbers. Links to what's left out go nowhere.
 
-Aman's memory system: a [Helios](https://github.com/almondshawarma/homelab) module that generates, verifies, schedules, and surfaces Anki cards. Anki is only the review surface: AnkiMobile on the phone for walks, and Desktop on the ThinkPad. This repo holds everything else.
+Aman's memory system: a Helios (home server) module that generates, verifies, schedules, and surfaces Anki cards. Anki is only the review surface: AnkiMobile on the phone for walks, and Desktop on the ThinkPad. This repo holds everything else.
 
 > Fluency as a fallback for first-principles thinking: faster than the tortoise, sturdier than the hare.
 
@@ -55,6 +55,23 @@ The [user guide](docs/user-guide.md) has each of these in full.
   replacement proposed for him to decide.
 - **Lecture videos and clips.** Claude watches lecture videos (captions and key frames, never the video), dissects
   animations he admires, and writes Manim clips on amanim, rendered in a sandbox and published on `/watch`.
+
+## Related repos
+
+Other projects of Aman's that connect to this one:
+
+- [Hestia](https://github.com/almondshawarma/hestia): home-built sensors and switches for an apartment, run on EPICS,
+  the control system that particle accelerators use. It runs on the same home server as mnemosyne.
+- [TAMUTRAP-timing](https://github.com/almondshawarma/TAMUTRAP-timing): the pulse timing for TAMUTRAP, a Penning trap
+  at the Texas A&M Cyclotron Institute. Some of the cards here are for learning that lab's equipment.
+- [LSTAR-MPOD-control](https://github.com/almondshawarma/LSTAR-MPOD-control): the electrode voltages for LSTAR, the
+  separator that cleans the ion beam before it reaches TAMUTRAP.
+- [electromagnetism-simulations](https://github.com/almondshawarma/electromagnetism-simulations): short Python plots
+  of electric fields, written while learning the physics that many of these cards cover.
+
+Four more that mnemosyne uses aren't public: Helios (the home server), amanim (the animation library behind the
+clips), Hyperion (where questions that go past a course end up), and metis (where the unpack write-ups and drills
+live).
 
 ## How it works (target architecture)
 

@@ -1,8 +1,9 @@
 """P4 exam decks: which decks exist on a given day, their searches, and self-removal after the exam."""
 import asyncio
 import json
-from datetime import date
+from datetime import date, datetime
 from typing import Any
+from zoneinfo import ZoneInfo
 
 import pytest
 
@@ -107,9 +108,207 @@ def test_sync_builds_then_removes_after_the_exam(con: Any) -> None:
     assert again["removed"] == {}, "removal happens once"
 
 
+FINALS = [exam("PHYS221", "Final Exam", "2026-12-09T08:00:00-06:00", list(range(1, 13))),
+          exam("PHYS221", "Exam III", "2026-11-30T10:20:00-06:00", list(range(7, 13))),
+          exam("NUEN201", "Final Exam", "2026-12-03", [15, 16, 17])]
+WF = ed.Window(10, 0.85, 0.95, finals_days_before=30)
+
+
+def test_finals_open_on_their_own_window() -> None:
+    assert ed.Window.from_budget({"exam_window": {"days_before": 10, "finals_days_before": 30}}) == WF
+    assert ed.Window.from_budget({"exam_window": {"days_before": 10}}).days_for("Final Exam") == 10
+    assert WF.days_for("Final Exam") == 30 and WF.days_for("Exam III") == 10
+    assert WF.days_for("Finalized quiz") == 10, "a whole word only"
+    p = ed.plan(FINALS, date(2026, 11, 14), TZ, WF)
+    assert [d.name for d in p.build] == ["~Exam::PHYS221-Final-Exam", "~Exam::NUEN201-Final-Exam"], \
+        "the midterm, 16 days out, waits for its usual T−10"
+    assert {d.name: d.threshold for d in p.build} == {"~Exam::PHYS221-Final-Exam": 0.87,
+                                                     "~Exam::NUEN201-Final-Exam": 0.89}, "ramped over 30 days"
+
+
+def test_a_midterm_gets_its_cards_back_from_the_final() -> None:
+    p = ed.plan(FINALS, date(2026, 11, 22), TZ, WF)
+    assert ed.later_overlapping(p.build) == ["~Exam::PHYS221-Final-Exam"]
+    c = ed.plan(FINALS[2:], date(2026, 11, 22), TZ, WF)
+    assert ed.later_overlapping(c.build) == [], "no shared course, nothing to release"
+
+
+def test_sync_removes_an_over_exam_before_the_final_builds(tmp_path: Any) -> None:
+    from mnemosyne.ledger import db
+    c = db.connect(tmp_path / "o.db")
+    db.migrate(c)
+    for e in MID:
+        c.execute("INSERT INTO exam (course, kind, title, starts_at, lectures, confirmed) VALUES (?, ?, ?, ?, ?, ?)",
+                  (e["course"], e["kind"], e["title"], e["starts_at"], e["lectures"], e["confirmed"]))
+    core = DeckCore({"~Exam::PHYS207-Exam-III"})
+    asyncio.run(ed.sync(c, core, date(2026, 11, 19), TZ, WF))
+    order = [(t, a["name"]) for t, a in core.calls if t != "anki_decks_list"]
+    assert order == [("anki_filtered_decks_remove", "~Exam::PHYS207-Exam-III"),
+                     ("anki_filtered_decks_upsert", "~Exam::PHYS207-Final-Exam")], "its cards go home first"
+
+
+def test_sync_empties_the_final_before_the_midterm_builds(tmp_path: Any) -> None:
+    from mnemosyne.ledger import db
+    c = db.connect(tmp_path / "f.db")
+    db.migrate(c)
+    for e in FINALS:
+        c.execute("INSERT INTO exam (course, kind, title, starts_at, lectures, confirmed) VALUES (?, ?, ?, ?, ?, ?)",
+                  (e["course"], e["kind"], e["title"], e["starts_at"], e["lectures"], e["confirmed"]))
+    core = DeckCore({"~Exam::PHYS221-Final-Exam"})
+    out = asyncio.run(ed.sync(c, core, date(2026, 11, 22), TZ, WF))
+    order = [(t, a["name"]) for t, a in core.calls if t != "anki_decks_list"]
+    assert order == [("anki_filtered_decks_remove", "~Exam::PHYS221-Final-Exam"),
+                     ("anki_filtered_decks_upsert", "~Exam::PHYS221-Exam-III"),
+                     ("anki_filtered_decks_upsert", "~Exam::NUEN201-Final-Exam"),
+                     ("anki_filtered_decks_upsert", "~Exam::PHYS221-Final-Exam")]
+    assert out["released"] == {"~Exam::PHYS221-Final-Exam": 7}
+
+
 def test_the_client_refuses_tools_off_the_allowlist() -> None:
     client = CoreClient("http://unused.invalid/mcp", "t")
     with pytest.raises(AnkiCoreError, match="allowlist"):
         asyncio.run(client.call("anki_cards_reposition", {"card_ids": [1]}))
     with pytest.raises(AnkiCoreError, match="today-only"):
         asyncio.run(client.call("anki_deck_limits_update", {"deck_id": 1, "update": {"scope": "this_deck"}}))
+
+
+# Sections (Aman, 2026-11-13): an exam's deck split into filtered subdecks under a normal parent.
+SEC = ed.Sections((ed.Section("1 Charges", "tag:a"), ed.Section("2 Induction", "tag:b")), uncap=True)
+MID = [exam("PHYS207", "Exam III", "2026-11-18T10:20:00-06:00", [10, 11, 12, 13]),
+       exam("PHYS207", "Final Exam", "2026-12-09T10:00:00-06:00", list(range(2, 15)))]
+
+
+def test_sections_come_from_the_budget() -> None:
+    raw = {"exam_sections": {"~Exam::PHYS207-Exam-III": {"uncap": True, "parts": [
+        {"name": "1 Charges", "search": "tag:a"}, {"name": "2 Induction", "search": "tag:b"}]}}}
+    assert ed.Sections.from_budget(raw) == {"~Exam::PHYS207-Exam-III": SEC}
+    assert ed.Sections.from_budget({}) == {}
+
+
+def test_plan_splits_a_sectioned_exam() -> None:
+    p = ed.plan(MID, date(2026, 11, 14), TZ, WF, {"~Exam::PHYS207-Exam-III": SEC})
+    names = [d.name for d in p.build]
+    assert names[:3] == ["~Exam::PHYS207-Exam-III::1 Charges", "~Exam::PHYS207-Exam-III::2 Induction",
+                         "~Exam::PHYS207-Exam-III::3 Other"], "the named sections in order, then the rest"
+    assert "~Exam::PHYS207-Exam-III" not in names, "the exam's own deck is the parent, never built"
+    assert p.build[0].search.startswith("(tag:a) (tag:course::phys207::l10*")
+    assert p.parents == {"~Exam::PHYS207-Exam-III": True}
+    assert ed.later_overlapping(p.build) == ["~Exam::PHYS207-Final-Exam"], "sections of one exam aren't 'later'"
+    after = ed.plan(MID, date(2026, 11, 19), TZ, WF, {"~Exam::PHYS207-Exam-III": SEC})
+    assert after.passed == ["~Exam::PHYS207-Exam-III::1 Charges", "~Exam::PHYS207-Exam-III::2 Induction",
+                            "~Exam::PHYS207-Exam-III::3 Other"], "after the exam only the sections are removed"
+
+
+def test_a_section_takes_its_hooks_from_any_course_while_they_need_a_pass() -> None:
+    raw = {"exam_sections": {"~Exam::PHYS207-Exam-III": {"parts": [
+        {"name": "1 Charges", "search": "tag:a", "hooks": [7, 5, 7]}, {"name": "2 Induction", "search": "tag:b"}]}}}
+    sec = ed.Sections.from_budget(raw)["~Exam::PHYS207-Exam-III"]
+    assert sec.parts[0].hooks == (5, 7)
+    p = ed.plan(MID, date(2026, 11, 14), TZ, WF, {"~Exam::PHYS207-Exam-III": sec})
+    first, second = p.build[0], p.build[1]
+    assert first.search.startswith("(((tag:a) (tag:course::phys207::l10*")
+    assert first.search.endswith(f" OR (nid:5,7 -is:suspended (is:new OR prop:r<{first.threshold:.2f})))"), \
+        "hooks skip the lecture restriction but keep the recall threshold"
+    assert "nid:" not in second.search
+
+
+def test_untaught_cards_skip_the_sections_and_wait_in_other() -> None:
+    raw = {"exam_sections": {"~Exam::PHYS207-Exam-III": {"untaught": [9, 8], "parts": [
+        {"name": "1 Charges", "search": "tag:a"}, {"name": "2 Induction", "search": "tag:b"}]}}}
+    sec = ed.Sections.from_budget(raw)["~Exam::PHYS207-Exam-III"]
+    p = ed.plan(MID, date(2026, 11, 14), TZ, WF, {"~Exam::PHYS207-Exam-III": sec})
+    one, two, other = p.build[:3]
+    assert one.search.startswith("(tag:a) -nid:8,9 (") and two.search.startswith("(tag:b) -nid:8,9 (")
+    assert other.name.endswith("3 Other") and "-nid" not in other.search, "never left out: they're learned last"
+
+
+def test_a_timed_exam_is_over_hours_after_it_starts() -> None:
+    sec = {"~Exam::PHYS207-Exam-III": SEC}
+    ct = ZoneInfo(TZ)
+    during = ed.plan(MID, date(2026, 11, 18), TZ, WF, sec, datetime(2026, 11, 18, 12, 0, tzinfo=ct))
+    assert during.passed == [] and during.build[0].name.startswith("~Exam::PHYS207-Exam-III::"), "still in the room"
+    after = ed.plan(MID, date(2026, 11, 18), TZ, WF, sec, datetime(2026, 11, 18, 14, 30, tzinfo=ct))
+    assert after.passed == ed.section_names("~Exam::PHYS207-Exam-III", SEC), "four hours on, its decks come down"
+    assert [d.name for d in after.build] == ["~Exam::PHYS207-Final-Exam"], "the final takes its cards today"
+    assert ed.plan(MID, date(2026, 11, 18), TZ, WF, sec).passed == [], "no clock: the old rule, the next day"
+    quiz = [exam("PHYS207", "Exam IV", "2026-11-18", [10])]
+    late = datetime(2026, 11, 18, 23, 0, tzinfo=ct)
+    assert ed.plan(quiz, date(2026, 11, 18), TZ, WF, None, late).passed == [], "a bare date lasts the whole day"
+    assert ed.Window.from_budget({"exam_window": {"over_after_hours": 3}}).over_after_hours == 3.0
+
+
+class SectionCore(DeckCore):
+    """Knows which decks are normal (anki-core refuses to remove those) and how many cards a search matches."""
+    def __init__(self, decks: set[str], normal: set[str], empty: set[str] = frozenset()) -> None:  # type: ignore[assignment]
+        super().__init__(decks | normal)
+        self.normal = set(normal)
+        self.empty = set(empty)
+
+    async def call(self, tool: str, arguments: dict[str, Any]) -> dict[str, Any]:
+        if tool == "anki_filtered_decks_remove" and arguments["name"] in self.normal:
+            self.calls.append((tool, arguments))
+            raise AnkiCoreError(f"anki_filtered_decks_remove: INVALID_ARGUMENT deck {arguments['name']} exists "
+                                "and is not a filtered deck")
+        if tool == "anki_cards_search":
+            self.calls.append((tool, arguments))
+            return {"total": 0 if any(s in arguments["query"] for s in self.empty) else 5}
+        if tool == "anki_deck_limits_update":
+            self.calls.append((tool, arguments))
+            return {"state": "committed"}
+        if tool == "anki_filtered_decks_upsert" and "::" in arguments["name"].removeprefix("~Exam::"):
+            parent = arguments["name"].rsplit("::", 1)[0]
+            self.decks.add(parent)
+            self.normal.add(parent)
+        return await super().call(tool, arguments)
+
+
+def mid_con(tmp_path: Any) -> Any:
+    from mnemosyne.ledger import db
+    c = db.connect(tmp_path / "m.db")
+    db.migrate(c)
+    for e in MID:
+        c.execute("INSERT INTO exam (course, kind, title, starts_at, lectures, confirmed) VALUES (?, ?, ?, ?, ?, ?)",
+                  (e["course"], e["kind"], e["title"], e["starts_at"], e["lectures"], e["confirmed"]))
+    return c
+
+
+def test_sync_replaces_the_single_deck_with_sections(tmp_path: Any) -> None:
+    c = mid_con(tmp_path)
+    core = SectionCore({"~Exam::PHYS207-Exam-III", "~Exam::PHYS207-Final-Exam"}, set(), empty={"tag:b"})
+    out = asyncio.run(ed.sync(c, core, date(2026, 11, 14), TZ, WF, {"~Exam::PHYS207-Exam-III": SEC}))
+    writes = [(t, a.get("name", a.get("deck_id"))) for t, a in core.calls
+              if t not in ("anki_decks_list", "anki_cards_search")]
+    assert writes[:2] == [("anki_filtered_decks_remove", "~Exam::PHYS207-Final-Exam"),
+                          ("anki_filtered_decks_remove", "~Exam::PHYS207-Exam-III")], \
+        "the final lets go, then the old single deck goes so sections can live under its name"
+    assert ("anki_filtered_decks_upsert", "~Exam::PHYS207-Exam-III::1 Charges") in writes
+    assert ("anki_filtered_decks_upsert", "~Exam::PHYS207-Exam-III::2 Induction") not in writes, \
+        "nothing left to take: removed, not built (Anki refuses an empty filtered deck)"
+    assert out["built"]["~Exam::PHYS207-Exam-III::2 Induction"] == 0
+    assert out["uncapped"] == ["~Exam::PHYS207-Exam-III"]
+    limits = next(a for t, a in core.calls if t == "anki_deck_limits_update")
+    assert limits["update"]["scope"] == "today"
+
+    core.calls.clear()   # next day: the parent is normal now, and is never handed to the remove tool again
+    asyncio.run(ed.sync(c, core, date(2026, 11, 15), TZ, WF, {"~Exam::PHYS207-Exam-III": SEC}))
+    assert ("anki_filtered_decks_remove", "~Exam::PHYS207-Exam-III") not in [
+        (t, a.get("name")) for t, a in core.calls]
+
+    core.calls.clear()   # after the exam: sections go, the parent stays (it holds no cards of its own)
+    out = asyncio.run(ed.sync(c, core, date(2026, 11, 19), TZ, WF, {"~Exam::PHYS207-Exam-III": SEC}))
+    assert "~Exam::PHYS207-Exam-III::1 Charges" in out["removed"] and "~Exam::PHYS207-Exam-III" not in out["removed"]
+
+
+def test_a_normal_parent_left_after_unsectioning_doesnt_break_the_run(tmp_path: Any) -> None:
+    c = mid_con(tmp_path)
+    core = SectionCore(set(), {"~Exam::PHYS207-Exam-III"})
+    out = asyncio.run(ed.sync(c, core, date(2026, 11, 19), TZ, WF))
+    assert out["removed"] == {}, "a past exam's normal parent is skipped, not an error"
+
+
+def test_no_uncap_unless_asked(tmp_path: Any) -> None:
+    c = mid_con(tmp_path)
+    core = SectionCore(set(), set())
+    capped = ed.Sections(SEC.parts, uncap=False)
+    out = asyncio.run(ed.sync(c, core, date(2026, 11, 14), TZ, WF, {"~Exam::PHYS207-Exam-III": capped}))
+    assert out["uncapped"] == [] and not any(t == "anki_deck_limits_update" for t, _ in core.calls)

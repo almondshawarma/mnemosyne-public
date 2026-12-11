@@ -1,0 +1,19 @@
+
+/* M-Occlusion: Anki's image-occlusion masks. The hidden region being asked is the cloze blue; the others are quiet. */
+#image-occlusion-canvas {
+  --inactive-shape-color: #d9dde3;
+  --active-shape-color: #0a66c2;
+  --inactive-shape-border: 1px #8a8f98;
+  --active-shape-border: 1px #0a3d75;
+  --highlight-shape-color: #0a66c200;
+  --highlight-shape-border: 2px #0a66c2;
+}
+.nightMode #image-occlusion-canvas, .night_mode #image-occlusion-canvas {
+  --inactive-shape-color: #3a3a3c;
+  --active-shape-color: #5ea8ff;
+  --inactive-shape-border: 1px #636366;
+  --active-shape-border: 1px #a8cfff;
+  --highlight-shape-color: #5ea8ff00;
+  --highlight-shape-border: 2px #5ea8ff;
+}
+#toggle { font-size: 0.5em; margin-top: 0.6em; }

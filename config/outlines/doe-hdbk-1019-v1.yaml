@@ -1,0 +1,27 @@
+# DOE Fundamentals Handbook: Nuclear Physics and Reactor Theory, Volume 1 of 2 (DOE-HDBK-1019/1-93, January 1993).
+# The PDF has one bookmark. Its two modules are chapters here (Module 1, NP-01 = chapter 1; Module 2, NP-02 =
+# chapter 2), and their chapters are numbered as sections in printed order (1.1-1.9, 2.1-2.6): the handbook prints
+# no such numbers. Each module restarts its own page numbers ("NP-01 Page 46"), so pages are PDF pages. Read from
+# the pages' running heads (2026-12-08). [level, PDF page, title]
+
+- [1, 3, "Abstract"]
+- [1, 5, "Foreword"]
+- [1, 11, "1 Atomic and Nuclear Physics (Module 1, NP-01)"]
+- [2, 20, "Objectives"]
+- [2, 25, "1.1 Atomic Nature of Matter"]
+- [2, 35, "1.2 Chart of the Nuclides"]
+- [2, 41, "1.3 Mass Defect and Binding Energy"]
+- [2, 46, "1.4 Modes of Radioactive Decay"]
+- [2, 54, "1.5 Radioactivity"]
+- [2, 67, "1.6 Neutron Interactions"]
+- [2, 72, "1.7 Nuclear Fission"]
+- [2, 80, "1.8 Energy Release from Fission"]
+- [2, 87, "1.9 Interaction of Radiation with Matter"]
+- [1, 93, "2 Reactor Theory: Neutron Characteristics (Module 2, NP-02)"]
+- [2, 100, "Objectives"]
+- [2, 105, "2.1 Neutron Sources"]
+- [2, 109, "2.2 Nuclear Cross Sections and Neutron Flux"]
+- [2, 122, "2.3 Reaction Rates"]
+- [2, 127, "2.4 Neutron Moderation"]
+- [2, 133, "2.5 Prompt and Delayed Neutrons"]
+- [2, 137, "2.6 Neutron Flux Spectrum"]

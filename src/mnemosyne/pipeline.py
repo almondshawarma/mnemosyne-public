@@ -17,14 +17,16 @@ import httpx
 import structlog
 import yaml
 
-from mnemosyne import graded, merge, neighbors, papers, prep
+from mnemosyne import figures, graded, merge, neighbors, pagelink, papers, prep
 from mnemosyne import questions as qstore
 from mnemosyne.anki.core_client import AnkiCoreError, Core
-from mnemosyne.cards import CardIn, Payload, Schema, Source, content_hash, payload_hash
+from mnemosyne.cards import OCCLUSION, CardIn, Payload, Schema, Source, content_hash, payload_hash
+from mnemosyne.config import lecturer
 from mnemosyne.extract import PageMark, fingerprint, lecture_label, pages, parse_title, same_deck, slug, unseen
-from mnemosyne.generate.llm import RateLimited, Router, Truncated
+from mnemosyne.extract import texts as extract_texts
+from mnemosyne.generate.llm import Filtered, RateLimited, Router, Truncated, Unreachable
 from mnemosyne.generate.propose import Context, Lecture, extract_questions, generate, golden_reference, question_card
-from mnemosyne.inbox import Verdict, default_decide, propose, unchecked_because
+from mnemosyne.inbox import UnknownTags, Verdict, default_decide, holding_unknown_tags, propose, unchecked_because
 from mnemosyne.ingest import books
 from mnemosyne.ingest.books import Book, Where
 from mnemosyne.ingest.paperless import DONE, ERROR, OPT_IN, SKIP, Doc, Paperless
@@ -110,6 +112,10 @@ def policy(card: CardIn, kind: str, verify: tuple[str, str], match: dedupe.Match
         reasons.append(f"dedupe_flagged ({match.score:.2f}): {match.text[:120]}")
     if calibrating:
         reasons.append("calibration: first pipeline lecture for this course")
+    if card.basis == "ink":   # his own writing, not the lecture: it may be him stumbling around (canon, "Printed and ink")
+        reasons.append("from Aman's own writing, not the lecture: check it holds and he wants it")
+    if card.note_type == OCCLUSION and not approval.get("figures_auto_approve"):
+        reasons.append("figure: check what the masks hide")   # until figure cards have earned trust (figures-plan)
     if kind not in approval.get("auto_approve", []):
         reasons.append(f"{kind} needs human review")
     if reasons:
@@ -153,9 +159,13 @@ async def process(svc: Services, doc: Doc, tag_ids: dict[int, str]) -> Outcome:
     parts = [page_list[i:i + size] for i in range(0, len(page_list), size)]
     link, notes = svc.paperless.link(doc.id), await svc.paperless.notes(doc.id)
     existing = await lecture_cards(svc, course, ref.span)
+    # A deck sent again, or a lecture already in Anki: the model sees those cards, so writing none is an answer
+    # ("already carded"), not a failure. MEEN 221 L34's re-send failed 4 times this way (2026-12-02).
+    known = partial or bool(existing)
     skill_md = (svc.skill_dir / "SKILL.md").read_text(encoding="utf-8")
     golden = golden_reference(svc.skill_dir / "golden", course)
     ctx = Context.load(svc.config, svc.repo / "data" / "anchors.yaml")
+    teacher = lecturer(svc.yaml("courses.yaml").get("courses") or [], course)
     cards: list[CardIn] = []
     questions: list[dict[str, Any]] = []
     skips: list[dict[str, str]] = []
@@ -167,7 +177,7 @@ async def process(svc: Services, doc: Doc, tag_ids: dict[int, str]) -> Outcome:
                  if len(part) < len(page_list) else None)
         lec = Lecture(course=course, lecture=ref.lecture, title=ref.title, kind="slides", ref=doc.title, link=link,
                       emphasis=notes, existing=existing + [dedupe.normalize(first_field(c)) for c in cards],
-                      pages=part, partial=partial, part=label)
+                      pages=part, partial=partial, part=label, lecturer=teacher)
         try:
             gen = await generate(svc.llm, "lecture", skill_md, golden, lec, svc.schema, ctx)
         except Truncated as e:
@@ -178,22 +188,53 @@ async def process(svc: Services, doc: Doc, tag_ids: dict[int, str]) -> Outcome:
             parts[:0] = [part[:half], part[half:]]
             log.info("lecture_part_split", doc=doc.id, part=label, into=[len(part[:half]), len(part[half:])])
             continue
-        if gen.payload is None:
-            raise PipelineError(f"no valid cards{f' ({label})' if label else ''}: {gen.problems[:3]}")
-        source = source or gen.payload.source
-        cards += gen.payload.cards
+        except Filtered as e:
+            # The gateway's filter misfires on some slides (NUEN 201 L16, 2026-11-10) and again on every resend: halve
+            # the part until the page it dislikes stands alone, then leave that page out (named in the skips) and
+            # card the rest. A deck whose every page is filtered still fails below, with no cards.
+            if len(part) >= 2:
+                half = len(part) // 2
+                parts[:0] = [part[:half], part[half:]]
+                log.info("lecture_part_filtered", doc=doc.id, part=label, into=[len(part[:half]), len(part[half:])])
+            else:
+                skips.append({"what": f"page {part[0].number}",
+                              "why": "the TAMU gateway's content filter stopped every reply about this page; card "
+                                     "it by hand or in a session if it matters"})
+                log.warning("lecture_page_filtered", doc=doc.id, page=part[0].number, error=str(e))
+            continue
         questions += gen.questions
         skips += gen.skipped
+        if gen.payload is None:
+            # A part with nothing to card (a closing slide; PHYS 217 L10's page 25, 2026-11-03) wrote no cards and
+            # broke no rules: the deck's other parts still count. Only cards that failed the checks fail the deck.
+            if gen.problems or not (label or known):
+                raise PipelineError(f"no valid cards{f' ({label})' if label else ''}: {gen.problems[:3]}")
+            log.info("lecture_part_empty", doc=doc.id, part=label, skipped=len(gen.skipped))
+            continue
+        source = source or gen.payload.source
+        cards += gen.payload.cards
         invalid += len(gen.problems)
-    assert source is not None
-    for card in cards:
-        card.fields["SourceLink"] = link or ""
-
-    out = await check_and_propose(svc, Payload(source=source, cards=cards), "paperless", "slides",
-                                  first_pipeline_lecture(svc.con, course), doc.id)
+    if source is None and not known:
+        raise PipelineError(f"no valid cards in any part of {len(marks)} pages")
+    if any(c.note_type == OCCLUSION for c in cards):
+        cards, figure_skips = figures.attach(svc.con, pdf, doc.id, cards, svc.yaml("figures.yaml"))
+        skips += figure_skips
+        if not cards and not partial:
+            raise PipelineError(f"no cards left after figures: {figure_skips[:3]}")
+    if cards and source is not None:
+        for card in cards:
+            card.fields["SourceLink"] = link or ""
+        out = await check_and_propose(svc, Payload(source=source, cards=cards), "paperless", "slides",
+                                      first_pipeline_lecture(svc.con, course), doc.id)
+        store.save_skipped(svc.con, out.batch_id, skips)
+    else:
+        # A deck sent again is carded only where it changed, and its one new card can be a figure whose label can't
+        # be found (PHYS 207 L14 slide 18's italic 'c', 2026-11-16). Nothing to propose then, but the ink's
+        # questions and the deck's pages still count: failing would lose them and card the same pages again.
+        out = Outcome(doc.id)
+        log.info("lecture_no_cards", doc=doc.id, title=doc.title, skipped=skips[:5])
     out.invalid = invalid
     out.pages = len(fresh)
-    store.save_skipped(svc.con, out.batch_id, skips)
     out.questions = await take_questions(svc, doc, course, ref.lecture, questions)
     decks.save(svc.con, doc.id, course, marks)
     log.info("lecture_processed", doc=doc.id, title=doc.title, **{k: v for k, v in vars(out).items() if k != "doc_id"})
@@ -317,18 +358,102 @@ async def adopt(core: Core, found: list[tuple[CardIn, dedupe.Match]],
     return out
 
 
+PAPERLESS_DOC = re.compile(r"/documents/(\d+)/")
+
+
+def unresolved(card: CardIn) -> bool:
+    return (card.note_type == OCCLUSION and card.figure is not None) or card.image is not None
+
+
+def without_figures(payload: Payload, why: str) -> tuple[Payload | None, list[dict[str, str]]]:
+    """The payload minus figure cards that can't be resolved, each skipped with why; None if nothing is left."""
+    keep = [c for c in payload.cards if not unresolved(c)]
+    skips = [{"what": c.fields.get("Header", "") or "figure card", "why": why} for c in payload.cards if unresolved(c)]
+    return (payload.model_copy(update={"cards": keep}) if keep else None), skips
+
+
+async def session_figures(svc: Services, payload: Payload) -> tuple[Payload | None, list[dict[str, str]]]:
+    """Figure cards a session wrote (stuck lectures, the back-fill): resolved from the lecture its source links, as
+    the lecture pipeline does after generating. One with no Paperless link to read the slide from is skipped."""
+    photos, photo_skips = figures.attach_photos(svc.con, payload.cards)   # uploaded photos need no lecture
+    payload = payload.model_copy(update={"cards": photos})
+    if not photos:
+        return None, photo_skips
+    if not any(unresolved(c) for c in payload.cards):
+        return payload, photo_skips
+    found = PAPERLESS_DOC.search(payload.source.link or "")
+    if found is None:
+        rest, skips = without_figures(payload, "a figure card needs its lecture's Paperless link in source.link")
+        return rest, photo_skips + skips
+    doc_id = int(found.group(1))
+    pdf = await svc.paperless.download(doc_id)
+    cards, skips = figures.attach(svc.con, pdf, doc_id, payload.cards, svc.yaml("figures.yaml"))
+    return (payload.model_copy(update={"cards": cards}) if cards else None), photo_skips + skips
+
+
+async def page_texts(svc: Services, doc_id: int) -> dict[int, str]:
+    """A document's text by page, from Paperless's archived copy (a scan's OCR is there); empty if it can't be read,
+    and the cards keep a link to the document's first page."""
+    try:
+        return await asyncio.to_thread(extract_texts, await svc.paperless.download(doc_id, original=False))
+    except Exception as e:  # noqa: BLE001 -- the page is a convenience; the card stands without it
+        log.warning("page_texts_failed", doc=doc_id, error=str(e)[:200])
+        return {}
+
+
+async def link_pages(svc: Services, cards: list[CardIn]) -> None:
+    """Point each card from a Paperless document at its page: the PDF itself, which a phone opens directly. The page
+    is the one Source names; failing that, where the document prints the label Source cites, or the card's words."""
+    texts: dict[int, dict[int, str]] = {}
+    for card in cards:
+        link = str(card.fields.get("SourceLink") or "")
+        doc = pagelink.doc_of(link)
+        if doc is None or "SourceLink" not in card.fields:
+            continue
+        source = str(card.fields.get("Source") or "")
+        page = pagelink.page_in(source)
+        if page is None:
+            if doc not in texts:
+                texts[doc] = await page_texts(svc, doc)
+            page = pagelink.locate(source, pagelink.card_text(card.fields), texts[doc])
+        card.fields["SourceLink"] = pagelink.at_page(link, page)
+
+
+async def apart_by_convention(core: Core, cards: list[CardIn], texts: list[str], found: list[dedupe.Match],
+                              drafts: dict[int, tuple[str, dict[str, str], list[str]]]) -> list[dedupe.Match]:
+    """Each match checked for a convention clash (dedupe.keep_apart, canon 22) against the tags of what it matched:
+    an Anki note, a draft waiting for review (negative id), or an earlier card of this batch (no id)."""
+    batch = dict(zip(texts, cards, strict=True))
+    out: list[dedupe.Match] = []
+    for card, match in zip(cards, found, strict=True):
+        if match.kind == "new":
+            out.append(match)
+            continue
+        if match.note_id is None:
+            other = batch.get(match.text)
+            old = other.tags if other is not None else []
+        elif match.note_id < 0:
+            old = drafts[-match.note_id][2] if -match.note_id in drafts else []
+        else:
+            old = merge.note_tags(await core.call("anki_notes_get", {"note_id": match.note_id}))
+        out.append(dedupe.keep_apart(match, card.tags, old))
+    return out
+
+
 async def check_and_propose(svc: Services, payload: Payload, origin: str, kind: str, calibrating: bool,
-                            doc_id: int = 0, hold: bool = False) -> Outcome:
+                            doc_id: int = 0, hold: bool = False, unknown_tags: UnknownTags = "hold") -> Outcome:
     """Verify gate + dedupe + approval policy, then drafts (auto-approved ones on probation). Shared by the
     lecture pipeline and by cards Claude writes in a session (`/inbox` with `checks: true`). `hold` keeps every
     card for Aman's review (the /review page) while still recording what the checks found."""
     cards = payload.cards
+    await link_pages(svc, cards)
     anchors = svc.repo / "data" / "anchors.yaml"
     verdicts = {content_hash(c): verify_card(c.note_type, c.tags, [ch.model_dump() for ch in c.checks], anchors)
                 for c in cards}
     notes = await dedupe.existing_notes(svc.core, svc.con)
     # Drafts waiting for review count too, under negative ids so they never collide with Anki note ids.
-    notes |= {-did: neighbors.note_text(t, f, tags) for did, (t, f, tags) in store.open_drafts(svc.con).items()}
+    drafts = store.open_drafts(svc.con)
+    notes |= {-did: neighbors.note_text(t, f, tags) for did, (t, f, tags) in drafts.items()}
     texts = [dedupe.card_text(c) for c in cards]
     model = dedupe.model_of(svc.embedder) or "unknown"
     try:
@@ -339,10 +464,13 @@ async def check_and_propose(svc: Services, payload: Payload, origin: str, kind: 
         # cards, hold them with the reason shown.
         log.warning("dedupe_unavailable", error=str(e)[:200])
         found, model = dedupe.exact(texts, notes), "exact"
+    found = await apart_by_convention(svc.core, cards, texts, found, drafts)
     matches = dict(zip((content_hash(c) for c in cards), found, strict=True))
     # Which Anki note each duplicate or flagged card matched, and whether it's the more fundamental framing of it
-    # (canon 22): then it isn't dropped but held as a merge-up, so the note can take its wording.
-    into = await merge.targets(svc.core, merge.Foundations.load(svc.config), [(c, matches[content_hash(c)]) for c in cards])
+    # (canon 22): then it isn't dropped but held as a merge-up, so the note can take its wording. A convention
+    # variant has no target: it's its own card, so the review page never offers to merge it.
+    into = await merge.targets(svc.core, merge.Foundations.load(svc.config),
+                               [(c, matches[content_hash(c)]) for c in cards if not matches[content_hash(c)].variant])
     up = {h for h, (_nid, u) in into.items() if u}
     # Held cards keep their suspected duplicates: Aman sees the match and decides (embeddings misfire, e.g. the
     # field on a ring's axis against the potential on it). Otherwise duplicates are dropped, and recorded with the
@@ -351,7 +479,7 @@ async def check_and_propose(svc: Services, payload: Payload, origin: str, kind: 
     record_matches(svc.con, payload, origin, matches, {content_hash(c) for c in kept}, model)
     approval = svc.yaml("approval.yaml")
 
-    def decide(_i: int, card: CardIn) -> Verdict:
+    def by_policy(_i: int, card: CardIn) -> Verdict:
         h = content_hash(card)
         v, match = verdicts[h], matches[h]
         nid, merge_up = into.get(h, (None, False))
@@ -364,15 +492,20 @@ async def check_and_propose(svc: Services, payload: Payload, origin: str, kind: 
         return Verdict(approved=False, reason="; ".join([*first, *filter(None, [verdict.reason])]) or None,
                        merge_into=nid, merge_up=merge_up)
 
+    decide = holding_unknown_tags(svc.schema, by_policy)
+
     out = Outcome(doc_id, duplicates=len(cards) - len(kept),
                   dropped={} if hold else {h: m.text[:200] for h, m in matches.items() if m.kind == "duplicate" and h not in up})
     if not hold:
         out.adopted = await adopt(svc.core, [(c, matches[content_hash(c)]) for c in cards if content_hash(c) not in up],
                                   svc.con)
     if kept:
-        result = propose(svc.con, svc.schema, Payload(source=payload.source, cards=kept), origin, decide)
+        result = propose(svc.con, svc.schema, Payload(source=payload.source, cards=kept), origin, decide,
+                         unknown_tags)
         out.batch_id, out.created, out.proposal = result.batch_id, result.created, result.summary()
         for card in kept:
+            if unknown_tags == "reject" and svc.schema.tag_problems(card):
+                continue   # refused, in the proposal's `invalid`
             verdict = decide(0, card)
             if verdict.approved:
                 out.approved += 1
@@ -398,22 +531,35 @@ def record_matches(con: sqlite3.Connection, payload: Payload, origin: str, match
     con.execute("COMMIT")
 
 
-async def propose_checked(svc: Services, payload: Payload, origin: str) -> dict[str, object]:
+async def propose_checked(svc: Services, payload: Payload, origin: str,
+                          unknown_tags: UnknownTags = "reject") -> dict[str, object]:
     """A proposal from a chat (the MCP tool) or Telegram: every card held for Aman, with what the verify gate and
     dedupe found. Holding means nothing is approved here, so the propose token is enough (invariant 7). The answer
     is shaped like inbox.Proposal.summary(), which the MCP tool and the Telegram hook read, plus `held` and `reasons`.
     If the checks can't run (anki-core unreachable), the cards are still kept, held with the reason."""
+    await link_pages(svc, payload.cards)        # before the hash, which covers the links: a resend hashes the same
     if store.source_by_hash(svc.con, payload_hash(payload)) is not None:
         return propose(svc.con, svc.schema, payload, origin).summary()     # already proposed: nothing changes
+    empty: dict[str, object] = {"batch_id": None, "status": "empty", "created": 0, "duplicates": 0, "invalid": [],
+                                "already_proposed": False}
+    skips: list[dict[str, str]] = []
     try:
-        out = await check_and_propose(svc, payload, origin, payload.source.kind, calibrating=False, hold=True)
+        resolved, skips = await session_figures(svc, payload)
+        if resolved is None:
+            return {**empty, "held": 0, "reasons": {}, "skipped": skips}
+        out = await check_and_propose(svc, resolved, origin, payload.source.kind, calibrating=False, hold=True,
+                                      unknown_tags=unknown_tags)
     except (AnkiCoreError, httpx.HTTPError, OSError) as e:
         log.warning("proposal_checks_unavailable", origin=origin, error=str(e)[:200])
         why = unchecked_because(f"anki-core: {str(e)[:120]}")
-        return propose(svc.con, svc.schema, payload, origin, default_decide(origin, why)).summary()
-    summary = out.proposal or {"batch_id": None, "status": "empty", "created": 0, "duplicates": 0, "invalid": [],
-                               "already_proposed": False}
-    return {**summary, "held": out.review, "reasons": out.reasons}
+        rest, skips = without_figures(payload, f"the slide couldn't be read: {str(e)[:120]}")
+        if rest is None:
+            return {**empty, "held": 0, "reasons": {}, "skipped": skips}
+        result = propose(svc.con, svc.schema, rest, origin, default_decide(origin, why), unknown_tags)
+        store.save_skipped(svc.con, result.batch_id, skips)
+        return result.summary()
+    store.save_skipped(svc.con, out.batch_id, skips)
+    return {**(out.proposal or empty), "held": out.review, "reasons": out.reasons, "skipped": skips}
 
 
 # ---------- the poller ----------
@@ -425,9 +571,9 @@ def job_attempts(con: sqlite3.Connection, ref: int | str, kind: str = "paperless
 
 
 def charged(e: Exception) -> int:
-    """A failure counts toward MAX_ATTEMPTS unless the provider was only throttling us: then the next poll tries
-    again, and the document isn't tagged as an error for the gateway's busy minute."""
-    return 0 if isinstance(e, RateLimited) else 1
+    """A failure counts toward MAX_ATTEMPTS unless the provider was only throttling us, or couldn't be reached at all:
+    then the next poll tries again, and the document isn't tagged as an error for the gateway's bad minute."""
+    return 0 if isinstance(e, (RateLimited, Unreachable)) else 1
 
 
 def record_job(con: sqlite3.Connection, ref: int | str, status: str, attempts: int, error: str | None = None,
@@ -507,14 +653,22 @@ def throttled(error: str | None) -> bool:
     return "rate limit" in text or "throttled" in text
 
 
+def unreachable(error: str | None) -> bool:
+    return "can't reach the gateway" in (error or "").lower()
+
+
 def problem(error: str | None) -> str:
     """A failed job's error in plain words, for the review page and Telegram."""
     text = (error or "").strip()
     low = text.lower()
     if throttled(text):
         return "Waiting for the TAMU allowance: it tries again on every poll."
+    if unreachable(text):
+        return "The TAMU gateway couldn't be reached: it tries again on every poll."
     if "can't tell course and lecture" in low:
         return "Its title doesn't say the course and lecture (like \"PHYS 221 L06\"), so it couldn't be filed."
+    if "content filter" in low:
+        return "The TAMU gateway's content filter stopped the model's reply (a false alarm on the slides)."
     if "unparseable output" in low or "max_tokens" in low or "truncated" in low:
         return "The model's reply was cut off or garbled, so no cards could be read from it."
     if "no valid cards" in low:
@@ -537,7 +691,7 @@ def stuck(con: sqlite3.Connection) -> list[dict[str, Any]]:
     latest = {int(r["ref"]): r for r in rows if str(r["ref"]).isdigit()}
     return [{"doc_id": doc_id, "job": str(r["kind"]), "tries": int(r["attempts"]),
              "waiting_on_gateway": throttled(r["error"]),
-             "gave_up": not throttled(r["error"]) and int(r["attempts"]) >= MAX_ATTEMPTS,
+             "gave_up": not (throttled(r["error"]) or unreachable(r["error"])) and int(r["attempts"]) >= MAX_ATTEMPTS,
              "problem": problem(r["error"]), "error": str(r["error"] or "")[:240], "since": str(r["updated_at"])}
             for doc_id, r in sorted(latest.items(), key=lambda kv: str(kv[1]["updated_at"]))]
 
@@ -606,6 +760,30 @@ async def settle(svc: Services, doc_id: int) -> dict[str, Any]:
     await svc.paperless.remove_tag(doc_id, t.error)
     log.info("document_settled", doc=doc_id, title=doc.title, sources=len(sources))
     return {"doc_id": doc_id, "settled": True, "title": doc.title, "batches": len(sources)}
+
+
+async def clear(svc: Services, doc_id: int, job: str, note: str) -> dict[str, Any]:
+    """Aman's "Nothing to card" on a stuck document (already carded, a duplicate, not worth it): its job is marked
+    done with his reason kept on it, and it's tagged done. A lecture's slides are fingerprinted too, so a re-send
+    cards only what changed. Nothing is written to Anki. Only a failed job can be cleared: one waiting on the
+    gateway will run by itself."""
+    if job not in STUCK_KINDS:
+        raise PipelineError(f"unknown job {job!r}")
+    left = next((s for s in stuck(svc.con) if s["doc_id"] == doc_id and s["job"] == job), None)
+    if left is None:
+        return {"doc_id": doc_id, "cleared": False, "reason": "not stuck"}
+    if left["waiting_on_gateway"]:
+        raise PipelineError("it's waiting on the TAMU allowance and will run by itself; clear only a failed one")
+    doc, t = await svc.paperless.document(doc_id), await tags(svc)
+    if (job == "paperless" and (ref := parse_title(doc.title)) is not None
+            and (course := course_for(doc, t.courses, ref.course))):
+        decks.save(svc.con, doc_id, course, fingerprint(await svc.paperless.download(doc_id)))
+    _, attempts = job_attempts(svc.con, doc_id, job)
+    record_job(svc.con, doc_id, "done", attempts, f"cleared by Aman: {note}"[:2000], kind=job)
+    await svc.paperless.add_tag(doc_id, t.done)
+    await svc.paperless.remove_tag(doc_id, t.error)
+    log.info("document_cleared", doc=doc_id, job=job, title=doc.title, note=note[:200])
+    return {"doc_id": doc_id, "cleared": True, "title": doc.title}
 
 
 def nudge_key(today: date) -> str:
@@ -1242,8 +1420,7 @@ async def copies_of(svc: Services, course: str, course_tag: int, doc_type: int |
 async def follow(svc: Services, old: int, new: int, title: str) -> None:
     """What pointed at a lecture's old copy now points at the new one: its cards' SourceLink (in the Ledger, and the
     one field in Anki for cards already written), and its questions, with their note in the vault."""
-    link = svc.paperless.link(new)
-    for nid in store.relink(svc.con, svc.paperless.link(old), link):
+    for nid, link in store.relink(svc.con, old, new):
         try:
             await svc.core.call("anki_notes_update_fields", {"note_id": nid, "fields": {"SourceLink": link},
                                                              "idempotency_key": f"mn-relink-{nid}-{new}"})
@@ -1349,7 +1526,7 @@ async def refile(svc: Services, doc_id: int, course: str, number: int | None = N
         raise PipelineError(f"no lecture number for {ref.title!r}: give one")
     old_tag, new_tag = lecture_tag(old, ref.lecture, ref.title), lecture_tag(course, new.lecture, new.title)
     old_src, new_src = f"{old} L{ref.lecture:02d}", f"{course} L{new.lecture:02d}"
-    written = store.refile(svc.con, svc.paperless.link(doc_id), course, new.lecture, title, (old_tag, new_tag),
+    written = store.refile(svc.con, doc_id, course, new.lecture, title, (old_tag, new_tag),
                            (old_src, new_src))
     for nid, source in written:
         await svc.core.call("anki_notes_update_fields", {"note_id": nid, "fields": {"Source": source},

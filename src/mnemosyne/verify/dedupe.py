@@ -10,13 +10,17 @@ lecture cards stays near the old one (~10%), and ≥ 0.93 drops about 2% of them
 is recorded with its card (dedupe_match) and the weekly audit reviews the week's drops, restoring any that weren't
 repeats. Within one batch only near-identical cards (≥ 0.97) count: the canon wants several cards on one idea (canon
 15). Existing notes are embedded once and cached in the Ledger (note_embedding), keyed on the text, so edits re-embed.
+
+A card stated under another convention than the note it matched (convention:: tags; canon 22) is never its duplicate:
+the same idea in a second course's convention is its own card, held for Aman with the match shown (keep_apart).
 """
 
 import hashlib
 import html
 import re
 import sqlite3
-from dataclasses import dataclass
+from collections.abc import Iterable
+from dataclasses import dataclass, replace
 from typing import Literal, Protocol
 
 import httpx
@@ -63,6 +67,28 @@ class Match:
     score: float
     note_id: int | None
     text: str
+    variant: bool = False   # the same idea under another convention: held, never dropped or merged (keep_apart)
+
+
+CONVENTION = "convention::"
+
+
+def conventions(tags: Iterable[str]) -> frozenset[str]:
+    """A card's convention:: tags: the sign, unit or notation convention its answer depends on (canon 22)."""
+    return frozenset(t for t in tags if t.startswith(CONVENTION))
+
+
+def keep_apart(match: Match, new_tags: Iterable[str], old_tags: Iterable[str]) -> Match:
+    """A match across conventions isn't a duplicate. When the card and what it matched name different conventions
+    (or only one of them names any), the same idea in the other course's convention is its own card: it's held for
+    Aman as a variant, with both conventions in the reason, and never dropped, merged or merged up."""
+    new, old = conventions(new_tags), conventions(old_tags)
+    if match.kind == "new" or new == old:
+        return match
+    def name(c: frozenset[str]) -> str:
+        return ", ".join(sorted(t.removeprefix(CONVENTION) for t in c)) or "no convention tag"
+    return replace(match, kind="flag", variant=True,
+                   text=f"convention variant ({name(new)} vs {name(old)}) of: {match.text}")
 
 
 def normalize(field: str) -> str:

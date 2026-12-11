@@ -87,6 +87,14 @@ def log_question(asked, course=None, lecture=None, kind="clarify", about=None, a
     return _call("POST", "/questions", PROPOSE or APPROVE, {k: v for k, v in body.items() if v is not None})
 
 
+def search_questions(topic, course="", status="open", limit=20):
+    """His questions on a topic, from every course unless `course` names one (read-only)."""
+    params = {"q": topic, "status": status or "open", "limit": int(limit)}
+    if course:
+        params["course"] = course
+    return _read("/questions/search?" + urllib.parse.urlencode(params))
+
+
 # ---- Aman's books: read-only (quote, cite, practice problems), so every instance may use them ----
 
 def books(book=""):
@@ -217,3 +225,32 @@ def clip_status(clip):
 def clip_toolkit():
     return _read("/clips/toolkit")
 
+
+
+# ---- guides (2026-11-20): a guide written in a chat, filed only when Aman taps File on /review ----
+
+def guide_submit(manifest, pdf, note=""):
+    """Only the manifest and the PDF's name go up; the PDF itself reaches the Obelisk through the synced inbox
+    (C:/Helios/Sources/.inbox on the laptop). Holds the guide for Aman, so the propose token is enough
+    (docs/security/guide-submit.md in mnemosyne)."""
+    if isinstance(manifest, str):
+        try:
+            manifest = json.loads(manifest)
+        except ValueError:
+            return {"error": "manifest must be guide.yaml as a JSON object"}
+    return _call("POST", "/guides/proposals", PROPOSE or APPROVE, {"manifest": manifest, "pdf": pdf, "note": note})
+
+
+def guides(slug=""):
+    if slug:
+        return _read(f"/guides/{urllib.parse.quote(slug)}/status")
+    return {"guides": _read("/guides")}
+
+
+def topics():
+    return _read("/topics")
+
+
+def study(course="", exam=""):
+    q = urllib.parse.urlencode({k: v for k, v in (("course", course), ("exam", exam)) if v})
+    return _read("/study/materials" + (f"?{q}" if q else ""))

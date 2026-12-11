@@ -6,6 +6,9 @@ walk decks:
   the load budget still holds. `new_per_day: all` (Fresh, Aman 2026-10-20) takes every matching new card instead,
   for him to burn through when he has time; those don't count against the total (filtered decks have no daily
   limit, so counting them would starve every other deck), and the governor sees the reviews they add the next day.
+  `on_top: true` (Figures, Aman 2026-11-03) keeps a cap but takes it on top of the total too: figure cards are
+  extras, never taken from the lecture cards' pool. A card an on-top focus covers never comes in as another
+  focus's counted new card, so it can't use up that share either.
 - `::Due` takes the subject's cards that are due or fading below a recall threshold, weakest first.
 
 They're rebuilt at 04:15 after the exam decks (a card sits in at most one filtered deck, and exams come first) and
@@ -36,6 +39,12 @@ class Focus:
     recall_below: float = 0.9  # seen cards come in once they're due, or their recall drops below this
     due_limit: int = 60
     starts: date | None = None     # no decks before this day (Circuits waits out an exam week)
+    on_top: bool = False           # new cards on top of the governor's total, not out of it (Figures)
+
+    @property
+    def counted(self) -> bool:
+        """Whether its new cards come out of the day's governed total."""
+        return self.new_per_day is not None and not self.on_top
 
     @property
     def new_deck(self) -> str:
@@ -49,6 +58,10 @@ class Focus:
     def new_search(self) -> str:
         return f"({self.search}) is:new -is:suspended"
 
+    def new_search_without(self, extras: list[str]) -> str:
+        """The new search, leaving out cards an on-top focus covers."""
+        return " ".join([f"({self.search})", *(f"-({e})" for e in extras), "is:new -is:suspended"])
+
     @property
     def due_search(self) -> str:
         return f"({self.search}) -is:new -is:suspended (is:due OR prop:r<{self.recall_below:.2f})"
@@ -61,7 +74,7 @@ def quota(raw: Any) -> int | None:
 def from_budget(budget: dict[str, Any]) -> list[Focus]:
     raw: list[dict[str, Any]] = budget.get("focus") or []
     return [Focus(str(f["name"]), str(f["search"]), quota(f.get("new_per_day", 5)), float(f.get("recall_below", 0.9)),
-                  int(f.get("due_limit", 60)), starts(f.get("starts"))) for f in raw]
+                  int(f.get("due_limit", 60)), starts(f.get("starts")), bool(f.get("on_top", False))) for f in raw]
 
 
 def starts(raw: Any) -> date | None:
@@ -75,8 +88,8 @@ def live(focuses: list[Focus], today: date) -> list[Focus]:
 
 
 def reserved(focuses: list[Focus]) -> int:
-    """New cards a day the capped focuses take out of the governor's total."""
-    return sum(f.new_per_day for f in focuses if f.new_per_day is not None)
+    """New cards a day the counted focuses take out of the governor's total."""
+    return sum(f.new_per_day for f in focuses if f.counted and f.new_per_day is not None)
 
 
 async def existing(core: Caller) -> set[str]:
@@ -101,14 +114,22 @@ async def build(core: Core, name: str, search: str, limit: int, order: str, key:
 
 async def sync(core: Core, today: date, focuses: list[Focus], new_room: int) -> dict[str, Any]:
     """Build each focus's decks. `new_room` is how many new cards the day can take in all; the focuses share it in
-    config order. Returns the decks built and removed, `new`: the new cards the capped focuses took out of that
-    total, and `uncapped`: the new cards `new_per_day: all` focuses gathered on top of it."""
+    config order. Returns the decks built and removed, `new`: the new cards the counted focuses took out of that
+    total, and `uncapped`: the new cards `new_per_day: all` and `on_top` focuses gathered on top of it."""
     day = today.isoformat()
     built: dict[str, int] = {}
     room = max(new_room, 0)
     taken = 0
     extra = 0
+    on_top = [f.search for f in focuses if not f.counted]
     for f in focuses:
+        if f.on_top and f.new_per_day is not None:
+            built[f.new_deck] = await build(core, f.new_deck, f.new_search, f.new_per_day, "due",
+                                            f"mn-focus-new-{f.name}-{day}-{f.new_per_day}")
+            extra += built[f.new_deck]
+            built[f.due_deck] = await build(core, f.due_deck, f.due_search, f.due_limit, "retrievability_ascending",
+                                            f"mn-focus-due-{f.name}-{day}")
+            continue
         if f.new_per_day is None:
             built[f.new_deck] = await build(core, f.new_deck, f.new_search, UNCAPPED, "due", f"mn-focus-new-{f.name}-{day}-all")
             extra += built[f.new_deck]
@@ -117,7 +138,8 @@ async def sync(core: Core, today: date, focuses: list[Focus], new_room: int) -> 
             continue
         n = min(f.new_per_day, room - taken)
         if n > 0:
-            built[f.new_deck] = await build(core, f.new_deck, f.new_search, n, "due", f"mn-focus-new-{f.name}-{day}-{n}")
+            built[f.new_deck] = await build(core, f.new_deck, f.new_search_without(on_top), n, "due",
+                                            f"mn-focus-new-{f.name}-{day}-{n}")
             taken += built[f.new_deck]
         else:
             await core.call("anki_filtered_decks_remove", {"name": f.new_deck,

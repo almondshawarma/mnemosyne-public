@@ -8,6 +8,7 @@ printed in the book ("p 39-47", what Aman reads off his own copy). Cards come fr
 import re
 from collections.abc import Callable
 from dataclasses import dataclass
+from itertools import pairwise
 from pathlib import Path
 from typing import Any
 
@@ -33,10 +34,30 @@ class Book:
     number_sections: bool = False    # sections are bookmarked without numbers: number them by page within chapters
     text: str | None = None          # the text layer's quality where library.status misjudges it (clean|math-garbled|ocr|none)
     first_page: int = 1              # the book starts here: one PDF holding two (Hibbeler's Statics, then its Dynamics)
+    edition_note: str | None = None  # where his copy differs from what his courses cite (Serway's chapter numbers)
+    toc: tuple[tuple[int, str, int], ...] = ()   # config/outlines/<key>.yaml: the outline, for PDFs whose own is
+                                                  # missing or unparseable (Strang has none; Demidovich's is "Sec. 1.")
+    offsets: tuple[tuple[int, int], ...] = ()    # (first printed page, offset) for a scan that lost or merged pages,
+                                                  # so the offset changes partway (Boyce: +12, then +11 from p. 86)
+    page_labels: bool = True         # False when the PDF's page labels are only its PDF page numbers (Schey)
+
+    def offset_at(self, printed: int) -> int | None:
+        """The offset at a printed page: the last breakpoint at or before it, else the book's one offset."""
+        if not self.offsets:
+            return self.offset
+        return next((off for first, off in reversed(self.offsets) if printed >= first), self.offsets[0][1])
+
+    def printed_at(self, pdf_page: int) -> int | None:
+        """A PDF page's printed number by the offset(s), or None before the book's page 1."""
+        for first, off in reversed(self.offsets or ((1, self.offset or 0),)):
+            if pdf_page - off >= first:
+                return pdf_page - off
+        return None
 
     def pdf_page(self, pdf: Path) -> Callable[[int], int]:
         """Printed page → PDF page, within this book's pages of the PDF."""
-        return lambda printed: to_pdf(pdf, printed, self.offset, (self.first_page, self.last_page or 10**9))
+        return lambda printed: to_pdf(pdf, printed, self.offset_at(printed), (self.first_page, self.last_page or 10**9),
+                                      self.page_labels)
 
     def course_at(self, chapter: int | None) -> str | None:
         """The course a reading belongs to. A book shared by courses decides by chapter; a chapter none of them
@@ -66,6 +87,15 @@ def chapter_ranges(raw: dict[str, Any]) -> tuple[tuple[int, int, str], ...]:
     return tuple(sorted(out))
 
 
+def load_outline(path: Path) -> tuple[tuple[int, str, int], ...]:
+    """An outline file: a list of [level, PDF page, title], in reading order, the way the PDF's bookmarks would be."""
+    raw: list[list[Any]] = yaml.safe_load(path.read_text(encoding="utf-8")) or []
+    out = tuple((int(lvl), " ".join(str(title).split()), int(page)) for lvl, page, title in raw)
+    if any(b[2] < a[2] for a, b in pairwise(out)):
+        raise ValueError(f"{path.name}: the pages go backwards")
+    return out
+
+
 def load(path: Path) -> dict[str, Book]:
     if not path.exists():
         return {}
@@ -75,15 +105,21 @@ def load(path: Path) -> dict[str, Book]:
     for key, b in raw.items():
         aliases: list[Any] = b.get("aliases") or [key]
         course: Any = b.get("course")
+        offset: Any = b.get("offset")     # an int, or {first printed page: offset} when it changes partway
+        breaks: dict[Any, Any] = offset if isinstance(offset, dict) else {}  # pyright: ignore[reportUnknownVariableType]
+        offsets = tuple(sorted((int(k), int(v)) for k, v in breaks.items()))
         out[key] = Book(key, str(b.get("name") or key.title()), str(b.get("title") or ""),
                         int(b["calibre"]) if b.get("calibre") is not None else None, str(b.get("slug") or key),
                         str(course).upper() if course and not isinstance(course, dict) else None,
                         tuple(str(a).lower() for a in aliases),
-                        int(b["offset"]) if b.get("offset") is not None else None,
+                        int(b["offset"]) if offset is not None and not breaks else None,
                         (int(b["outline_shift"]["from"]), int(b["outline_shift"]["by"])) if b.get("outline_shift") else None,
                         chapter_ranges(course) if isinstance(course, dict) else (),  # pyright: ignore[reportUnknownArgumentType]
                         int(b["last_page"]) if b.get("last_page") else None, bool(b.get("number_sections")),
-                        str(b["text"]) if b.get("text") else None, int(b.get("first_page") or 1))
+                        str(b["text"]) if b.get("text") else None, int(b.get("first_page") or 1),
+                        str(b["edition_note"]) if b.get("edition_note") else None,
+                        load_outline(path.parent / str(b["outline"])) if b.get("outline") else (),
+                        offsets, b.get("page_labels") is not False)
     return out
 
 
@@ -150,26 +186,36 @@ def outline(pdf: Path, shift: tuple[int, int] | None = None, last_page: int | No
 
         def moved(p: int) -> int:
             return min(p + shift[1], count) if shift and p >= shift[0] else p
-        out = [(int(lvl), " ".join(str(t).split()), moved(int(p))) for lvl, t, p, *_ in toc]
+        out = [(int(lvl), clean_title(str(t)), moved(int(p))) for lvl, t, p, *_ in toc]
         return [e for e in out if first_page <= e[2] <= n], n
     finally:
         doc.close()
 
 
+def clean_title(title: str) -> str:
+    """A bookmark title on one line: whitespace runs made one space, and the NULs some publishers pad titles with
+    (Thornton's Modern Physics), which split() doesn't count as whitespace, dropped."""
+    return " ".join(title.replace("\0", " ").split())
+
+
 def book_outline(pdf: Path, book: Book) -> tuple[list[tuple[int, str, int]], int]:
-    """A book's outline with everything books.yaml corrects in it."""
+    """A book's outline with everything books.yaml corrects in it: its own outline file in place of the PDF's
+    bookmarks, when it has one."""
     toc, n = outline(pdf, book.outline_shift, book.last_page, book.first_page)
+    if book.toc:
+        toc = [e for e in book.toc if book.first_page <= e[2] <= n]
     return (number_sections(toc) if book.number_sections else toc), n
 
 
-def to_pdf(pdf: Path, printed: int, offset: int | None, window: tuple[int, int] | None = None) -> int:
-    """A page number as printed in the book → the PDF's page: by the PDF's own page labels when it has them, else by
-    the book's offset in books.yaml (none: the numbers are taken as PDF pages). `window` is the book's PDF pages, for
-    a PDF holding two books whose page numbers both start at 1."""
+def to_pdf(pdf: Path, printed: int, offset: int | None, window: tuple[int, int] | None = None,
+           labels: bool = True) -> int:
+    """A page number as printed in the book → the PDF's page: by the PDF's own page labels when it has them (and
+    books.yaml doesn't say they're wrong), else by the book's offset (none: the numbers are taken as PDF pages).
+    `window` is the book's PDF pages, for a PDF holding two books whose page numbers both start at 1."""
     lo, hi = window or (1, 10**9)
     doc: Any = pymupdf.open(pdf)  # pyright: ignore[reportUnknownMemberType]
     try:
-        hits: list[int] = [h + 1 for h in doc.get_page_numbers(str(printed))] if doc.get_page_labels() else []
+        hits: list[int] = [h + 1 for h in doc.get_page_numbers(str(printed))] if labels and doc.get_page_labels() else []
     finally:
         doc.close()
     inside = [h for h in hits if lo <= h <= hi]
@@ -179,11 +225,12 @@ def to_pdf(pdf: Path, printed: int, offset: int | None, window: tuple[int, int] 
     return page
 
 
-CHAPTER_TITLE = re.compile(r"^(?:chapter|ch\.?|lecture)\s*0*(\d+)\b|^0*(\d+)(?:\s*[:.]\s+|\s+)(?!\d)", re.IGNORECASE)
+CHAPTER_TITLE = re.compile(r"^(?:chapter|ch\.?|lecture|lesson)\s*0*(\d+)\b|^0*(\d+)(?:\s*[:.]\s+|\s+)(?!\d)", re.IGNORECASE)
 
 
 def chapter_of(toc: list[tuple[int, str, int]], i: int) -> int | None:
-    """The chapter an outline entry opens: numbered in its title ('Chapter 2', '2. Quantum States', 'Lecture 2: Motion'),
+    """The chapter an outline entry opens: numbered in its title ('Chapter 2', '2. Quantum States', 'Lecture 2: Motion',
+    'LESSON 2 Diffusion-Type Problems': Farlow and Tenenbaum number lessons straight through, under unnumbered parts),
     or unnumbered over a numbered first section ('Electrostatics' over '2.1 The Electric Field', Griffiths)."""
     level, title, _ = toc[i]
     if m := CHAPTER_TITLE.match(title):

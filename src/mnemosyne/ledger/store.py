@@ -6,6 +6,7 @@ import sqlite3
 from dataclasses import asdict, dataclass
 from typing import Any
 
+from mnemosyne import pagelink
 from mnemosyne.cards import CardIn, Source
 from mnemosyne.ledger.db import now
 
@@ -416,41 +417,65 @@ def open_drafts(con: sqlite3.Connection) -> dict[int, tuple[str, dict[str, str],
     return out
 
 
-def add_draft_tags(con: sqlite3.Connection, draft_id: int, tags: list[str]) -> list[str]:
-    """Add tags to a draft that isn't in Anki yet (tags only add). Returns the tags it gained."""
+def add_draft_tags(con: sqlite3.Connection, draft_id: int, tags: list[str],
+                   remove: list[str] | None = None) -> list[str]:
+    """Add tags to a draft that isn't in Anki yet, and take off any in `remove` (a wrong path replaced in place, so
+    a home domain stays first). Returns the tags it gained."""
     row = con.execute("SELECT tags_json FROM card_draft WHERE id = ? AND status IN ('pending', 'approved')",
                       (draft_id,)).fetchone()
     if row is None:
         return []
     have: list[str] = json.loads(row["tags_json"])
+    remove = remove or []
     gained = [t for t in tags if t not in have]
-    if gained:
+    # Paired one for one (remove[i] → tags[i]), each replacement takes the old tag's place; otherwise removals
+    # drop out and additions go last
+    swap = dict(zip(remove, tags, strict=True)) if len(remove) == len(tags) else {}
+    kept = [swap.get(t, t) for t in have if t in swap or t not in remove]
+    new = list(dict.fromkeys([*kept, *gained]))
+    if new != have:
         con.execute("UPDATE card_draft SET tags_json = ?, updated_at = ? WHERE id = ?",
-                    (json.dumps([*have, *gained], ensure_ascii=False), now(), draft_id))
+                    (json.dumps(new, ensure_ascii=False), now(), draft_id))
     return gained
 
 
-def relink(con: sqlite3.Connection, old: str, new: str) -> list[int]:
-    """A lecture's PDF was replaced by a new copy: point its cards' SourceLink at the new one. Drafts not in Anki yet
-    are simply updated; returns the note ids of written ones, whose field needs the same patch in Anki."""
-    rows = con.execute("SELECT note_id, status FROM card_draft WHERE json_extract(fields_json, '$.SourceLink') = ?",
-                       (old,)).fetchall()
+def doc_drafts(con: sqlite3.Connection, doc_id: int, columns: str = "id, status, note_id, fields_json"
+               ) -> list[sqlite3.Row]:
+    """The drafts whose SourceLink is the Paperless document, at any page and in either link form."""
+    return con.execute(f"SELECT {columns} FROM card_draft WHERE json_extract(fields_json, '$.SourceLink') LIKE ?",
+                       (pagelink.doc_pattern(doc_id),)).fetchall()
+
+
+def set_link(con: sqlite3.Connection, draft_id: int, link: str) -> None:
     con.execute("UPDATE card_draft SET fields_json = json_set(fields_json, '$.SourceLink', ?), updated_at = ?"
-                " WHERE json_extract(fields_json, '$.SourceLink') = ?", (new, now(), old))
-    con.execute("UPDATE card_source SET link = ? WHERE link = ?", (new, old))
-    return [int(r["note_id"]) for r in rows if r["note_id"] is not None and r["status"] == "written"]
+                " WHERE id = ?", (link, now(), draft_id))
 
 
-def refile(con: sqlite3.Connection, link: str, course: str, lecture: int, ref: str, tags: tuple[str, str],
+def relink(con: sqlite3.Connection, old: int, new: int) -> list[tuple[int, str]]:
+    """A lecture's PDF was replaced by a new copy: point its cards' SourceLink at the new one, each at the page it
+    had. Drafts not in Anki yet are simply updated; returns the written ones' note ids with their new link, for the
+    same patch in Anki."""
+    written: list[tuple[int, str]] = []
+    for r in doc_drafts(con, old):
+        link = pagelink.moved(str(json.loads(r["fields_json"]).get("SourceLink") or ""), old, new)
+        set_link(con, int(r["id"]), link)
+        if r["note_id"] is not None and r["status"] == "written":
+            written.append((int(r["note_id"]), link))
+    for r in con.execute("SELECT id, link FROM card_source WHERE link LIKE ?", (pagelink.doc_pattern(old),)):
+        con.execute("UPDATE card_source SET link = ? WHERE id = ?", (pagelink.moved(r["link"], old, new), r["id"]))
+    return written
+
+
+def refile(con: sqlite3.Connection, doc_id: int, course: str, lecture: int, ref: str, tags: tuple[str, str],
            source: tuple[str, str]) -> list[tuple[int, str]]:
     """A lecture filed under the wrong course moved to the right one: its sources, and its cards' lecture tag and
     Source field ("NUEN201 L09 p2" → "MATH309 L07 p2"). Returns the written cards' note ids with their new Source,
     for the same patch in Anki."""
     (old_tag, new_tag), (old_src, new_src) = tags, source
-    con.execute("UPDATE card_source SET course = ?, lecture = ?, ref = ? WHERE link = ?", (course, lecture, ref, link))
+    con.execute("UPDATE card_source SET course = ?, lecture = ?, ref = ? WHERE link LIKE ?",
+                (course, lecture, ref, pagelink.doc_pattern(doc_id)))
     written: list[tuple[int, str]] = []
-    for r in con.execute("SELECT id, status, note_id, tags_json, fields_json FROM card_draft"
-                         " WHERE json_extract(fields_json, '$.SourceLink') = ?", (link,)).fetchall():
+    for r in doc_drafts(con, doc_id, "id, status, note_id, tags_json, fields_json"):
         tags_ = list(dict.fromkeys(new_tag if t == old_tag else t for t in json.loads(r["tags_json"])))
         fields: dict[str, Any] = json.loads(r["fields_json"])
         src = str(fields.get("Source") or "")

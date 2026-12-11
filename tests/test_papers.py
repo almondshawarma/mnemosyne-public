@@ -107,7 +107,7 @@ class PaperPaperless(ScanPaperless):
     async def document_type_id(self, name: str) -> int | None:
         return {"Lecture": 1, "Syllabus": 2, "Assignment": 3, "Exam": 4, "Paper": 5}.get(name)
 
-    async def download(self, doc_id: int) -> bytes:
+    async def download(self, doc_id: int, original: bool = True) -> bytes:
         doc: Any = pymupdf.open()  # pyright: ignore[reportUnknownMemberType]
         for n in range(1, 4):
             doc.new_page().insert_text((72, 72), f"Page {n} of the paper: we measure diffusion scaling as 1/B")
@@ -140,7 +140,7 @@ def test_a_tagged_paper_is_carded_held_and_its_prerequisites_kept(con: sqlite3.C
     assert "Research papers" in sent and TAG in sent and "deck Core" in sent and "prerequisites" in sent
     draft = store.batch_drafts(con, out[0].batch_id or "")[0]
     assert draft.status == "pending", "papers always wait for Aman"
-    assert draft.fields["SourceLink"] == "http://paperless/documents/700/details"
+    assert draft.fields["SourceLink"].startswith("http://paperless/api/documents/700/preview/")
     assert job_attempts(con, 700, "paper")[0] == "done" and ("tag", 700, 90) in paperless.events
     row = papers.get(con, 700)
     assert row is not None and row["slug"] == "smith-2025-bohm-diffusion-in-stellarators" and row["year"] == 2025

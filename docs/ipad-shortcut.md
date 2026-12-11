@@ -56,3 +56,41 @@ Share it again, the same way. mnemosyne finds the earlier document with the same
 - **The identical file:** Paperless refuses it as a duplicate, so mnemosyne runs the existing document through the pipeline again instead.
 
 Your slides and your notes for the same lecture count as the same document, because both are filed as type Lecture with the same number. Keep one annotated PDF per lecture.
+
+## "Check" Shortcut (C0 test, 2026-11-09)
+
+This is the first piece of checking your work from the iPad ([`check-plan.md`](check-plan.md)). For now it only tests
+two things: whether a screenshot taken from each trigger shows your GoodNotes page, and how long Shortcuts will wait
+for a reply. It sends the screenshot to `/check/spike`, which keeps the image and reads it once, but logs nothing and
+doesn't judge your work yet.
+
+**Build it (Shortcuts app → + → name it "Check"):**
+
+1. **Take Screenshot.** It has to be the first action, so it catches the screen as it was.
+2. **Current Date**, then **Format Date**: Date Format **ISO 8601**, with **Include Time** on. Set a variable `SentAt`.
+3. **Get Contents of URL:** `http://<obelisk>:8110/check/spike`
+   - Method **POST**.
+   - Header `Authorization` = `Bearer ` followed by the propose token (the same value as in "→ Mnemosyne").
+   - Request Body **Form**:
+     - `file` (type File) = *Screenshot*
+     - `sent_at` = *SentAt*
+     - `route` = `check_opus48`
+     - `hold` = `0`
+4. **Get Dictionary Value:** `title` from *Contents of URL*, then **Show Notification** with *Dictionary Value*.
+
+The notification reads like "Got 2732x2048 png in 1.4 s; check_opus48: 9 lines in 11.0 s".
+
+**Test 1, the trigger.** Open a GoodNotes page with some work on it and run "Check" each of these ways:
+
+- **Control Center:** add a control → Shortcuts → "Check".
+- **AssistiveTouch:** Settings → Accessibility → Touch → AssistiveTouch → Custom Actions → Double-Tap → "Check".
+- **Siri:** "Check".
+
+Afterwards, Claude looks at the kept screenshots (`media/check/spike/` on the Obelisk) to see whether each one shows the
+page or the Control Center, Siri, or Shortcuts overlay. If an overlay shows up, a version with **Wait 1 second**
+before Take Screenshot gets tried next.
+
+**Test 2, how long Shortcuts waits.** Duplicate "Check" as "Check hold", set `route` to nothing (delete the field),
+and run it with `hold` = `60`, then `120`, then `240`. Note the first one that ends in an error such as "The request
+timed out" rather than a notification. That limit decides how long `/check` can make you wait before the answer goes
+to Telegram instead.

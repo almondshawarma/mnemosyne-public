@@ -7,8 +7,10 @@ dependencies = [
     "apscheduler>=3.10,<4",
     "fastapi>=0.115",
     "httpx>=0.28",
+    "lameenc>=1.9",
     "mcp>=1.28,<2",
     "pint>=0.26.1",
+    "piper-tts>=1.8,<2",
     "pydantic>=2.9",
     "pydantic-settings>=2.7",
     "pymupdf>=1.28.2",
@@ -43,7 +45,8 @@ dev = [
 line-length = 120
 target-version = "py312"
 src = ["src", "scripts", "tests", ".claude/skills/mnemosyne-cards"]
-extend-exclude = ["services/anki-core", "ops/helios-hooks"]  # own style/deps; hooks follow homelab's stdlib style
+# anki-core: own style/deps; hooks follow homelab's stdlib style; docs: one-off scripts that computed a document's numbers
+extend-exclude = ["services/anki-core", "ops/helios-hooks", "docs"]
 
 [tool.ruff.lint.per-file-ignores]
 # Standalone PEP 723 scripts keep a compact style (a local `q` query lambda).

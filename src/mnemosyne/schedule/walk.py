@@ -16,8 +16,10 @@ log = structlog.get_logger()
 
 DUE = "~Walk::Due"
 NEW = "~Walk::New"
-DUE_SEARCH = "tag:mode::audio is:due -is:suspended"
-NEW_SEARCH = "tag:mode::audio is:new -is:suspended (note:M-Lang OR note:M-IPA OR deck:Core)"
+# A language card's Read side is the written word with nothing to hear, so it stays at the desk (2026-10-31).
+DESK_ONLY = "-(note:M-Lang card:Read)"
+DUE_SEARCH = f"tag:mode::audio is:due -is:suspended {DESK_ONLY}"
+NEW_SEARCH = f"tag:mode::audio is:new -is:suspended (note:M-Lang OR note:M-IPA OR deck:Core) {DESK_ONLY}"
 DUE_LIMIT = 400
 # Decks whose audio new cards come in on walks rather than at the desk (the ones NEW_SEARCH can reach).
 WALK_HOMES = ("Core", "Lang::Spanish", "Lang::Hindi", "Lang::French")

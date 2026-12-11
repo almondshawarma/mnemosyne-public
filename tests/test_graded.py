@@ -137,7 +137,7 @@ def test_a_diagnosis_is_confirmed_only_by_something_written() -> None:
 # ---------- one returned exam end to end ----------
 
 class ExamPaperless(FakePaperless):
-    async def download(self, doc_id: int) -> bytes:
+    async def download(self, doc_id: int, original: bool = True) -> bytes:
         return make_pdf("Problem 5: three infinite sheets", "Problem 7: a point charge")
 
     async def notes(self, doc_id: int) -> list[str]:
@@ -165,7 +165,7 @@ def test_a_returned_exam_end_to_end(con: sqlite3.Connection, schema: Schema, tmp
 
     assert out.created == 2 and out.approved == 0, "graded cards always wait for Aman"
     drafts = {d.fields["Situation"]: d for d in store.batch_drafts(con, out.batch_id or "")}
-    assert all(d.fields["SourceLink"] == "http://paperless/documents/466/details" for d in drafts.values())
+    assert all(d.fields["SourceLink"].startswith("http://paperless/api/documents/466/preview/") for d in drafts.values())
     assert "nothing written" in (drafts["One component of a point charge's field"].review_reason or "")
     assert "nothing written" not in (drafts["Field between two of three charged sheets"].review_reason or "")
 

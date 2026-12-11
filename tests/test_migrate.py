@@ -22,6 +22,30 @@ def test_uuid7_is_versioned_deterministic_and_time_ordered() -> None:
     assert a == uuid7(1759278017600) and a < b
 
 
+def test_occlusion_type_is_built_from_ankis_own_so_its_editor_still_works(tmp_path: Path) -> None:
+    col = Collection(str(tmp_path / "c.anki2"))
+    try:
+        assert "M-Occlusion" in notetypes(col, dry_run=False)["created"]
+        m = col.models.by_name("M-Occlusion")
+        assert m is not None and m["originalStockKind"] == 6 and m["type"] == 1
+        assert [f["name"] for f in m["flds"]][-3:] == ["Source", "SourceLink", "MnemosyneID"]
+        assert "--active-shape-color" in m["css"] and ".card {" in m["css"], "shared.css plus the mask colors"
+        assert "M-Occlusion" in notetypes(col)["unchanged"]
+        (tmp_path / "mn_fig.png").write_bytes(b"\x89PNG\r\n\x1a\n")
+        note = col.new_note(m)
+        note["Image"] = f'<img src="{col.media.add_file(str(tmp_path / "mn_fig.png"))}">'
+        note["Occlusion"] = ("{{c1::image-occlusion:rect:left=.1:top=.2:width=.3:height=.1:oi=1}}<br>"
+                             "{{c2::image-occlusion:rect:left=.5:top=.5:width=.2:height=.2:oi=1}}")
+        deck = col.decks.id("Test")
+        assert deck is not None
+        col.add_note(note, deck)
+        assert len(note.cards()) == 2, "one card per hidden region"
+        assert 'data-ordinal="1"' in note.cards()[0].question()
+        assert col.get_image_occlusion_note(note.id).note.occlude_inactive, "Anki parses it as its own"
+    finally:
+        col.close()
+
+
 def _plans(db: sqlite3.Connection, tmp_path: Path) -> tuple[dict[str, Any], Path, Path]:
     p = plan(db, CFG)
     p1, rt = tmp_path / "p1.json", tmp_path / "retag.json"

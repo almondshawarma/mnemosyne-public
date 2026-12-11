@@ -1,0 +1,206 @@
+# How his Calibre library is organized (docs/design/calibre-organization.md). scripts/calibre_org.py applies it
+# on the Obelisk: a dry run by default, --apply to write. Re-running is a no-op.
+#
+# It owns three tag families and nothing else:
+#   kind:<kind>             what sort of book it is (one per book, from `kinds`)
+#   subject:<domain>[.<branch>]
+#                           what it's about, in config/topics.yaml's names; a branch always brings its domain
+#                           (Calibre desktop nests them when hierarchical tags are on)
+#   course:<CODE>           from books.yaml's `course`, never set here
+# ai:* and mnemosyne:* belong to calibre_tags.py. His own tags stay, except the ones under `drop`.
+#
+# books: by Calibre id. A new book gets an entry here; until then the dry run lists it as unclassified.
+#   kind, subjects; and where Calibre has it wrong: authors (" & " between names), author_sort, series,
+#   series_index, identifiers (added; existing ones stay).
+# shelves: Calibre-Web shelves (his user's), each filled with every book carrying any of `any`. Add-only: a book
+#   he put on a shelf himself stays.
+
+kinds: [textbook, problems, method, reference, regulation, exam-reference, cookbook, manual]
+
+drop:   # import leftovers (2026-12-04)
+  - Science
+  - Physics
+  - Mathematics
+  - Mathematical analysis
+  - Algebras
+  - Linear
+  - Technology & Engineering
+  - Manual        # now kind:manual
+  - Cooking       # now kind:cookbook
+  - "0070602190"  # Spiegel's ISBN-10, already its isbn identifier
+  - "ISBN-13: 9780070602199"
+  - https://archive.org/details/modernphysics0000serw_f1x5   # kept as Serway's archive identifier
+  # DOE-HDBK-1019 Vol 2's import (2026-12-08): its title and its keyword list, each as one tag
+  - "DOE-HDBK-1019/2-93; DOE Fundamentals Handbook Nuclear Physics and Reactor Theory Volume 2 of 2"
+  - "Atomic Physics; Radioactivity; Fission; Reactor Theory; project number 6910-0025; fsc-6910; reactor operation"
+  # Chen's chapter titles, imported as tags
+  - Controlled Fusion
+  - Current Research in Plasma Physics
+  - Diffusion and Resistivity
+  - Fluid Equations for Plasmas
+  - Introduction to Plasma Physics
+  - Landau Damping
+  - Plasma Applications
+  - Plasma Instabilities and Nonlinear Problems
+  - Plasma Physics Graduate-level Problems
+  - Plasma Physics Textbook
+  - Single-particle Motions
+  - Special Plasmas
+  - Wave Motions
+
+shelves:
+  - {name: Textbooks, any: [kind:textbook]}
+  - {name: Problem books, any: [kind:problems]}
+  - {name: Methods and fluency, any: [kind:method]}
+  - {name: Regulation and licensure, any: [kind:regulation, kind:exam-reference, subject:nuclear.regulation]}
+  - {name: Engineering design, any: [subject:engineering.systems]}
+  - {name: Lab and instruments, any: [subject:instrumentation, subject:lab]}
+  - {name: Cookbooks, any: [kind:cookbook]}
+  - {name: MATH 309, any: [course:MATH309]}
+  - {name: NUEN 201, any: [course:NUEN201]}
+  - {name: PHYS 207, any: [course:PHYS207]}
+  - {name: PHYS 221, any: [course:PHYS221]}
+  - {name: MEEN 221, any: [course:MEEN221]}
+  - {name: NUEN 315, any: [course:NUEN315]}   # Spring 2027 (2026-12-08)
+  - {name: PHYS 331, any: [course:PHYS331]}
+  - {name: ECEN 215, any: [course:ECEN215]}
+  - {name: NUEN 302, any: [course:NUEN302]}
+  - {name: PHYS 309, any: [course:PHYS309]}
+  - {name: NUEN 265, any: [course:NUEN265]}
+  - {name: Fusion, any: [subject:plasma.fusion, subject:plasma.magnetic-confinement]}
+  - {name: "Probability, estimation and ML", any: [subject:math.statistics, subject:computing.estimation, subject:computing.ml]}   # Genesis 13A (2026-12-05)
+
+books:
+  2: {kind: manual}                                                     # Honda Civic 2023 owner's manual
+  4: {kind: method, subjects: [math.calculus]}                          # Nahin, Inside Interesting Integrals
+  5: {kind: textbook, subjects: [math.differential-equations]}          # Strogatz
+  6: {kind: reference, subjects: [lab, instrumentation]}                # Pearce, Open-Source Lab
+  7: {kind: reference, subjects: [instrumentation]}                     # Scherz & Monk
+  # cookbooks: authors only where the book's own pages name them
+  9: {kind: cookbook}                                                   # Macros Meet Umami (no author named)
+  10: {kind: cookbook}                                                  # So Easy So Good
+  11: {kind: cookbook, authors: Kyle Smith, author_sort: "Smith, Kyle"}   # its copyright page
+  12: {kind: cookbook, authors: Raffaele Colonna, author_sort: "Colonna, Raffaele", series: The Felu Cookbook, series_index: 1.8}
+  13: {kind: cookbook}                                                  # Fit Foodie (garbled text layer)
+  14: {kind: cookbook, authors: Tom Walsh, author_sort: "Walsh, Tom", series: Stealth Health, series_index: 1}
+  15: {kind: cookbook, authors: Tom Walsh, author_sort: "Walsh, Tom", series: Stealth Health, series_index: 2}
+  16: {kind: cookbook}                                                  # Frozen Food Aisle Favorites
+  17: {kind: cookbook}                                                  # Protagonist (Joseph Abell)
+  18: {kind: cookbook}                                                  # SHL Cookbook
+  19: {kind: cookbook}                                                  # Shred Donuts ("Tasty Shreds original"; no person named)
+  20: {kind: cookbook, authors: Raffaele Colonna, author_sort: "Colonna, Raffaele", series: The Felu Cookbook, series_index: 2.0}
+  21: {kind: textbook, subjects: [math.differential-equations]}         # Boyce & DiPrima
+  22: {kind: textbook, subjects: [math.statistics], authors: E. T. Jaynes & G. Larry Bretthorst, author_sort: "Jaynes, E. T. & Bretthorst, G. Larry"}
+  23: {kind: textbook, subjects: [math.differential-equations, math.fourier]}   # Haberman
+  24: {kind: textbook, subjects: [math.linear-algebra]}                 # Leon
+  25: {kind: textbook, subjects: [physics.quantum, physics.relativity, nuclear], identifiers: {archive: modernphysics0000serw_f1x5}}   # Serway
+  26: {kind: problems, subjects: [math.fourier, math.differential-equations], series: Schaum's Outlines, series_index: 1}
+  27: {kind: textbook, subjects: [physics.quantum, physics.relativity, nuclear]}   # Beiser
+  28: {kind: textbook, subjects: [plasma]}                              # Chen
+  29: {kind: textbook, subjects: [physics.em]}                          # Griffiths E&M
+  30: {kind: textbook, subjects: [physics.quantum]}                     # Griffiths QM
+  31: {kind: textbook, subjects: [physics.particle]}                    # Griffiths particles
+  32: {kind: textbook, subjects: [physics.quantum]}                     # Susskind QM
+  33: {kind: textbook, subjects: [physics.classical-mechanics], author_sort: "Susskind, Leonard & Hrabovsky, George"}
+  34: {kind: textbook, subjects: [physics.classical-mechanics, physics.em, physics.thermo, physics.optics]}   # Young & Freedman
+  35: {kind: textbook, subjects: [mechanics.statics, mechanics.dynamics]}   # Hibbeler
+  36: {kind: textbook, subjects: [math.linear-algebra, math.differential-equations]}   # Strang CSE
+  37: {kind: textbook, subjects: [math.linear-algebra, math.calculus]}  # Grady & Polimeni
+  38: {kind: textbook, subjects: [physics.em, math.calculus]}           # Bossavit
+  39: {kind: textbook, subjects: [nuclear, instrumentation]}            # Knoll
+  40: {kind: textbook, subjects: [nuclear, physics.particle, instrumentation], authors: William R. Leo, author_sort: "Leo, William R."}
+  41: {kind: textbook, subjects: [instrumentation, lab]}                # Learning the Art of Electronics
+  43: {kind: textbook, subjects: [math.calculus]}                       # Strang Calculus
+  44: {kind: textbook, subjects: [math.linear-algebra]}                 # Axler
+  45: {kind: method, subjects: [math.approximations]}                   # Street-Fighting Mathematics
+  47: {kind: problems, subjects: [math.calculus]}                       # Demidovich
+  48: {kind: method, subjects: [math.arithmetic]}                       # Benjamin, Secrets of Mental Math
+  49: {kind: problems, subjects: [physics.classical-mechanics]}         # Morin
+  50: {kind: textbook, subjects: [math.algebra]}                        # Gelfand & Shen
+  51: {kind: method, subjects: [math.arithmetic]}                       # Liping Ma
+  52: {kind: problems, subjects: [math.algebra, math.trigonometry], author_sort: "Lidsky, V. & Ovsyannikov, L. & Tulaikov, A. & Shabunin, M."}
+  53: {kind: textbook, subjects: [math.complex-numbers], author_sort: "Needham, Tristan"}
+  54: {kind: problems, subjects: [math.complex-numbers], series: Schaum's Outlines, series_index: 2, author_sort: "Spiegel, Murray R. & Lipschutz, Seymour & Schiller, John J. & Spellman, Dennis"}
+  55: {kind: textbook, subjects: [math.calculus, math.linear-algebra, math.differential-equations, math.complex-numbers, math.fourier]}   # Boas
+  56: {kind: textbook, subjects: [math.calculus]}                       # Schey, Div Grad Curl
+  57: {kind: problems, subjects: [math.calculus]}                       # Krasnov
+  58: {kind: problems, subjects: [math.calculus], series: Schaum's Outlines, series_index: 3, author_sort: "Spiegel, Murray R. & Lipschutz, Seymour & Spellman, Dennis"}
+  59: {kind: textbook, subjects: [physics.em], author_sort: "Purcell, Edward M. & Morin, David J."}
+  60: {kind: textbook, subjects: [math.differential-equations]}         # Tenenbaum & Pollard
+  61: {kind: textbook, subjects: [math.differential-equations]}         # Farlow
+  62: {kind: problems, subjects: [physics.classical-mechanics, physics.em, physics.thermo, physics.optics, physics.quantum]}   # Irodov
+  63: {kind: textbook, subjects: [chemistry], author_sort: OpenStax}     # Chemistry 2e
+  64: {kind: method, subjects: [math.approximations]}                   # The Art of Insight
+  65: {kind: method, subjects: [math]}                                  # Pólya
+  67: {kind: textbook, subjects: [math.calculus, math.linear-algebra]}  # Hubbard & Hubbard
+  68: {kind: method, subjects: [math.arithmetic]}                       # Trachtenberg
+  69: {kind: method, subjects: [math.arithmetic]}                       # Vedic Mathematics
+  70: {kind: textbook, subjects: [math.linear-algebra]}                 # Strang ILA
+  71: {kind: reference, subjects: [engineering.systems]}                # NASA SE Handbook
+  73: {kind: regulation, subjects: [engineering.practice]}              # Texas PE rules
+  75: {kind: reference, subjects: [engineering.systems]}                # NPR 7123.1D
+  76: {kind: reference, subjects: [engineering.systems, instrumentation]}   # ITER PCDH
+  77: {kind: regulation, subjects: [nuclear.regulation, nuclear.radiation-protection]}   # 10 CFR 19
+  78: {kind: regulation, subjects: [nuclear.regulation, nuclear.radiation-protection]}   # 10 CFR 20
+  79: {kind: regulation, subjects: [nuclear.regulation, engineering.quality]}             # 10 CFR 21
+  80: {kind: regulation, subjects: [nuclear.regulation]}                # 10 CFR 30
+  81: {kind: regulation, subjects: [nuclear.regulation]}                # 10 CFR 40
+  82: {kind: regulation, subjects: [nuclear.regulation, engineering.quality]}             # 10 CFR 50 (App. B)
+  83: {kind: regulation, subjects: [nuclear.regulation]}                # 10 CFR 52
+  84: {kind: regulation, subjects: [nuclear.regulation]}                # 10 CFR 53
+  85: {kind: regulation, subjects: [nuclear.regulation]}                # 10 CFR 54
+  86: {kind: regulation, subjects: [nuclear.regulation]}                # 10 CFR 55
+  87: {kind: regulation, subjects: [nuclear.regulation]}                # 10 CFR 70
+  88: {kind: regulation, subjects: [nuclear.regulation]}                # 10 CFR 100
+  89: {kind: regulation, subjects: [nuclear.regulation]}                # 10 CFR 150
+  92: {kind: regulation, subjects: [nuclear.regulation]}                            # 10 CFR 51
+  93: {kind: regulation, subjects: [nuclear.regulation, nuclear.radiation-protection]}   # 10 CFR 61
+  94: {kind: regulation, subjects: [nuclear.regulation]}                            # 10 CFR 62
+  95: {kind: regulation, subjects: [nuclear.regulation, nuclear.radiation-protection]}   # 10 CFR 71
+  96: {kind: regulation, subjects: [nuclear.regulation]}                            # 10 CFR 72
+  97: {kind: regulation, subjects: [nuclear.regulation, nuclear.radiation-protection]}   # 10 CFR 835
+  98: {kind: regulation, subjects: [nuclear.regulation]}                            # 40 CFR 261
+  99: {kind: reference, subjects: [nuclear.regulation]}                                # NUREG-1571 (ISFSI handbook)
+  # fusion: design and how the machines work (2026-12-04)
+  101: {kind: textbook, subjects: [plasma.fusion, plasma.magnetic-confinement, plasma.diagnostics]}   # IAEA Fusion Physics
+  102: {kind: reference, subjects: [plasma.magnetic-confinement, engineering.systems]}   # ITER Technical Basis (EDA DS 24)
+  103: {kind: reference, subjects: [plasma.magnetic-confinement, engineering.systems]}   # Summary of the ITER FDR (EDA DS 22)
+  104: {kind: reference, subjects: [plasma.magnetic-confinement, plasma.fusion]}         # ITER Research Plan (ITR-24-005)
+  105: {kind: reference, subjects: [engineering.practice, engineering.quality]}          # ITER codes and standards (ITR-26-009)
+  106: {kind: manual, subjects: [lab.vacuum, engineering.systems]}                       # ITER Vacuum Handbook
+  107: {kind: manual, subjects: [instrumentation, engineering.practice]}                 # ITER EDH: codes and standards
+  108: {kind: manual, subjects: [instrumentation.grounding, instrumentation.transmission-lines]}   # ITER EDH: EMC
+  109: {kind: manual, subjects: [instrumentation.grounding, engineering.safety]}         # ITER EDH: earthing and lightning
+  110: {kind: manual, subjects: [instrumentation.connectors, instrumentation.grounding]} # ITER Cabling Handbook
+  111: {kind: reference, subjects: [engineering.systems, engineering.quality, plasma.fusion]}   # ITER EBH Vol. 1
+  112: {kind: reference, subjects: [engineering.systems, plasma.magnetic-confinement]}         # ITER EBH Vol. 2
+  113: {kind: reference, subjects: [plasma.magnetic-confinement, plasma.fusion]}         # SPARC physics basis (JPP 2020)
+  137: {kind: reference, subjects: [plasma.magnetic-confinement, plasma.fusion]}         # ARC physics basis (JPP 2026)
+  138: {kind: reference, subjects: [plasma.diagnostics, plasma.magnetic-confinement]}    # ITPA Diagnostics, ch. 8 (2025)
+  114: {kind: reference, subjects: [plasma.magnetic-confinement]}                        # JT-60SA Research Plan v4.0
+  115: {kind: regulation, subjects: [nuclear.radiation-protection, nuclear.regulation]}  # IAEA GSR Part 3
+  116: {kind: regulation, subjects: [nuclear.regulation, engineering.safety]}            # IAEA SSR-2/1 Rev. 1
+  117: {kind: reference, subjects: [plasma.fusion, engineering.safety, nuclear.regulation]}   # IAEA-TECDOC-2076
+  118: {kind: reference, subjects: [plasma.fusion]}                                      # FESAC long-range plan (2020)
+  119: {kind: textbook, subjects: [plasma.fundamentals, plasma.magnetic-confinement, plasma.waves]}   # Hutchinson, MIT 22.611J notes
+  120: {kind: reference, subjects: [plasma.fundamentals, plasma.fusion, plasma.units]}         # NRL Plasma Formulary (2023)
+  # Genesis 13A self-study (metis T15, 2026-12-05)
+  121: {kind: textbook, subjects: [math.statistics, computing.estimation]}             # Sivia & Skilling
+  122: {kind: textbook, subjects: [math.statistics]}                                   # Wasserman, All of Statistics
+  123: {kind: textbook, subjects: [computing.ml, math.statistics]}                     # Rasmussen & Williams, GPML
+  124: {kind: textbook, subjects: [computing.ml, computing.numerics]}                  # Garnett, Bayesian Optimization
+  125: {kind: textbook, subjects: [computing.estimation, math.statistics]}             # Särkkä & Svensson
+  126: {kind: textbook, subjects: [math.statistics, computing.ml]}                     # MacKay, ITILA
+  127: {kind: textbook, subjects: [computing.ml, math.statistics]}                     # Murphy PML1
+  128: {kind: textbook, subjects: [computing.ml, math.statistics]}                     # Murphy PML2
+  129: {kind: textbook, subjects: [computing.ml]}                                      # Dive into Deep Learning
+  130: {kind: textbook, subjects: [math.statistics]}                                   # Blitzstein & Hwang, Introduction to Probability
+  131: {kind: textbook, subjects: [nuclear.structure, nuclear.decay, nuclear.fission, nuclear.reactor-physics]}   # DOE-HDBK-1019/1-93, Nuclear Physics and Reactor Theory Vol 1
+  132: {kind: textbook, subjects: [physics.em]}                                        # Ulaby, Maharbiz & Furse, Circuit Analysis and Design
+  133: {kind: textbook, subjects: [physics.relativity, physics.quantum, physics.particle, nuclear.structure]}   # Thornton, Rex & Hood, Modern Physics
+  134: {kind: textbook, subjects: [physics.thermo]}                                    # Çengel, Boles & Kanoğlu, Thermodynamics
+  135: {kind: textbook, subjects: [physics.em]}                                        # Hambley, Electrical Engineering
+  136: {kind: textbook, subjects: [nuclear.reactor-physics, nuclear.cross-sections]}  # DOE-HDBK-1019/2-93, Nuclear Physics and Reactor Theory Vol 2
+  100: {kind: reference, subjects: [engineering.systems, instrumentation]}             # ITER CODAC Core System Overview (PCDH satellite)
+  90: {kind: exam-reference, subjects: [nuclear, engineering.practice]}    # PE Nuclear Reference Handbook
+  91: {kind: exam-reference, subjects: [engineering.practice]}              # FE Reference Handbook

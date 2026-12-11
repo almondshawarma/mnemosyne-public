@@ -1,0 +1,16 @@
+# The study zone (/study, study.py; Aman 2026-12-02): this season's overlay on what the page finds by itself.
+# The page needs nothing here to work. It reads the Helios calendar's study blocks, the exams, what each exam allows in
+# the room (courses.yaml `exam.sheet`), and every study material in Paperless by its role and exam (materials.py: the
+# Formula sheet / Your sheet and Cram sheet buttons, the practice, keys, study sets). This file adds what only a
+# person or Claude knows:
+#   need:   the final score an A needs, as the coordinating audit worked it out (update when grades post)
+#   where:  room and time, as Canvas and the registrar say
+#   bring:  the carry-in list, checked off on the page the night before
+#   rules:  the few habits that cost him points before (each prep set's debrief), shown on the tile and in focus mode
+#   links:  what isn't a Paperless document ({label, url}: Artifacts, Canvas), or a Paperless page to jump to
+#           ({label, doc, page}). Sheets and sets belong in Paperless (scripts/study_file.py), not here.
+#           Quote a label that has a comma: inside {…} an unquoted comma ends the label.
+#   pace:   minutes per point for the exam-mode timer
+# A new semester: replace the courses (or leave them out); a course with an exam ahead gets a tile either way.
+# Spring 2027: nothing yet. Each course gets a tile once an exam of its is ahead; add need/where/bring/rules then.
+courses: {}

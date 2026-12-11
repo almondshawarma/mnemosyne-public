@@ -1,0 +1,8 @@
+# Pre-rendered speech for language cards (PLAN §P5; src/mnemosyne/speak/tts.py). An M-Lang card's TargetAudio is
+# its Target read aloud by the voice for its Lang. Piper runs on the api's CPU: free, offline, about 0.05 s a phrase.
+# The voice files are pinned in the Dockerfile (PIPER_VOICES); a voice named here needs its ADD line there.
+# Changing a voice or its pace renders every card's audio again under a new name, the next time a card is written.
+languages:
+  fr-FR:                            # standard metropolitan French (canon 23), from 2026-10-31 for Paris and ITER
+    voice: fr_FR-siwis-medium       # one woman's voice; SIWIS French Speech Synthesis Database, CC BY 4.0
+    length_scale: 1.1               # 10% slower than the voice's own pace, for a learner

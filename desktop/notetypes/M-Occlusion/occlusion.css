@@ -1,0 +1,20 @@
+
+/* M-Occlusion: Anki's image-occlusion masks. The hidden region being asked is the cloze amber (solar_amber_paper by
+   day, solar_amber by night); the others are quiet, in the paper's and the void's own greys. */
+#image-occlusion-canvas {
+  --inactive-shape-color: #E4DFD4;
+  --active-shape-color: #C76E1F;
+  --inactive-shape-border: 1px #8F8A80;
+  --active-shape-border: 1px #5A1923;
+  --highlight-shape-color: #C76E1F00;
+  --highlight-shape-border: 2px #C76E1F;
+}
+.nightMode #image-occlusion-canvas, .night_mode #image-occlusion-canvas {
+  --inactive-shape-color: #24232A;
+  --active-shape-color: #E88C2A;
+  --inactive-shape-border: 1px #6B6B7A;
+  --active-shape-border: 1px #F2EDE4;
+  --highlight-shape-color: #E88C2A00;
+  --highlight-shape-border: 2px #E88C2A;
+}
+#toggle { font-size: 0.5em; margin-top: 0.6em; }

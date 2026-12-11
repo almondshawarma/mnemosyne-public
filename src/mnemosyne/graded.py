@@ -208,7 +208,8 @@ The grading reaches you in any mix of:
 
 For each question that lost points (partial credit counts; full credit is left out):
 1. Re-solve it yourself, fully, before you read his work. Put your final answer in `solved`, and in `agrees_with_key`
-   whether it matches the key's (null when nothing on the page gives the right answer).
+   whether it matches the key's (null when nothing on the page gives the right answer). On paper he marked himself,
+   the key is the red-circled option; the option with red points beside it, or struck through, is his.
 2. Find the move where his work goes wrong. Quote what he or the grader wrote about it in `his_words`, verbatim.
 3. `kind`: conceptual (a wrong idea, or a wrong model of the situation) | fact (didn't know something) | procedure
    (right idea, wrong method or order of steps) | careless (arithmetic, sign, copying, units) | time (ran out) |
@@ -224,7 +225,8 @@ For each question that lost points (partial credit counts; full credit is left o
    enough to recognize on a new problem; an M-Basic only for a fact he didn't know. Every card carries {src},
    type::trap on error cards, the lecture's tag from the list below (or course::{course} when no lecture fits), and
    its topic:: tags; deck Now. If a card he has already holds the fix, card the trap only when that card tests recall
-   and the exam tested applying it, and say so in `why`.
+   and the exam tested applying it, and say so in `why`. Each card's Source names the question and the page it's
+   on, by the page numbers the images come with: "{title}, Q5, p2".
    Careless, procedure, time, and misread misses get no cards: list them only.
 
 If the scan is missing pages or a question can't be read, say so in `summary`.

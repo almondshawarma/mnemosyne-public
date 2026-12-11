@@ -1,4 +1,4 @@
-"""The render queue's Telegram check (scripts/render_queue_check.py): it speaks when the queue stops draining, once,
+"""The render queue's alert check (scripts/render_queue_check.py): it speaks when the queue stops draining, once,
 and stays quiet while clips are only waiting their turn."""
 
 import os
@@ -73,7 +73,7 @@ def test_it_messages_once_when_it_starts_and_once_when_it_clears(queue: Path, tm
     monkeypatch.setattr(check, "LOG", queue / "runner.log")
     monkeypatch.setattr(check, "STATE", tmp_path / "state" / "check.json")
     monkeypatch.setattr(check, "load_env", lambda path: None)
-    monkeypatch.setattr(check, "telegram", sent.append)
+    monkeypatch.setattr(check, "notify", sent.append)
     put(queue / "lonely.json", check.WAIT_MIN + 5)
     check.main()
     check.main()

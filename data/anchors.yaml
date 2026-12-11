@@ -186,6 +186,85 @@ constants:
   iter design fusion gain:
     value: 10
     source: ITER Organization, design parameters (Q ≥ 10)
+  # --- Fusion fundamentals (FUSN 101, 2026-12-04): read from the NRL Plasma Formulary 2023, pp. 44-45 ---
+  d-t fusion energy release:
+    value: 17.6 MeV
+    source: NRL Plasma Formulary 2023 (Calibre 120), p. 44 (D + T -> He4 3.5 MeV + n 14.1 MeV); CODATA masses give 17.59 MeV
+  d-t alpha particle energy:
+    value: 3.5 MeV
+    source: NRL Plasma Formulary 2023 (Calibre 120), p. 44
+  d-t neutron energy:
+    value: 14.1 MeV
+    source: NRL Plasma Formulary 2023 (Calibre 120), p. 44
+  d-he3 fusion energy release:
+    value: 18.3 MeV
+    source: NRL Plasma Formulary 2023 (Calibre 120), p. 44 (He4 3.6 MeV + p 14.7 MeV)
+  p-b11 fusion energy release:
+    value: 8.7 MeV
+    source: NRL Plasma Formulary 2023 (Calibre 120), p. 44 (p + B11 -> 3 He4 + 8.7 MeV)
+  n-li6 tritium breeding energy release:
+    value: 4.8 MeV
+    source: NRL Plasma Formulary 2023 (Calibre 120), p. 44 (n + Li6 -> He4 2.1 MeV + T 2.7 MeV)
+  deuterium to hydrogen abundance ratio:
+    value: 1.5e-4
+    source: NRL Plasma Formulary 2023 (Calibre 120), p. 44 (n_D/n_H in natural hydrogen)
+  li-6 to li-7 abundance ratio:
+    value: 0.08
+    source: NRL Plasma Formulary 2023 (Calibre 120), p. 44 (n_Li6/n_Li7 in natural lithium)
+  d-t reactivity at 10 keV:
+    value: 1.1e-22 m^3/s
+    source: NRL Plasma Formulary 2023, p. 45 (Maxwellian <sigma v> = 1.1e-16 cm^3/s)
+  d-t reactivity at 20 keV:
+    value: 4.2e-22 m^3/s
+    source: NRL Plasma Formulary 2023, p. 45 (4.2e-16 cm^3/s)
+  d-t reactivity at 50 keV:
+    value: 8.7e-22 m^3/s
+    source: NRL Plasma Formulary 2023, p. 45 (8.7e-16 cm^3/s, the table's largest D-T entry)
+  d-d reactivity at 10 keV:
+    value: 1.2e-24 m^3/s
+    source: NRL Plasma Formulary 2023, p. 45 (1.2e-18 cm^3/s, both branches)
+  d-he3 reactivity at 10 keV:
+    value: 2.3e-25 m^3/s
+    source: NRL Plasma Formulary 2023, p. 45 (2.3e-19 cm^3/s)
+  tritium half-life:
+    value: 4500 day
+    source: 'NNDC ENSDF, A=3 adopted levels (2015): 12.32 y = 4500(8) d (IAEA Fusion Physics p. 16 says "about 12.6 years")'
+  iter minor radius:
+    value: 2.0 m
+    source: Summary of the ITER Final Design Report (EDA DS 22, 2001), p. 27 (Calibre 103)
+  iter plasma current:
+    value: 15 MA
+    source: Summary of the ITER Final Design Report, p. 27 (the Q = 10 inductive scenario)
+  iter heating neutral beam power:
+    value: 33 MW
+    source: 'ITER Research Plan (ITR-24-005), p. 38: two heating beamlines, 33 MW injected'
+  iter electron cyclotron frequency:
+    value: 170 GHz
+    source: ITER Research Plan (ITR-24-005), p. 40 and Tables p. 270 (20 MW full system)
+  sparc toroidal field on axis:
+    value: 12.2 T
+    source: Creely et al., J. Plasma Phys. 86, 865860502 (2020), abstract (SPARC Physics Basis ch. 2, Calibre 113)
+  sparc major radius:
+    value: 1.85 m
+    source: Creely et al. (2020), abstract (a = 0.57 m)
+  sparc minor radius:
+    value: 0.57 m
+    source: Creely et al. (2020), abstract
+  sparc projected fusion gain:
+    value: 11
+    source: Creely et al. (2020), abstract (Q ~ 11 and 140 MW at H98 = 1; the mission goal is Q > 2)
+  sparc projected fusion power:
+    value: 140 MW
+    source: Creely et al. (2020), abstract
+  divertor steady heat flux engineering limit:
+    value: 10 MW/m^2
+    source: IAEA Fusion Physics, p. 832 (about 5-10 MW/m^2 for next-step tokamaks)
+  nif target gain shot laser energy:
+    value: 2.05 MJ
+    source: Abu-Shawareb et al., PRL 132, 065102 (2024), abstract (5 Dec 2022 shot)
+  nif target gain shot fusion yield:
+    value: 3.15 MJ
+    source: Abu-Shawareb et al., PRL 132, 065102 (2024), abstract
   chest x-ray effective dose:
     value: 0.02 mSv
     source: Mettler et al., Radiology 248, 254 (2008), PA chest radiograph

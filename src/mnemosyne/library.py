@@ -11,6 +11,7 @@ The search index is a cache built from the PDFs (MNEMOSYNE_BOOKS_INDEX), never s
 """
 
 import base64
+import hashlib
 import json
 import re
 import sqlite3
@@ -21,6 +22,7 @@ from typing import Any
 
 import pymupdf  # pyright: ignore[reportMissingTypeStubs]
 
+from mnemosyne import pagelink
 from mnemosyne.ingest import books
 from mnemosyne.ingest.books import Book
 
@@ -69,7 +71,8 @@ def judge(full_page_images: int, near_empty: int, lost_glyph_pages: int, mathema
 def outline_kind(toc: list[tuple[int, str, int]]) -> str:
     if not toc:
         return "none"
-    picker = books.sections(toc)
+    # Any depth: a part with subparts (10 CFR 20, 52) keeps its numbered § entries a level below the picker's two.
+    picker = books.sections(toc, depth=max(lvl for lvl, _, _ in toc))
     if any(not s["where"].startswith("ch") for s in picker):
         return "sections"
     return "chapters" if picker else "unnumbered"
@@ -132,9 +135,10 @@ def calibre_tags(root: Path, catalog: dict[str, Book]) -> dict[int, list[str]]:
 
 def printed(doc: Any, pdf_page: int, book: Book) -> str:
     """A PDF page's number as printed in the book: its page label, else the PDF page less the book's offset."""
-    if doc.get_page_labels():
+    if book.page_labels and doc.get_page_labels():
         return str(doc[pdf_page - 1].get_label()) or str(pdf_page)
-    return str(pdf_page - (book.offset or 0)) if pdf_page > (book.offset or 0) else f"pdf {pdf_page}"
+    n = book.printed_at(pdf_page)
+    return str(n) if n is not None else f"pdf {pdf_page}"
 
 
 def cite(book: Book, label: str, first: str, last: str) -> str:
@@ -157,9 +161,20 @@ def wants_images(images: str, st: Status) -> bool:
     return images == "yes" or (images == "auto" and st.read != "text")
 
 
-def read(pdf: Path, book: Book, where: str, images: str = "auto") -> dict[str, Any]:
-    """A section, chapter, or pages ('2.3', 'ch 2', 'p 39-47') as printed text with a citation. `images`: auto (when
-    the text can't carry the math), yes, or no."""
+def link(book: Book, pdf_page: int, public_url: str | None) -> str | None:
+    """Calibre-Web's reader at a PDF page: what a document's citation of this page links to."""
+    return pagelink.book(public_url, book.calibre, pdf_page) if public_url and book.calibre is not None else None
+
+
+def about(book: Book) -> dict[str, Any]:
+    """What a citation of the book needs besides the page: its Calibre id and where his copy differs."""
+    return {"calibre_id": book.calibre, "edition_note": book.edition_note}
+
+
+def read(pdf: Path, book: Book, where: str, images: str = "auto", public_url: str | None = None) -> dict[str, Any]:
+    """A section, chapter, or pages ('2.3', 'ch 2', 'p 39-47') as printed text with a citation, each page with its
+    `url` (Calibre-Web at that PDF page, when `public_url` is set). `images`: auto (when the text can't carry the
+    math), yes, or no."""
     toc, n = books.book_outline(pdf, book)
     try:
         found = books.locate(where, toc, n, book.pdf_page(pdf))
@@ -173,7 +188,8 @@ def read(pdf: Path, book: Book, where: str, images: str = "auto") -> dict[str, A
     try:
         numbers = list(range(found.first, last + 1))
         labels = [printed(doc, p, book) for p in numbers]
-        pages = [{"pdf_page": p, "page": label, "text": str(doc[p - 1].get_text("text")).strip()}
+        pages = [{"pdf_page": p, "page": label, "url": link(book, p, public_url),
+                  "text": str(doc[p - 1].get_text("text")).strip()}
                  for p, label in zip(numbers, labels, strict=True)]
         # where it continues, ending on a numbered page: a part's title page ('Part II', Grady) can't be asked for
         end = next((lab for p in range(found.last, last, -1) if (lab := printed(doc, p, book)).isdigit()),
@@ -183,10 +199,14 @@ def read(pdf: Path, book: Book, where: str, images: str = "auto") -> dict[str, A
         doc.close()
     out: dict[str, Any] = {
         "book": book.key, "title": book.title, "where": found.label, "chapter": found.chapter,
-        "cite": cite(book, found.label, labels[0], labels[-1]), "status": asdict(st),
+        "cite": cite(book, found.label, labels[0], labels[-1]), "url": link(book, numbers[0], public_url),
+        **about(book), "status": asdict(st),
         "note": NOTES[st.text], "pages": pages, "more": more}
+    blank = [n for n, p in zip(numbers, pages, strict=True) if len(str(p["text"])) < 50]   # only a picture (10 CFR 20 App. B)
     if wants_images(images, st):
         out["images"] = page_images(pdf, numbers)
+    elif images == "auto" and blank:
+        out["images"] = page_images(pdf, blank)
     return out
 
 
@@ -319,7 +339,7 @@ def find_problems(pages: list[tuple[int, str, str]]) -> list[Problem]:
 
 
 def problems(pdf: Path, book: Book, where: str, difficulty: int = 0, limit: int = 8,
-             offset: int = 0, images: str = "auto") -> dict[str, Any]:
+             offset: int = 0, images: str = "auto", public_url: str | None = None) -> dict[str, Any]:
     """Practice problems for a chapter or section. A section takes the problems on its own pages, or, in books that
     group end-of-chapter problems under 'Section 21.3' headings, the ones under its heading."""
     toc, n = books.book_outline(pdf, book)
@@ -359,9 +379,10 @@ def problems(pdf: Path, book: Book, where: str, difficulty: int = 0, limit: int 
     st = status(pdf, book)
     chosen = found[offset:offset + limit]
     out: dict[str, Any] = {
-        "book": book.key, "where": span.label, "total": len(found), "offset": offset, "status": asdict(st),
-        "note": NOTES[st.text], "problems": [asdict(p) | {"cite": f"{book.name}, Problem {p.number}, p. {p.page}"}
-                                             for p in chosen]}
+        "book": book.key, "where": span.label, "total": len(found), "offset": offset, **about(book),
+        "status": asdict(st), "note": NOTES[st.text],
+        "problems": [asdict(p) | {"cite": f"{book.name}, Problem {p.number}, p. {p.page}",
+                                  "url": link(book, p.pdf_page, public_url)} for p in chosen]}
     if chosen and wants_images(images, st):
         out["images"] = page_images(pdf, sorted({p.pdf_page for p in chosen}))
     return out
@@ -385,8 +406,10 @@ class Index:
     @staticmethod
     def stamp(pdf: Path, book: Book) -> str:
         s = pdf.stat()
+        toc = f":{hashlib.sha256(repr(book.toc).encode()).hexdigest()[:12]}" if book.toc else ""   # books without one keep their stamp
+        pages = (f":{book.offsets}" if book.offsets else "") + ("" if book.page_labels else ":nolabels")   # likewise
         return (f"{s.st_size}:{int(s.st_mtime)}:{book.offset}:{book.outline_shift}:{book.first_page}:"
-                f"{book.last_page}:{book.text}")
+                f"{book.last_page}:{book.text}{toc}{pages}")
 
     def status_of(self, pdf: Path, book: Book) -> Status:
         """The book's status as of its last indexing, when the PDF hasn't changed since; else judged now."""
@@ -449,6 +472,9 @@ def main() -> None:
         sys.exit("usage: python -m mnemosyne.library tags")
     settings = Settings()
     root = settings.calibre_dir or Path(os.environ.get("CALIBRE_DIR", "/calibre"))
+    # MuPDF prints its complaints about malformed PDFs ("syntax error: invalid key in dict", the Schaum's PDFs) to
+    # stdout, which is the JSON the script reads: they go to stderr instead
+    pymupdf.set_messages(stream=sys.stderr)  # pyright: ignore[reportUnknownMemberType]
     print(json.dumps(calibre_tags(root, books.load(settings.config_dir / "books.yaml"))))
 
 

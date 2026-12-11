@@ -10,6 +10,8 @@
 #   aliases: the words that name the book at the start of a scan's title in Paperless ("Chen 2.3").
 #   offset:  PDF page = printed page + offset, for PDFs without page labels (measured 2026-10-04). PDFs with page
 #            labels (Chen, Serway, Leon, Haberman) map printed pages exactly; with neither, pages are PDF pages.
+#            {first printed page: offset, ...} when a scan lost pages and the offset changes partway (Boyce, Nahin).
+#   page_labels: false when the PDF's page labels are only its PDF page numbers (Schey), so the offset is used.
 #   outline_shift: {from, by} when the PDF's bookmarks point `by` pages early from PDF page `from` on (Griffiths QM),
 #            so a section doesn't lose its last page to the next one.
 #   last_page: the PDF page the book ends on, when the file carries something else after it; nothing past it is read.
@@ -18,6 +20,9 @@
 #            Dynamics, each numbered from p. 1): two entries share the Calibre id, each with its own pages.
 #   number_sections: true when the outline names sections without numbers; they're numbered by page within each
 #            chapter, as printed in the book (University Physics: "21.3 Coulomb's Law").
+#   edition_note: where his copy differs from what his courses cite, or which edition it is. Every read, search hit,
+#            and problem returns it with the Calibre id and a `url` per page (Calibre-Web's reader at the PDF page), so a
+#            document's citation links to the page (mnemosyne-guide's document canon, §7).
 #
 # Adding a book: put its PDF in Calibre (Calibre-Web's upload, or drop it in ~/helios/stack/books/ingest), then add an
 # entry here with its Calibre id, and deploy. Check that its outline and printed pages land right (docs/deploy.md,
@@ -30,25 +35,46 @@ books:
     slug: chen
     course: null
     aliases: [chen, plasma]
+  hutchinson-22611:
+    name: Hutchinson 22.611J
+    title: Introduction to Plasma Physics I (MIT 22.611J Lecture Notes)
+    calibre: 119       # compiled from OCW's 5 chapter PDFs: pages are PDF pages; Chapter N > N.M > N.M.K bookmarks
+    edition_note: "MIT OCW Fall 2003 (CC BY-NC-SA 4.0); transcribed from handwritten notes, so expect typos (his own warning)"
+    slug: hutchinson-22611
+    course: null
+    aliases: [hutchinson-22611, hutchinson, "22.611"]
+  nrl-formulary:
+    name: NRL Plasma Formulary
+    title: NRL Plasma Formulary (2023)
+    calibre: 120       # no page labels: printed p. 44 is PDF 45; bookmarks are topics, not numbered: read it by page
+    offset: 1
+    edition_note: "2023 edition (A. Beresnyak, NRL), saved from nrl.navy.mil through the browser 2026-12-04 (the site refuses scripts)"
+    slug: nrl-formulary
+    course: null
+    aliases: [nrl-formulary, nrl, formulary]
   beiser:
     name: Beiser
     title: Concepts of Modern Physics
     calibre: 27
     offset: 15
+    outline: outlines/beiser.yaml      # its bookmarks are its chapter files ("Chapter 01.pdf"); ours has the sections
     slug: beiser
     course: NUEN201
     aliases: [beiser]
   serway:
     name: Serway
     title: Modern Physics
-    calibre: 25
+    calibre: 25      # page labels: p. 162 is PDF 180 (+18, checked 2026-11-15)
+    outline: outlines/serway.yaml   # no bookmarks: typed from its contents pages
+    edition_note: "QM in 1D is Ch. 5 here; NUEN slides cite Ch. 6"
     slug: serway
     course: NUEN201
     aliases: [serway]
   leon:
     name: Leon
     title: Linear Algebra with Applications
-    calibre: 24
+    calibre: 24      # page labels: p. 1 is PDF 18 (+17, checked 2026-11-15)
+    edition_note: "9th ed."
     slug: leon
     course: MATH309
     aliases: [leon]
@@ -62,14 +88,18 @@ books:
   boyce:
     name: Boyce
     title: Elementary Differential Equations and Boundary Value Problems
-    calibre: 21
+    calibre: 21        # a scan with no text layer and no bookmarks: its outline is typed from the contents pages
+    offset: {1: 12, 86: 11}   # the scan lost p. 85 (p. 84 is PDF 96, p. 86 is PDF 97)
+    outline: outlines/boyce.yaml
+    edition_note: "12th ed. (Boyce, DiPrima & Meade, Wiley)"
     slug: boyce
     course: null
     aliases: [boyce, boyce-diprima]
   haberman:
     name: Haberman
     title: Applied Partial Differential Equations
-    calibre: 23
+    calibre: 23      # page labels: p. 1 is PDF 22 (+21, checked 2026-11-15)
+    edition_note: "5th ed."
     slug: haberman
     course: MATH309
     aliases: [haberman]
@@ -78,6 +108,8 @@ books:
     title: Nonlinear Dynamics and Chaos
     calibre: 5
     offset: 15
+    outline: outlines/strogatz.yaml    # no bookmarks
+    edition_note: "3rd ed."
     slug: strogatz
     course: null
     aliases: [strogatz]
@@ -86,20 +118,25 @@ books:
     title: "Probability Theory: The Logic of Science"
     calibre: 22
     offset: 30
+    outline: outlines/jaynes.yaml      # its bookmarks stop at chapters
     slug: jaynes
     course: null
     aliases: [jaynes]
   scherz:
     name: Scherz
     title: Practical Electronics for Inventors
-    calibre: 7
+    calibre: 7         # no printed page numbers, so its pages are PDF pages; no bookmarks
+    outline: outlines/scherz.yaml
+    edition_note: "4th ed. (Scherz & Monk)"
     slug: scherz
     course: null
     aliases: [scherz]
   nahin:
     name: Nahin
     title: Inside Interesting Integrals
-    calibre: 4
+    calibre: 4         # no bookmarks; the PDF drops the blank page after most chapters, so the offset steps down
+    offset: {1: 24, 43: 23, 73: 22, 149: 21, 187: 20, 225: 19, 343: 18, 369: 17, 409: 16}
+    outline: outlines/nahin.yaml
     slug: nahin
     course: null
     aliases: [nahin]
@@ -126,6 +163,9 @@ books:
     name: Griffiths Particles
     title: Introduction to Elementary Particles
     calibre: 31
+    offset: 18         # p. 13 is PDF 31, p. 401 is PDF 419 (checked 2026-11-20)
+    outline: outlines/griffiths-particles.yaml   # its bookmarks stop at chapters
+    edition_note: "2nd ed."
     slug: griffiths-particles
     course: null
     aliases: [griffiths-particles, griffiths-pp]
@@ -133,13 +173,16 @@ books:
     name: Susskind QM
     title: "Quantum Mechanics: The Theoretical Minimum"
     calibre: 32
+    offset: 21         # p. 1 is PDF 22
+    outline: outlines/susskind-qm.yaml   # contents and bookmarks list only lectures; sections read off the body
     slug: susskind-qm
     course: null
     aliases: [susskind-qm, tm-qm]
   susskind-cm:
     name: Susskind CM
     title: "The Theoretical Minimum: What You Need to Know to Start Doing Physics"
-    calibre: 33
+    calibre: 33        # lectures and interludes, no numbered sections: readings by lecture ("ch 3")
+    offset: 13         # p. 1 is PDF 14, p. 58 is PDF 71
     slug: susskind-cm
     course: null
     aliases: [susskind-cm, tm-cm]
@@ -195,3 +238,824 @@ books:
     slug: bossavit
     course: null
     aliases: [bossavit, computational-em]
+  # The Cyclotron Institute lab floor, self-study (2026-11-07): detectors and pulse processing for the 32Ar half-life
+  # run, and a hands-on electronics lab course for the bench skills (scope, probes, RC, transmission lines).
+  knoll:
+    name: Knoll
+    title: Radiation Detection and Measurement (4th ed.)
+    calibre: 39
+    offset: 27         # no page labels: Chapter 1 (p. 1) is PDF page 28; p. 73 is PDF page 100
+    number_sections: true   # sections are bookmarked "I. UNITS AND DEFINITIONS": section I of chapter 5 is 5.1
+    slug: knoll
+    course: null
+    aliases: [knoll, radiation-detection]
+  leo:
+    name: Leo
+    title: "Techniques for Nuclear and Particle Physics Experiments (2nd ed.)"
+    calibre: 40        # page labels, no bookmarks: ours is from its contents
+    outline: outlines/leo.yaml
+    slug: leo
+    course: null
+    aliases: [leo, techniques]
+  laoe:
+    name: Hayes & Horowitz
+    title: "Learning the Art of Electronics: A Hands-On Lab Course"
+    calibre: 41        # page labels; its bookmarks name days' parts "1N. DC Circuits", which ours numbers: 1N is 1.1,
+    outline: outlines/laoe.yaml   # 1L 1.2, 1S 1.3, 1W 1.4, so "laoe 3.2" is the diode lab and "laoe ch 3" all of day 3
+    slug: laoe
+    course: null
+    aliases: [laoe, hayes, learning-the-art]
+  # Foundations, self-study (2026-11-19, metis T12 "By hand", D-019): the first four of the lane's books. Calibre's
+  # metadata lookup mislabeled two of them (43 as "Calculus Volume 2", 46 as Lidsky's Problems in Elementary
+  # Mathematics); the ids and files are right, so readings work either way.
+  strang-calc:
+    name: Strang Calculus
+    title: Calculus (3rd ed.)
+    calibre: 43        # no page labels: p. 18 is PDF 31, p. 188 is PDF 201 (+13); no bookmarks, so its outline is ours
+    offset: 13
+    outline: outlines/strang-calc.yaml
+    edition_note: "3rd ed. (Wellesley-Cambridge 2017), the MIT OCW PDF"
+    slug: strang-calc
+    course: null
+    aliases: [strang-calc, strang-calculus]
+  axler:
+    name: Axler
+    title: Linear Algebra Done Right (4th ed.)
+    calibre: 44        # page labels: p. 1 is PDF 15; bookmarks name sections without numbers, so ours numbers them (1.1 is 1A)
+    outline: outlines/axler.yaml
+    edition_note: "4th ed., open-access PDF dated 4 November 2026"
+    slug: axler
+    course: null
+    aliases: [axler, ladr]
+  mahajan:
+    name: Mahajan
+    title: "Street-Fighting Mathematics: The Art of Educated Guessing and Opportunistic Problem Solving"
+    calibre: 45        # page labels: p. 1 is PDF 18; bookmarks are its six chapters, ours adds the sections
+    outline: outlines/mahajan.yaml
+    slug: mahajan
+    course: null
+    aliases: [mahajan, street-fighting, sfm]
+  demidovich:
+    name: Demidovich
+    title: Problems in Mathematical Analysis
+    calibre: 47        # Mir scan, OCR; printed pages are PDF pages (p. 12 is PDF 12, p. 101 is PDF 101); bookmarks "Chapter I" / "Sec. 1." don't parse, so ours renumbers them
+    outline: outlines/demidovich.yaml
+    edition_note: "Mir English ed. (1970 printing), B. Demidovich ed., tr. G. Yankovsky; answers at the back"
+    slug: demidovich
+    course: null
+    aliases: [demidovich, demidovich-problems]
+  # Foundations, the rest of the first batch (2026-11-19, metis T12, D-019).
+  benjamin:
+    name: Benjamin
+    title: "Secrets of Mental Math: The Mathemagician's Guide to Lightning Calculation and Amazing Math Tricks"
+    calibre: 48        # page labels: p. 1 is PDF 26 (Chapter 0); bookmarks are its chapters (0-9, then the Epilogue as "Chapter ∞"), so readings by chapter
+    edition_note: "Benjamin & Shermer, Three Rivers Press 2006; answers at the back (p. 233)"
+    slug: benjamin
+    course: null
+    aliases: [benjamin, mental-math, secrets-of-mental-math]
+  morin-problems:
+    name: Morin Problems
+    title: Problems and Solutions in Introductory Mechanics
+    calibre: 49        # no page labels: p. 11 is PDF 20, p. 191 is PDF 200 (+9); bookmarks stop at chapters, so ours adds the sections from its contents
+    offset: 9
+    outline: outlines/morin-problems.yaml
+    edition_note: "CreateSpace 2014; each chapter: N.2 multiple-choice questions, N.3 problems, N.4 and N.5 their answers and solutions"
+    slug: morin-problems
+    course: null
+    aliases: [morin-problems, morin-mechanics, morin]
+  gelfand-algebra:
+    name: Gelfand
+    title: Algebra
+    calibre: 50        # page labels: p. 1 is PDF 6; 72 numbered sections and no chapters, so "gelfand ch 32" is section 32; ours fixes the OCR in their titles
+    outline: outlines/gelfand-algebra.yaml
+    edition_note: "Gelfand & Shen, Birkhäuser"
+    slug: gelfand-algebra
+    course: null
+    aliases: [gelfand-algebra, gelfand, gelfand-shen]
+  liping-ma:
+    name: Ma
+    title: "Knowing and Teaching Elementary Mathematics: Teachers' Understanding of Fundamental Mathematics in China and the United States"
+    calibre: 51        # page labels: p. 1 is PDF 38 (Introduction); chapters "1. Subtraction With Regrouping…" with unnumbered sections, numbered by page here (1.1 is the U.S. teachers' approach)
+    number_sections: true
+    edition_note: "20th anniversary ed. (Routledge)"
+    slug: liping-ma
+    course: null
+    aliases: [liping-ma, ma, ktem]
+  # Foundations, the second batch (2026-11-20, metis T12, D-019). Calibre titles fixed with calibredb the same day.
+  lidsky:
+    name: Lidsky
+    title: Problems in Elementary Mathematics
+    calibre: 52        # Paper Capture OCR; page labels, but "1" also labels two cover pages, so the book starts at PDF 4 (p. 1); problems are chapters 1-3, solutions 4-6 (our outline)
+    first_page: 4
+    outline: outlines/lidsky.yaml
+    edition_note: "Lidsky, Ovsyannikov, Tulaikov & Shabunin, Mir; solutions and answers for every problem at the back"
+    slug: lidsky
+    course: null
+    aliases: [lidsky, lidsky-problems]
+  needham:
+    name: Needham
+    title: Visual Complex Analysis
+    calibre: 53        # page labels: p. 1 is PDF 45; bookmarks "Chapter 1." with sections 1.1 and subsections 1.1.1
+    edition_note: "25th anniversary ed. (OUP 2023)"
+    slug: needham
+    course: null
+    aliases: [needham, vca, visual-complex-analysis]
+  schaum-complex:
+    name: Schaum Complex
+    title: "Schaum's Outline of Complex Variables"
+    calibre: 54        # page labels: p. 1 is PDF 12; bookmarks are the theory sections only (solved and supplementary problems follow each chapter's theory)
+    edition_note: "2nd ed. (McGraw-Hill 2009), Spiegel, Lipschutz, Schiller & Spellman"
+    slug: schaum-complex
+    course: null
+    aliases: [schaum-complex, schaum-cv]
+  boas:
+    name: Boas
+    title: Mathematical Methods in the Physical Sciences
+    calibre: 55        # page labels: p. 1 is PDF 21; bookmarks number sections within chapters ("4. Convergent..."), so ours makes them 1.4
+    outline: outlines/boas.yaml
+    edition_note: "3rd ed. (Wiley 2006); answers to selected problems at p. 781"
+    slug: boas
+    course: null
+    aliases: [boas, mathematical-methods]
+  schey:
+    name: Schey
+    title: Div, Grad, Curl, and All That
+    calibre: 56        # image-only scan, no text layer and no bookmarks: p. 19 is PDF 30 (+11); our outline is from its contents
+    offset: 11
+    page_labels: false # the PDF's labels are only its PDF page numbers, which would beat the offset
+    outline: outlines/schey.yaml
+    edition_note: "4th ed. (Norton 2005); solutions to problems at p. 156"
+    slug: schey
+    course: null
+    aliases: [schey, div-grad-curl]
+  krasnov:
+    name: Krasnov
+    title: Vector Analysis
+    calibre: 57        # Paper Capture OCR, no page labels: p. 29 is PDF 30, p. 99 is PDF 100 (+1); bookmarks "CHAPTER I." / "Sec. 11." renumbered by ours (3.11 is Sec. 11)
+    offset: 1
+    outline: outlines/krasnov.yaml
+    edition_note: "Krasnov, Kiselev & Makarenko, Mir 1981 (2nd printing 1983); answers at p. 177"
+    slug: krasnov
+    course: null
+    aliases: [krasnov, krasnov-vector]
+  schaum-vector:
+    name: Schaum Vector
+    title: "Schaum's Outline of Vector Analysis"
+    calibre: 58        # page labels: p. 1 is PDF 12; bookmarks are the theory sections only
+    edition_note: "2nd ed. (McGraw-Hill 2009), Spiegel, Lipschutz & Spellman"
+    slug: schaum-vector
+    course: null
+    aliases: [schaum-vector, schaum-va]
+  purcell:
+    name: Purcell
+    title: Electricity and Magnetism
+    calibre: 59        # page labels: p. 1 is PDF 25; bookmarks put chapters at level 2 under the book's title, sections 1.1 below
+    edition_note: "3rd ed. (CUP 2013), Purcell & Morin"
+    slug: purcell
+    course: null
+    aliases: [purcell, purcell-morin]
+  tenenbaum:
+    name: Tenenbaum
+    title: Ordinary Differential Equations
+    calibre: 60        # OCR, no page labels: p. 186 is PDF 200, p. 486 is PDF 500, p. 786 is PDF 800 (+14); lessons are the unit, so "ch 26" is Lesson 26 (our outline)
+    offset: 14
+    outline: outlines/tenenbaum.yaml
+    edition_note: "Tenenbaum & Pollard, Dover 1985 (from the 1963 Harper & Row)"
+    slug: tenenbaum
+    course: null
+    aliases: [tenenbaum, tenenbaum-pollard]
+  farlow:
+    name: Farlow
+    title: Partial Differential Equations for Scientists and Engineers
+    calibre: 61        # OCR; page labels: p. 1 is PDF 14; bookmarks "LESSON n" under unnumbered parts, so "ch 26" is Lesson 26
+    edition_note: "Dover 1993"
+    slug: farlow
+    course: null
+    aliases: [farlow]
+  irodov:
+    name: Irodov
+    title: Problems in General Physics
+    calibre: 62        # page labels: p. 1 is PDF 8; parts are chapters 1-6 with sections 1.1; answers and solutions at p. 281 (one block)
+    outline: outlines/irodov.yaml   # its bookmarks less the 30 appendix tables ("17. Permittivities"), which read as chapters
+    edition_note: "Mir; problem numbers like 1.296 are section, then problem"
+    slug: irodov
+    course: null
+    aliases: [irodov]
+  openstax-chem:
+    name: OpenStax Chemistry
+    title: Chemistry 2e
+    calibre: 63        # no page labels: p. 86 is PDF 100, p. 586 is PDF 600, p. 1086 is PDF 1100 (+14); bookmarks "Chapter 1" with sections 1.1
+    offset: 14
+    edition_note: "OpenStax, 2nd ed. (free; CC BY)"
+    slug: openstax-chem
+    course: null
+    aliases: [openstax-chem, chemistry-2e, chem-2e]
+  art-of-insight:
+    name: Art of Insight
+    title: The Art of Insight in Science and Engineering
+    calibre: 64        # page labels: p. 11 is PDF 30 (+19); "1" also labels PDF 19, so "p 1" lands a page early; our outline adds the sections from its contents
+    outline: outlines/art-of-insight.yaml
+    edition_note: "Mahajan, MIT Press 2014 (open access)"
+    slug: art-of-insight
+    course: null
+    aliases: [art-of-insight, insight]
+  polya:
+    name: Polya
+    title: How to Solve It
+    calibre: 65        # image-only scan, no text layer and no bookmarks: p. 3 is PDF 33, p. 110 is PDF 140 (+30); our outline is from its contents
+    offset: 30
+    outline: outlines/polya.yaml
+    edition_note: "2nd ed. (Princeton); Part III is the dictionary of heuristic, numbered alphabetically here"
+    slug: polya
+    course: null
+    aliases: [polya, how-to-solve-it]
+  strang-ila:
+    name: Strang Linear Algebra
+    title: Introduction to Linear Algebra
+    calibre: 70        # the 6th ed. (2026-11-20; 66 is the 5th, whose text layer was unreadable); page labels: p. 1 is PDF 11; bookmarks "4 Orthogonality" / "4.2 Projections…" parse as they are
+    edition_note: "6th ed. (Wellesley-Cambridge 2023, ISBN 9781733146678); a scan with OCR, so math comes from page images"
+    slug: strang-ila
+    course: null
+    aliases: [strang-ila, strang-linear-algebra]
+  hubbard:
+    name: Hubbard
+    title: Vector Calculus, Linear Algebra, and Differential Forms
+    calibre: 67        # Paper Capture OCR, no page labels: p. 283 is PDF 300, p. 483 is PDF 500 (+17); bookmarks "CHAPTER 1" with sections 1.1 (chapter 0 isn't bookmarked)
+    offset: 17
+    edition_note: "Hubbard & Hubbard, 5th ed. (Matrix Editions 2015)"
+    slug: hubbard
+    course: null
+    aliases: [hubbard, hubbard-hubbard]
+  trachtenberg:
+    name: Trachtenberg
+    title: The Trachtenberg Speed System of Basic Mathematics
+    calibre: 68        # OCR; printed pages are PDF pages; chapters "1: Tables or No Tables?" with unnumbered sections, numbered by page here
+    number_sections: true
+    edition_note: "Trachtenberg, tr. and adapted by Ann Cutler & Rudolph McShane"
+    slug: trachtenberg
+    course: null
+    aliases: [trachtenberg]
+  vedic:
+    name: Vedic Mathematics
+    title: Vedic Mathematics
+    calibre: 69        # OCR scan with two book pages per PDF page (p. n is PDF 29 + n/2): read it by chapter only; our outline is from its contents
+    outline: outlines/vedic.yaml
+    edition_note: "Tirthaji, ed. V. S. Agrawala (Motilal Banarsidass); the sutras are Tirthaji's own, not from the Vedas"
+    slug: vedic
+    course: null
+    aliases: [vedic, tirthaji, vedic-mathematics]
+  # Lab-building, self-study (2026-11-20): open hardware for the bench (Calibre 6, in the library since August).
+  open-source-lab:
+    name: Pearce
+    title: "Open-Source Lab: How to Build Your Own Hardware and Reduce Research Costs"
+    calibre: 6         # no printed page numbers, so its pages are PDF pages; no bookmarks, ours is from its contents
+    outline: outlines/open-source-lab.yaml
+    edition_note: "Elsevier 2014"
+    slug: open-source-lab
+    course: null
+    aliases: [open-source-lab, pearce, osl]
+  # Engineering design practice, self-study (metis T14, 2026-12-04). Versions matter for these: each edition_note is
+  # what config/sources.yaml's watch compares, and src:: tags carry the book key, so a new edition finds its cards.
+  nasa-se:
+    name: NASA SE Handbook
+    title: NASA Systems Engineering Handbook
+    calibre: 71        # page labels: p. 1 is PDF 11; its bookmarks reach subsections (4.2.1)
+    edition_note: "NASA/SP-2016-6105 Rev 2 (supersedes Rev 1, 2007); the nasa.gov PDF of 2017-06-15"
+    slug: nasa-se
+    course: null
+    aliases: [nasa-se, nasa-seh, seh, nasa]
+  npr-7123:
+    name: NPR 7123.1D
+    title: "NPR 7123.1D: NASA Systems Engineering Processes and Requirements"
+    calibre: 75        # a NODIS print, 'Page n of 138': printed pages are PDF pages; no bookmarks, ours is from its contents
+    outline: outlines/npr-7123.yaml
+    edition_note: "NPR 7123.1D with Change 2 (2024-02-20); effective 2023-07-05, expires 2028-07-05"
+    slug: npr-7123
+    course: null
+    aliases: [npr-7123, npr, npr7123]
+  iter-pcdh:
+    name: ITER PCDH
+    title: Plant Control Design Handbook
+    calibre: 76        # no page labels: printed p. 4 is PDF 5; numbered bookmarks ("1.3. Definitions") under a file-name entry
+    offset: 1
+    edition_note: "ITR-23-009 (A. Wallander), 2023-09-08; ITER reissues it at intervals"
+    slug: iter-pcdh
+    course: null
+    aliases: [iter-pcdh, pcdh, iter]
+  iter-codac:
+    name: ITER CODAC Overview
+    title: CODAC Core System Overview
+    calibre: 100       # no page labels: printed p. 3 is PDF 8; numbered bookmarks ("5.2\tSelf-Description Data")
+    offset: 5
+    edition_note: "ITER IDM 34SDZ5 v7.5 (R. Lange), approved 2026-03-13; a PCDH satellite document [SD20], reissued with CODAC Core System releases"
+    slug: iter-codac
+    course: null
+    aliases: [iter-codac, codac, 34sdz5]
+  texas-pe-rules:
+    name: Texas PE Act and Rules
+    title: Texas Engineering and Land Surveying Practice Acts and Rules
+    calibre: 73        # 'Page n of 116': printed pages are PDF pages; no bookmarks, ours is from its contents
+    outline: outlines/texas-pe-rules.yaml
+    edition_note: "TBPELS edition effective 2026-06-18 (the one before: 2026-01-07)"
+    slug: texas-pe-rules
+    course: null
+    aliases: [texas-pe-rules, tbpels, texas-rules]
+  # NRC regulations (2026-12-04): rendered from eCFR by scripts/cfr_pdf.py, one Calibre book per part, a bookmark per
+  # section ("§ 20.1201 ..."), so a reading is a section number ("20.1201"); printed pages are PDF pages. The watch
+  # re-renders a part when eCFR shows an amendment after its edition_note's date.
+  cfr-19:
+    name: 10 CFR 19
+    title: "10 CFR Part 19: Notices, Instructions and Reports to Workers: Inspection and Investigations"
+    calibre: 77
+    edition_note: "eCFR as of 2026-12-02 (last amended 2026-04-29); not the official legal edition"
+    slug: cfr-19
+    course: null
+    aliases: [cfr-19, 10cfr19, part-19]
+  cfr-20:
+    name: 10 CFR 20
+    title: "10 CFR Part 20: Standards for Protection Against Radiation"
+    calibre: 78
+    edition_note: "eCFR as of 2026-12-02 (last amended 2026-10-05); not the official legal edition"
+    text: clean        # half its pages are Appendix B's ALI/DAC tables, which eCFR itself serves as GPO images; a reading
+                       # of them comes with page images on its own (library.read: blank pages)
+    slug: cfr-20
+    course: null
+    aliases: [cfr-20, 10cfr20, part-20]
+  cfr-21:
+    name: 10 CFR 21
+    title: "10 CFR Part 21: Reporting of Defects and Noncompliance"
+    calibre: 79
+    edition_note: "eCFR as of 2026-12-02 (last amended 2026-04-29); not the official legal edition"
+    slug: cfr-21
+    course: null
+    aliases: [cfr-21, 10cfr21, part-21]
+  cfr-30:
+    name: 10 CFR 30
+    title: "10 CFR Part 30: Rules of General Applicability to Domestic Licensing of Byproduct Material"
+    calibre: 80
+    edition_note: "eCFR as of 2026-12-02 (last amended 2026-10-05); not the official legal edition"
+    slug: cfr-30
+    course: null
+    aliases: [cfr-30, 10cfr30, part-30]
+  cfr-40:
+    name: 10 CFR 40
+    title: "10 CFR Part 40: Domestic Licensing of Source Material"
+    calibre: 81
+    edition_note: "eCFR as of 2026-12-02 (last amended 2026-10-05); not the official legal edition"
+    slug: cfr-40
+    course: null
+    aliases: [cfr-40, 10cfr40, part-40]
+  cfr-50:
+    name: 10 CFR 50
+    title: "10 CFR Part 50: Domestic Licensing of Production and Utilization Facilities"
+    calibre: 82
+    edition_note: "eCFR as of 2026-12-02 (last amended 2026-11-25); not the official legal edition"
+    slug: cfr-50
+    course: null
+    aliases: [cfr-50, 10cfr50, part-50]
+  cfr-52:
+    name: 10 CFR 52
+    title: "10 CFR Part 52: Licenses, Certifications, and Approvals for Nuclear Power Plants"
+    calibre: 83
+    edition_note: "eCFR as of 2026-12-02 (last amended 2026-11-17); not the official legal edition"
+    slug: cfr-52
+    course: null
+    aliases: [cfr-52, 10cfr52, part-52]
+  cfr-53:
+    name: 10 CFR 53
+    title: "10 CFR Part 53: Risk-Informed, Technology-Inclusive Regulatory Framework for Commercial Nuclear Plants"
+    calibre: 84
+    edition_note: "eCFR as of 2026-12-02 (last amended 2026-11-25); not the official legal edition"
+    slug: cfr-53
+    course: null
+    aliases: [cfr-53, 10cfr53, part-53]
+  cfr-54:
+    name: 10 CFR 54
+    title: "10 CFR Part 54: Requirements for Renewal of Operating Licenses for Nuclear Power Plants"
+    calibre: 85
+    edition_note: "eCFR as of 2026-12-02 (last amended 2026-11-17); not the official legal edition"
+    slug: cfr-54
+    course: null
+    aliases: [cfr-54, 10cfr54, part-54]
+  cfr-55:
+    name: 10 CFR 55
+    title: "10 CFR Part 55: Operators' Licenses"
+    calibre: 86
+    edition_note: "eCFR as of 2026-12-02 (last amended 2026-04-29); not the official legal edition"
+    slug: cfr-55
+    course: null
+    aliases: [cfr-55, 10cfr55, part-55]
+  cfr-70:
+    name: 10 CFR 70
+    title: "10 CFR Part 70: Domestic Licensing of Special Nuclear Material"
+    calibre: 87
+    edition_note: "eCFR as of 2026-12-02 (last amended 2026-10-05); not the official legal edition"
+    slug: cfr-70
+    course: null
+    aliases: [cfr-70, 10cfr70, part-70]
+  cfr-100:
+    name: 10 CFR 100
+    title: "10 CFR Part 100: Reactor Site Criteria"
+    calibre: 88
+    edition_note: "eCFR as of 2026-12-02 (last amended 2026-06-16); not the official legal edition"
+    slug: cfr-100
+    course: null
+    aliases: [cfr-100, 10cfr100, part-100]
+  cfr-150:
+    name: 10 CFR 150
+    title: "10 CFR Part 150: Exemptions and Continued Regulatory Authority in Agreement States and in Offshore Waters under Section 274"
+    calibre: 89
+    edition_note: "eCFR as of 2026-12-02 (last amended 2026-06-16); not the official legal edition"
+    slug: cfr-150
+    course: null
+    aliases: [cfr-150, 10cfr150, part-150]
+  cfr-51:
+    name: 10 CFR 51
+    title: "10 CFR Part 51: Environmental Protection Regulations for Domestic Licensing and Related Regulatory Functions"
+    calibre: 92
+    edition_note: "eCFR as of 2026-12-02 (last amended 2026-11-03); not the official legal edition"
+    slug: cfr-51
+    course: null
+    aliases: [cfr-51, 10cfr51, part-51]
+  cfr-61:
+    name: 10 CFR 61
+    title: "10 CFR Part 61: Licensing Requirements for Land Disposal of Radioactive Waste"
+    calibre: 93
+    edition_note: "eCFR as of 2026-12-02 (last amended 2026-01-08); not the official legal edition"
+    slug: cfr-61
+    course: null
+    aliases: [cfr-61, 10cfr61, part-61]
+  cfr-62:
+    name: 10 CFR 62
+    title: "10 CFR Part 62: Criteria and Procedures for Emergency Access to Non-Federal and Regional Low-Level Waste Disposal Facilities"
+    calibre: 94
+    edition_note: "eCFR as of 2026-12-02 (last amended 2026-05-15); not the official legal edition"
+    slug: cfr-62
+    course: null
+    aliases: [cfr-62, 10cfr62, part-62]
+  cfr-71:
+    name: 10 CFR 71
+    title: "10 CFR Part 71: Packaging and Transportation of Radioactive Material"
+    calibre: 95
+    edition_note: "eCFR as of 2026-12-02 (last amended 2026-06-16); not the official legal edition"
+    slug: cfr-71
+    course: null
+    aliases: [cfr-71, 10cfr71, part-71]
+  cfr-72:
+    name: 10 CFR 72
+    title: "10 CFR Part 72: Licensing Requirements for the Independent Storage of Spent Nuclear Fuel, High-Level Radioactive Waste, and Reactor-Related Greater Than Class C Waste"
+    calibre: 96
+    edition_note: "eCFR as of 2026-12-02 (last amended 2026-11-09); not the official legal edition"
+    slug: cfr-72
+    course: null
+    aliases: [cfr-72, 10cfr72, part-72]
+  cfr-835:
+    name: 10 CFR 835
+    title: "10 CFR Part 835: Occupational Radiation Protection"
+    calibre: 97
+    edition_note: "eCFR as of 2026-12-02 (last amended 2023-06-26); not the official legal edition; DOE's, not the NRC's"
+    slug: cfr-835
+    course: null
+    aliases: [cfr-835, 10cfr835, part-835]
+  cfr40-261:
+    name: 40 CFR 261
+    title: "40 CFR Part 261: Identification and Listing of Hazardous Waste"
+    calibre: 98
+    edition_note: "eCFR as of 2026-12-02 (last amended 2025-09-11); not the official legal edition; EPA's"
+    slug: cfr40-261
+    course: null
+    aliases: [cfr40-261, 40cfr261]
+  nureg-1571:
+    name: NUREG-1571
+    title: "NUREG-1571: Information Handbook on Independent Spent Fuel Storage Installations"
+    calibre: 99        # no bookmarks: read it by page
+    edition_note: "NRC, December 1996 (ADAMS ML010450036); the edition NCEES's PE Nuclear list names"
+    slug: nureg-1571
+    course: null
+    aliases: [nureg-1571, nureg1571, isfsi-handbook]
+  fe-handbook:
+    name: FE Reference Handbook
+    title: NCEES FE Reference Handbook 10.6
+    calibre: 91        # page labels; its bookmarks are chapters by name only (no numbers), so read it by pages
+    edition_note: "Edition 10.6, eighth printing April 2026 (from MyNCEES, 2026-12-04). The only reference in the FE exam, on screen; © NCEES, personal use only"
+    slug: fe-handbook
+    course: null
+    aliases: [fe-handbook, fe-ref, ferh, fe]
+  pe-nuc-handbook:
+    name: PE Nuclear Reference Handbook
+    title: NCEES PE Nuclear Reference Handbook 1.6
+    calibre: 90        # page labels; bookmarks are chapters 1-5 and their sections (1.1-5.8)
+    edition_note: "Version 1.6, tenth posting August 2026 (from MyNCEES, 2026-12-04); written by ANS members. The only reference in the PE Nuclear exam; © NCEES, personal use only"
+    slug: pe-nuc-handbook
+    course: null
+    aliases: [pe-nuc-handbook, pe-nuclear-handbook, penrh]
+  # Fusion: how the machines are designed and how they work (Aman, 2026-12-04; docs/sources/fusion-reading-list.md).
+  # Free official copies only. ITER's handbooks and the Engineering Basis Handbook are CC BY-NC-ND 3.0 IGO.
+  iaea-fusion-physics:
+    name: IAEA Fusion Physics
+    title: Fusion Physics
+    calibre: 101       # page labels (front matter roman); bookmarks are chapters and their numbered sections (2.3)
+    edition_note: "IAEA, Vienna, 2012 (STI/PUB/1562), eds. Kikuchi, Lackner and Tran; the IAEA's free PDF"
+    slug: iaea-fusion-physics
+    course: null
+    aliases: [iaea-fusion-physics, fusion-physics, kikuchi]
+  iter-tech-basis:
+    name: ITER Technical Basis
+    title: ITER Technical Basis
+    calibre: 102       # 816 pages, no page labels or bookmarks: read it by PDF page
+    edition_note: "ITER EDA Documentation Series No. 24 (IAEA, 2002): the 2001 final design; the 2024 baseline changed the first wall (tungsten) and the staging"
+    slug: iter-tech-basis
+    course: null
+    aliases: [iter-tech-basis, itb, iter-eda-ds-24]
+  iter-fdr-summary:
+    name: ITER FDR Summary
+    title: Summary of the ITER Final Design Report
+    calibre: 103       # no page labels or bookmarks: read it by PDF page
+    edition_note: "ITER EDA Documentation Series No. 22 (IAEA, July 2001)"
+    slug: iter-fdr-summary
+    course: null
+    aliases: [iter-fdr-summary, iter-fdr, iter-eda-ds-22]
+  iter-research-plan:
+    name: ITER Research Plan
+    title: ITER Research Plan within the Staged Approach (Level III, Final Version)
+    calibre: 104       # no page labels: printed p. 5 is PDF 6; numbered bookmarks to 5 levels
+    offset: 1
+    edition_note: "ITR-24-005, 10 April 2024 (the 2024 baseline); its R&D needs were updated by ITR-25-005 (Paperless 747)"
+    slug: iter-research-plan
+    course: null
+    aliases: [iter-research-plan, irp, itr-24-005]
+  iter-codes:
+    name: ITER Codes and Standards
+    title: Codes, Standards and ITER Documents Used for the Structural Design, Construction and Testing of ITER Components
+    calibre: 105       # no page labels: printed p. 5 is PDF 7; bookmarks by system (3.2 Blanket System)
+    offset: 2
+    edition_note: "ITR-26-009 (ITER Organization, October 2026)"
+    slug: iter-codes
+    course: null
+    aliases: [iter-codes, itr-26-009]
+  iter-vacuum:
+    name: ITER Vacuum Handbook
+    title: ITER Vacuum Handbook
+    calibre: 106       # no page labels: printed p. 5 is PDF 6; no bookmarks: read it by page
+    offset: 1
+    edition_note: "ITR-19-004 (R. Pearce, L. Worth), 19 November 2019; appendices are ITR-24-012 (not held)"
+    slug: iter-vacuum
+    course: null
+    aliases: [iter-vacuum, ivh, itr-19-004]
+  iter-edh-codes:
+    name: ITER EDH Codes and Standards
+    title: "ITER Electrical Design Handbook: Codes and Standards"
+    calibre: 107       # page labels ('Intro 8', 'T&A 1'); numbered bookmarks
+    edition_note: "ITR-20-005 (J. Hourtoule), 16 July 2020"
+    slug: iter-edh-codes
+    course: null
+    aliases: [iter-edh-codes, itr-20-005]
+  iter-emc:
+    name: ITER EDH EMC
+    title: "ITER Electrical Design Handbook: Electromagnetic Compatibility (EMC)"
+    calibre: 108       # page labels ('Intro 8', 'T&A 1'); numbered bookmarks
+    edition_note: "ITR-20-006 (D. Beltran), 16 July 2020"
+    slug: iter-emc
+    course: null
+    aliases: [iter-emc, itr-20-006]
+  iter-earthing:
+    name: ITER EDH Earthing
+    title: "ITER Electrical Design Handbook: Earthing and Lightning Protection"
+    calibre: 109       # page labels ('Intro 8', 'T&A 1'); numbered bookmarks
+    edition_note: "ITR-20-007 (D. Beltran), 16 July 2020"
+    slug: iter-earthing
+    course: null
+    aliases: [iter-earthing, itr-20-007]
+  iter-cabling:
+    name: ITER Cabling Handbook
+    title: ITER Cabling Handbook
+    calibre: 110       # page labels; numbered bookmarks
+    edition_note: "ITR-21-010 (D. Beltran), 17 February 2021"
+    slug: iter-cabling
+    course: null
+    aliases: [iter-cabling, itr-21-010]
+  iter-ebh-1:
+    name: ITER Engineering Basis Handbook Vol. 1
+    title: "ITER Engineering Basis Handbook, Vol. 1: Genesis, Design and Evolution"
+    calibre: 111       # compiled from iter.org's chapter PDFs: pages are PDF pages; Chapter N > 7.1 > 7.1.2 bookmarks
+    edition_note: "Chapters 1-10 as released through November 2026 (preprints, ed. G. Federici, EUROfusion); a re-released chapter or a new one means recompiling"
+    slug: iter-ebh-1
+    course: null
+    aliases: [iter-ebh-1, iebh1, ebh1]
+  iter-ebh-2:
+    name: ITER Engineering Basis Handbook Vol. 2
+    title: "ITER Engineering Basis Handbook, Vol. 2: Anatomy of the Plant"
+    calibre: 112       # compiled: pages are PDF pages; Chapter 5 > 5.5, 5.16; Chapter 6 > 6.1, 6.18
+    edition_note: "Sections 5.5, 5.16, 6.1 and 6.18 as released through November 2026; more come every month or so (watch: iter-ebh)"
+    slug: iter-ebh-2
+    course: null
+    aliases: [iter-ebh-2, iebh2, ebh2]
+  sparc-physics-basis:
+    name: SPARC Physics Basis
+    title: Status of the SPARC Physics Basis
+    calibre: 113       # compiled: one chapter per paper (ch 2 Creely overview ... ch 8 Scott fast ions); pages are PDF pages
+    edition_note: "J. Plasma Phys. 86(5), September 2020 (8 open-access papers); SPARC's design has moved on since (CFS, first plasma planned 2026-27)"
+    slug: sparc-physics-basis
+    course: null
+    aliases: [sparc-physics-basis, sparc, spb]
+  arc-physics-basis:
+    name: ARC Physics Basis
+    title: The Physics Basis for the ARC Fusion Power Plant
+    calibre: 137       # compiled: one chapter per paper (ch 2 Hillesheim overview ... ch 6 Sweeney disruptions); pages are PDF pages
+    edition_note: "J. Plasma Phys. 92, 2026 (6 open-access papers): the ARC V3A design point"
+    slug: arc-physics-basis
+    course: null
+    aliases: [arc-physics-basis, arc, apb]
+  itpa-diagnostics:
+    name: ITPA Diagnostics
+    title: "Diagnostics: On the Path to Tokamak Burning Plasma Operation, Chapter 8"
+    calibre: 138       # bookmarked by mnemosyne, one chapter per subchapter (ch 1 ITER's roles, 6 lasers, 7 microwaves, 10 control, 11 IDA); PDF page = journal page + 1
+    edition_note: "Nucl. Fusion 65, 113001 (2025): the current review of ITER's diagnostics, replacing the 2007 chapter"
+    slug: itpa-diagnostics
+    course: null
+    aliases: [itpa-diagnostics, mazon, iter-diagnostics]
+  jt60sa-research-plan:
+    name: JT-60SA Research Plan
+    title: "JT-60SA Research Plan: Research Objectives and Strategy, Version 4.0"
+    calibre: 114       # no page labels or bookmarks: read it by PDF page
+    edition_note: "Version 4.0, September 2018 (JT-60SA Research Unit)"
+    slug: jt60sa-research-plan
+    course: null
+    aliases: [jt60sa-research-plan, jt60sa, jt-60sa]
+  iaea-gsr-3:
+    name: IAEA GSR Part 3
+    title: "Radiation Protection and Safety of Radiation Sources: International Basic Safety Standards (GSR Part 3)"
+    calibre: 115       # page labels; bookmarks are anchors, not numbered: read it by page
+    edition_note: "IAEA Safety Standards Series No. GSR Part 3 (2014)"
+    slug: iaea-gsr-3
+    course: null
+    aliases: [iaea-gsr-3, gsr-3, bss]
+  iaea-ssr-2-1:
+    name: IAEA SSR-2/1
+    title: "Safety of Nuclear Power Plants: Design (SSR-2/1 Rev. 1)"
+    calibre: 116       # page labels; no bookmarks: read it by page
+    edition_note: "IAEA Safety Standards Series No. SSR-2/1 (Rev. 1), 2016"
+    slug: iaea-ssr-2-1
+    course: null
+    aliases: [iaea-ssr-2-1, ssr-2-1, ssr2-1]
+  iaea-tecdoc-2076:
+    name: IAEA-TECDOC-2076
+    title: Experiences for Consideration in Fusion Power Plant Design Safety and Safety Assessment (IAEA-TECDOC-2076)
+    calibre: 117       # page labels; no bookmarks: read it by page
+    edition_note: "IAEA, December 2024; the IAEA's Safety Report on fusion facilities is still in preparation"
+    slug: iaea-tecdoc-2076
+    course: null
+    aliases: [iaea-tecdoc-2076, tecdoc-2076]
+  fesac-lrp:
+    name: FESAC Long-Range Plan
+    title: "Powering the Future: Fusion and Plasmas"
+    calibre: 118       # page labels; bookmarks are anchors only: read it by page
+    edition_note: "FESAC, December 2020 (OSTI 1995209); DOE's 2026 Fusion S&T Roadmap (Paperless 746) builds on it"
+    slug: fesac-lrp
+    course: null
+    aliases: [fesac-lrp, powering-the-future, lrp]
+  # Genesis 13A self-study (metis T15, 2026-12-05): probability, Bayesian inference, Gaussian processes and Bayesian
+  # optimization, filtering, information theory, ML. The free ones are their authors' own copies; each one's terms and
+  # source URL are in its Calibre comments. Sivia and Wasserman Aman added himself.
+  sivia:
+    name: Sivia
+    title: "Data Analysis: A Bayesian Tutorial"
+    calibre: 121       # no bookmarks or page labels: outline from its printed contents; printed p. 3 is PDF 16
+    offset: 13
+    outline: outlines/sivia.yaml
+    edition_note: "2nd ed. (Sivia with Skilling, OUP 2006)"
+    slug: sivia
+    course: null
+    aliases: [sivia, sivia-skilling]
+  wasserman:
+    name: Wasserman
+    title: "All of Statistics: A Concise Course in Statistical Inference"
+    calibre: 122       # numbered bookmarks; no page labels: printed p. 4 is PDF 25
+    offset: 21
+    edition_note: "Springer 2004, corrected second printing (2005)"
+    slug: wasserman
+    course: null
+    aliases: [wasserman, all-of-statistics]
+  gpml:
+    name: Rasmussen & Williams
+    title: Gaussian Processes for Machine Learning
+    calibre: 123       # bookmarks without numbers, no page labels: outline numbered from the printed headings; p. 2 is PDF 20
+    offset: 18
+    outline: outlines/gpml.yaml
+    edition_note: "MIT Press 2006; the authors' electronic edition (gaussianprocess.org/gpml)"
+    slug: gpml
+    course: null
+    aliases: [gpml, rasmussen-williams, rasmussen]
+  garnett-bo:
+    name: Garnett
+    title: Bayesian Optimization
+    calibre: 124       # page labels; its bookmarks are chapters without numbers: outline from its printed contents
+    outline: outlines/garnett-bo.yaml
+    edition_note: "CUP 2023; the author's free PDF, for personal use (bayesoptbook.com)"
+    slug: garnett-bo
+    course: null
+    aliases: [garnett-bo, garnett, bayesoptbook]
+  sarkka-filtering:
+    name: Särkkä & Svensson
+    title: Bayesian Filtering and Smoothing
+    calibre: 125       # page labels; numbered bookmarks
+    edition_note: "2nd ed. (CUP 2023); the authors' pre-publication PDF, for personal use"
+    slug: sarkka-filtering
+    course: null
+    aliases: [sarkka-filtering, sarkka, bfs]
+  mackay-itila:
+    name: MacKay
+    title: "Information Theory, Inference, and Learning Algorithms"
+    calibre: 126       # no bookmarks or page labels: outline from its printed headings; printed p. 89 is PDF 101
+    offset: 12
+    outline: outlines/mackay-itila.yaml
+    edition_note: "CUP 2003, version 7.2 (4th printing, 2005); the author's PDF: on-screen viewing permitted, printing not"
+    slug: mackay-itila
+    course: null
+    aliases: [mackay-itila, mackay, itila]
+  murphy-pml1:
+    name: Murphy PML1
+    title: "Probabilistic Machine Learning: An Introduction"
+    calibre: 127       # page labels; numbered bookmarks
+    edition_note: "MIT Press 2022; the author's draft PDF of 2025-04-18 (CC BY-NC-ND)"
+    slug: murphy-pml1
+    course: null
+    aliases: [murphy-pml1, pml1]
+  murphy-pml2:
+    name: Murphy PML2
+    title: "Probabilistic Machine Learning: Advanced Topics"
+    calibre: 128       # page labels; numbered bookmarks under parts
+    edition_note: "MIT Press 2023; the author's draft PDF of 2025-12-10 (CC BY-NC-ND)"
+    slug: murphy-pml2
+    course: null
+    aliases: [murphy-pml2, pml2]
+  d2l:
+    name: D2L
+    title: Dive into Deep Learning
+    calibre: 129       # bookmarks file chapters and sections at one level, without numbers: outline numbered from the printed headings
+    outline: outlines/d2l.yaml
+    edition_note: "the d2l.ai PyTorch PDF built 2026-12-03 (CC BY-SA 4.0), newer than the 2023 CUP print, so its chapter numbers differ; cite it by section (its front matter reuses page labels 1-41)"
+    slug: d2l
+    course: null
+    aliases: [d2l, dive-into-deep-learning]
+  blitzstein:
+    name: Blitzstein & Hwang
+    title: Introduction to Probability
+    calibre: 130       # page labels; numbered bookmarks ("1: Probability and counting", "1.1 ...")
+    edition_note: "2nd ed. (CRC Press 2019); uploaded by Aman 2026-12-05"
+    slug: blitzstein
+    course: null
+    aliases: [blitzstein, blitzstein-hwang, stat110]
+  doe-hdbk-1019-v1:
+    name: DOE-HDBK-1019 Vol 1
+    title: "DOE Fundamentals Handbook: Nuclear Physics and Reactor Theory, Volume 1 of 2"
+    calibre: 131       # one bookmark, no page labels: outline from the running heads; modules restart their page numbers
+    outline: outlines/doe-hdbk-1019-v1.yaml
+    edition_note: "DOE-HDBK-1019/1-93 (January 1993), public domain; NUEN 302's free companion, not its textbook. Its modules are chapters 1 and 2 here and its chapters our sections 1.1-2.6 (the handbook prints no numbers); pages are PDF pages"
+    slug: doe-hdbk-1019
+    course: NUEN302
+    aliases: [doe-hdbk-1019-v1, doe-hdbk-1019, doe-handbook, doe-np]
+  ulaby:
+    name: Ulaby, Maharbiz & Furse
+    title: Circuit Analysis and Design
+    calibre: 132       # page labels; bookmarks chapters only: outline from each chapter's opening contents
+    outline: outlines/ulaby.yaml
+    edition_note: "3rd ed. (Michigan Publishing 2025), open access from the authors; ECEN 215's optional text. Sections are written 2.1 here (the book prints 2-1)"
+    slug: ulaby
+    course: ECEN215
+    aliases: [ulaby, ulaby-cad, circuit-analysis-and-design]
+  thornton:
+    name: Thornton & Rex
+    title: Modern Physics for Scientists and Engineers
+    calibre: 133       # page labels; numbered bookmarks ("Chapter 1: ...", "1.1: ...")
+    edition_note: "5th ed. (Cengage 2021), Thornton, Rex & Hood; the e-book (ISBN 9780357642054), the edition PHYS 309's syllabus requires (ISBN 9781337919456)"
+    slug: thornton
+    course: PHYS309
+    aliases: [thornton, thornton-rex, trh]
+  cengel:
+    name: Çengel & Boles
+    title: "Thermodynamics: An Engineering Approach"
+    calibre: 134       # page labels; bookmarks spell chapters out and hyphenate sections: outline rewritten from them
+    outline: outlines/cengel.yaml
+    edition_note: "10th ed. (McGraw Hill 2024), Çengel, Boles & Kanoğlu; the edition NUEN 315's syllabus requires. Sections are written 1.1 here (the book prints 1-1)"
+    slug: cengel
+    course: NUEN315
+    aliases: [cengel, cengel-boles, thermodynamics-an-engineering-approach]
+  hambley:
+    name: Hambley
+    title: "Electrical Engineering: Principles and Applications"
+    calibre: 135       # the reflowed e-book: no printed page numbers or labels; flat bookmarks nested by our outline
+    outline: outlines/hambley.yaml
+    edition_note: "7th ed. (Pearson 2018), ECEN 215's required text; the reflowed e-book, so pages are PDF pages and the print edition's page numbers don't apply"
+    slug: hambley
+    course: ECEN215
+    aliases: [hambley]
+  doe-hdbk-1019-v2:
+    name: DOE-HDBK-1019 Vol 2
+    title: "DOE Fundamentals Handbook: Nuclear Physics and Reactor Theory, Volume 2 of 2"
+    calibre: 136       # bookmarks name modules and chapters without numbers, no page labels: outline numbers them
+    outline: outlines/doe-hdbk-1019-v2.yaml
+    edition_note: "DOE-HDBK-1019/2-93 (January 1993), public domain; NUEN 302's free companion with Vol 1. Its modules 3-4 are chapters 3 and 4 here, continuing Vol 1's 1-2, and its chapters our sections 3.1-4.3 (the handbook prints no numbers); pages are PDF pages"
+    slug: doe-hdbk-1019-v2
+    course: NUEN302
+    aliases: [doe-hdbk-1019-v2, doe-np-v2]

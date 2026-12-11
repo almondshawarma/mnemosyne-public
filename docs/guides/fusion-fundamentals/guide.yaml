@@ -1,0 +1,67 @@
+# Fusion by the numbers (2026-12-04, Claude Code): the companion guide to FUSN 101, Aman's self-paced fusion
+# curriculum (Obsidian: Main Notes/School/Other/Fusion Energy Fundamentals; Todoist label fusn-101). It fills the
+# gaps between the course's texts (Chen, Hutchinson, IAEA Fusion Physics, EPFL's course): energy and fuel numbers,
+# the power balance, the machines, exhaust, the fuel cycle. Numbers: checks.py. New cards: cards.json (gen_cards.py),
+# tagged src::guide::fusion-fundamentals::s<n>. Each section's `notes` are his existing Core cards it teaches, each in
+# the first section that needs it. Searched 2026-12-04: tag:topic::plasma* (95), fusion, tritium, and the new ideas.
+# active_days covers the curriculum's schedule (Dec 20, 2026 to the capstone, Apr 25, 2027).
+slug: fusion-fundamentals
+title: "Fusion by the Numbers: From the Reaction to the Power Plant"
+deck: Fusion
+courses: []
+paperless_tags: [physics, nuclear, FUSN-101]
+active_days: 150
+recall_below: 0.95
+uncap: true
+sections:
+  - n: 1
+    name: Energy per reaction
+    title: "Why fusion: what one reaction is worth"
+    page: 3
+    # binding-energy peak; 17.6, 14.1 (1793072751376 was a duplicate of 1790456531476: dropped, Aman deletes it), 3.5 MeV;
+    # why 80%; J/kg
+    notes: [1790455219210, 1790456529234, 1790456531476, 1790456533093, 1790456561957, 1790457012151]
+  - n: 2
+    name: Barrier and reactivity
+    title: "Getting nuclei to fuse: barrier, tunneling, reactivity"
+    page: 4
+    # e^2/4 pi eps0; why 10 keV despite the barrier; tunneling (NUEN 201 L20); why D-T first; D-D branches; D-He3;
+    # 1 keV in MK; the Sun's core in keV
+    notes: [1790454504589, 1790456807182, 1796163561523, 1790456804242, 1790456571570, 1790456573120, 1790456576214,
+            1790480670069, 1790456808623]
+  - n: 3
+    name: Plasma in numbers
+    title: A fusion plasma in numbers
+    page: 6
+    # Debye (formula, practical, screening, L >> lambda_D, N_D, limits); plasma frequency (formula, practical,
+    # reflection); cyclotron (formula, GHz/T, MHz/T); Larmor (formula, ratio, B -> inf); magnetic pressure (formula,
+    # 1 T); beta; core density; ln Lambda; nu_ei scaling and limit; the Formulary's units trap
+    notes: [1790456691888, 1790456696101, 1790456700575, 1790456704039, 1790456708550, 1790480906332, 1790480909469,
+            1790456712040, 1790456719751, 1790456724522, 1790456736052, 1790456741429, 1790456745125, 1790456750804,
+            1790456754073, 1790480930516, 1790456784301, 1790456785545, 1790456788551, 1790456823701, 1790456836743,
+            1790456838786, 1790481126496, 1790454996183]
+  - n: 4
+    name: Power balance and Lawson
+    title: "Power balance: gain, ignition, Lawson"
+    page: 7
+    # triple product; its minimum T; Q; impurities; the Sun's power density; ITER 500 MW and Q >= 10
+    notes: [1790456800276, 1790456802863, 1790456817513, 1790456811718, 1790457086433, 1790481212556, 1790481215306]
+  - n: 5
+    name: Machines and limits
+    title: Machines and their limits
+    page: 8
+    # why a toroidal field alone fails; the poloidal field; ITER B and R; the mirror condition
+    notes: [1790456780264, 1790456781869, 1790481208191, 1790481209775, 1790456793863]
+  - n: 6
+    name: Heating and exhaust
+    title: Heating, exhaust, and the wall
+    page: 10
+    # ECRH: how it heats, localized, resonance moves inward as frequency rises; ITER's 170 GHz (the gyrotron's
+    # mechanism, 1793224730885, isn't taught here)
+    notes: [1793224730881, 1793224730882, 1793224730883, 1793224730884]
+  - n: 7
+    name: Fuel cycle and safety
+    title: Fuel cycle and safety
+    page: 11
+    # tritium half-life; Li-6 breeding reaction
+    notes: [1790456494341, 1790480885396]

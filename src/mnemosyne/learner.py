@@ -88,6 +88,17 @@ async def views(c: Caller, card_ids: list[int]) -> list[dict[str, Any]]:
     return out
 
 
+async def with_tags(c: Caller, cards: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Each card's note tags (handoff 2026-11-20: a chat probed blind for src::guide:: and topic:: tags without them),
+    one read per note."""
+    tags: dict[int, list[str]] = {}
+    for nid in dict.fromkeys(int(v["note_id"]) for v in cards if v.get("note_id") is not None):
+        note = await c.call("anki_notes_get", {"note_id": nid})
+        raw: list[Any] = note.get("tags") or []
+        tags[nid] = [str(t) for t in raw]
+    return [{**v, "tags": tags.get(int(v["note_id"]), []) if v.get("note_id") is not None else []} for v in cards]
+
+
 def anki_query(text: str) -> str:
     """Anki search syntax passes through; plain words become a search of every field (Anki matches substrings)."""
     text = text.strip()
@@ -102,7 +113,7 @@ async def search(core: Core, text: str, limit: int = 20) -> dict[str, Any]:
     query = anki_query(text)
     async with reads(core) as c:
         found, total = await ids(c, query, limit)
-        cards = await views(c, found)
+        cards = await with_tags(c, await views(c, found))
     seen = [v for v in cards if v["state"] not in ("new", "suspended")]
     rs = [v["retrievability"] for v in seen if v["retrievability"] is not None]
     return {"query": query, "total": total, "shown": len(cards), "cards": cards,

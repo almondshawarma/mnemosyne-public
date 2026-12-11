@@ -156,6 +156,31 @@ def test_a_live_card_can_be_revised_with_a_reason(env: tuple[TestClient, FakeCor
     assert client.post(f"/drafts/{mid}/revise", json={"tags": tags, "note": "x"}, headers=bearer(PROPOSE)).status_code == 401
 
 
+def test_angle_brackets_in_math_become_lt_gt() -> None:
+    from mnemosyne.cards import safe_math
+    assert safe_math(r"at radius \(r<r_0\) (plate radius \(r_0\))") == r"at radius \(r\lt r_0\) (plate radius \(r_0\))"
+    assert safe_math(r"\[v_{mp}<v_{avg}<v_{rms}\] and \(Q>0\)") == r"\[v_{mp}\lt v_{avg}\lt v_{rms}\] and \(Q\gt 0\)"
+    assert safe_math(r"\(\left<x\right>\)") == r"\(\left\langle x\right\rangle \)"
+    assert safe_math(r"<i>below</i> 20 Hz (< 20) and \(\Delta G<{{c1::0}}\)") == \
+        r"<i>below</i> 20 Hz (< 20) and \(\Delta G\lt {{c1::0}}\)", "HTML and text outside math are left alone"
+    assert safe_math(safe_math(r"\(a<b\)")) == r"\(a\lt b\)", "idempotent"
+
+
+def test_a_raw_less_than_in_math_never_reaches_anki(env: tuple[TestClient, FakeCore, Settings]) -> None:
+    client, core, _ = env
+    body = payload("a")
+    body["cards"][0]["fields"]["Front"] = r"Field at \(r<r_0\)"
+    client.post("/inbox", json={"payload": body, "origin": "viewer"}, headers=bearer(APPROVE))
+    mid = next(iter(core.notes))
+    assert core.notes[mid]["fields"]["Front"] == r"Field at \(r\lt r_0\)", "proposals are rewritten"
+    r = client.post(f"/drafts/{mid}/revise", json={"fields": {"Back": r"\(E<mc^2\)"}, "note": "test"},
+                    headers=bearer(APPROVE))
+    assert r.json()["changed"] and core.notes[mid]["fields"]["Back"] == r"\(E\lt mc^2\)", "edits are rewritten"
+    again = client.post(f"/drafts/{mid}/revise", json={"fields": {"Back": r"\(E<mc^2\)"}, "note": "again"},
+                        headers=bearer(APPROVE))
+    assert again.json() == {"changed": False}, "re-running is a no-op"
+
+
 def test_page_decisions_are_readable_with_their_notes(env: tuple[TestClient, FakeCore, Settings]) -> None:
     client, _, _ = env
     batch_id, ids = waiting(client, "a", "b")
@@ -189,3 +214,16 @@ def test_an_exam_can_be_moved_from_the_page(env: tuple[TestClient, FakeCore, Set
     assert client.put("/exams/9999/date", json={"date": "2099-11-03"}, headers=bearer(APPROVE)).status_code == 404
     shown = [e for e in client.get("/review/queue", headers=bearer(APPROVE)).json()["exams"] if e["course"] == "NUEN201"]
     assert shown[0]["date_set_by"] == "page" and shown[0]["calendar_starts_at"] == "2099-10-29T15:55:00-05:00"
+
+
+def test_pages_share_the_helios_stylesheets(env: tuple[TestClient, FakeCore, Settings]) -> None:
+    client, _, _ = env
+    for name in ("helios_tokens.css", "helios.css"):
+        r = client.get(f"/web/{name}")
+        assert r.status_code == 200 and r.headers["content-type"].startswith("text/css")
+    assert "--solar-amber:" in client.get("/web/helios_tokens.css").text
+    assert client.get("/web/review.html").status_code == 404, "only the stylesheets, never other files"
+    assert client.get("/web/..%2Fapi.py").status_code == 404
+    for page in ("/review", "/watch", "/study"):
+        html = client.get(page).text
+        assert html.index("/web/helios_tokens.css") < html.index("<style>") < html.index("/web/helios.css"), page

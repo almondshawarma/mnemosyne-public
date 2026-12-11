@@ -61,6 +61,42 @@ def test_calendar_rows_become_deduplicated_exams(con: sqlite3.Connection) -> Non
 
 
 
+def test_an_exam_added_by_hand_is_the_row_the_calendar_later_finds(con: sqlite3.Connection) -> None:
+    exam_id, outcome = exams.add(con, "PHYS207", "exam", "Final Exam", "2026-12-09T08:00:00-06:00")
+    assert outcome == "added"
+    assert exams.add(con, "PHYS207", "exam", "Final Exam", "2026-12-09T08:00:00-06:00") == (exam_id, "unchanged")
+    con.execute("INSERT INTO calendar_event (source, source_id, calendar, title, start) VALUES"
+                " ('a', '9', 'Exams/Assignments', 'PHYS-207-210 Final Exam', '2026-12-09T08:00:00-06:00')")
+    sync = exams.upsert(con, exams.from_calendar(con, COURSES, "2026-08-01"))
+    assert sync["added"] == 3 and sync["unchanged"] == 1, "the calendar's final is the hand-added row, not a second"
+    assert con.execute("SELECT count(*) FROM exam WHERE title = 'Final Exam'").fetchone()[0] == 1
+
+
+def test_a_cumulative_final_grows_with_every_lecture_carded_after_it_was_mapped(con: sqlite3.Connection) -> None:
+    con.execute("PRAGMA foreign_keys = OFF")   # drafts without their batch rows
+
+    def card(lecture: int, course: str = "nuen201") -> None:
+        key = f"{course}-{lecture}"
+        con.execute("INSERT INTO card_draft (mnemosyne_id, batch_id, content_hash, note_type, deck, fields_json,"
+                    " tags_json, mode, status, created_at, updated_at)"
+                    " VALUES (?, 'b', ?, 'M-Basic', 'd', '{}', ?, 'auto', 'approved', '2026-11-01', '2026-11-01')",
+                    (key, key, json.dumps([f"course::{course}::l{lecture:02d}-topic", "topic::x"])))
+
+    for n in (9, 14, 15, 16):
+        card(n)
+    card(20, "phys207")
+    final, _ = exams.add(con, "NUEN201", "exam", "Final Exam", "2099-12-03T15:55:00-06:00")
+    since_exam2, _ = exams.add(con, "NUEN201", "exam", "Exam III", "2099-12-01T15:55:00-06:00")
+    assert exams.set_lectures(con, final, [15], through_end=True)
+    assert exams.set_lectures(con, since_exam2, [15, 16])
+    lectures = lambda i: json.loads(con.execute("SELECT lectures FROM exam WHERE id = ?", (i,)).fetchone()[0])
+    assert lectures(final) == [15, 16], "set from L15 on: earlier lectures and other courses stay out"
+    card(17)
+    assert exams.extend(con) == {final: [17]}
+    assert lectures(final) == [15, 16, 17] and lectures(since_exam2) == [15, 16], "only exams that cover through the end"
+    assert exams.extend(con) == {}, "a no-op once current"
+
+
 def test_a_date_moved_by_hand_survives_the_calendar_until_it_agrees(con: sqlite3.Connection) -> None:
     exams.upsert(con, exams.from_calendar(con, COURSES, "2026-08-01"))
     [row] = con.execute("SELECT id, starts_at FROM exam WHERE title = 'Exam II'").fetchall()

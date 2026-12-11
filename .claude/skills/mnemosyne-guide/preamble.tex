@@ -1,0 +1,78 @@
+% mnemosyne house preamble for guides (mnemosyne-guide skill). From the QM ↔ linear algebra guide (2026-11-14),
+% generalised: two professor colors, the box set of document-canon.md §"Boxes", reason column, link macros.
+% Paste it into the guide's single .tex (ship one flattened file), then set the per-guide part at the bottom.
+\documentclass[11pt]{article}
+\usepackage[letterpaper,margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{xcolor}
+\usepackage[most]{tcolorbox}
+\usepackage{enumitem}
+\usepackage{booktabs,array,tabularx}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.17}
+\usepackage{hyperref}
+\hypersetup{colorlinks=true,linkcolor=profc!80!black,urlcolor=connc,citecolor=connc}
+\usepackage{bookmark}
+
+\setlist{itemsep=2pt,topsep=4pt}
+\setlength{\parskip}{4pt}
+\setlength{\parindent}{0pt}
+
+% ---------- colors: one per source family ----------
+\definecolor{profc}{HTML}{1F4E9A}   % course A's professor (lecture notes, review sheets)
+\definecolor{slidec}{HTML}{B5520B}  % course B's printed slides
+\definecolor{bookc}{HTML}{555555}   % textbooks
+\definecolor{connc}{HTML}{1B7A3A}   % connections between courses; his cards
+\definecolor{qc}{HTML}{6A2C91}      % his margin questions
+\definecolor{tryc}{HTML}{A07800}    % try it first
+\definecolor{pitc}{HTML}{A61B1B}    % traps
+\definecolor{recc}{HTML}{0B6E75}    % recall: the section's deck
+
+% ---------- boxes (document-canon.md, "Boxes") ----------
+% Titles carry links: box titles turn link color white so they stay readable.
+\tcbset{mnbox/.style={enhanced,breakable,fonttitle=\bfseries\small,before title={\hypersetup{urlcolor=white}},
+  boxrule=0.6pt,arc=2pt,left=5pt,right=5pt,top=3pt,bottom=3pt}}
+% prof / slide take the source's name: \begin{prof}{MATH 309 notes (Dr.\ Wang)}[: Def. 5.4.1] ... \end{prof}
+\newtcolorbox{prof}[2][]{mnbox,colback=profc!5,colframe=profc,title={#2#1}}
+\newtcolorbox{slide}[2][]{mnbox,colback=slidec!5,colframe=slidec,title={#2#1}}
+\newtcolorbox{book}[1][]{mnbox,colback=bookc!5,colframe=bookc,title={Textbook#1}}
+\newtcolorbox{connect}[1][]{mnbox,colback=connc!6,colframe=connc,boxrule=0.8pt,title={\connecttitle#1}}
+\newcommand{\connecttitle}{Connection}   % per guide, e.g. Physics $\leftrightarrow$ linear algebra
+\newtcolorbox{asked}[1][]{mnbox,colback=qc!5,colframe=qc,title={Your margin question#1}}
+\newtcolorbox{tryit}[1][]{mnbox,colback=tryc!7,colframe=tryc,title={Try it before reading on#1}}
+\newtcolorbox{trap}[1][]{mnbox,colback=pitc!5,colframe=pitc,title={Pitfall#1}}
+\newtcolorbox{derive}[1][]{mnbox,colback=white,colframe=bookc,title={Derivation#1}}
+\newtcolorbox{keybox}[1][]{mnbox,colback=white,colframe=black,boxrule=0.8pt,title={#1}}
+% The end of every section: its deck, to answer before reading on. \begin{recall}{QM-LinAlg::1 Experiments}
+% prints ~Guide::QM-LinAlg::1 Experiments (UTF-8 names like Schrödinger work; \detokenize garbles them)
+\newtcolorbox{recall}[1]{mnbox,colback=recc!6,colframe=recc,title={Recall now \textperiodcentered\ \texttt{\textasciitilde Guide::#1}}}
+
+% ---------- links: every citation opens at the page ----------
+% Paperless (his lectures, notes, review sheets): document id, PDF page
+\newcommand{\pdoc}[3]{\href{http://<obelisk>:8000/api/documents/#1/preview/\#page=#2}{#3}}
+% Calibre-Web (his textbooks): Calibre id, PDF page (printed page + the book's offset, config/books.yaml)
+\newcommand{\bk}[3]{\href{http://<obelisk>:8083/read/#1/pdf\#page=#2}{#3}}
+% A citation family, colored like its box: \newcommand{\cW}[1]{\cfam{profc}{Wang}{#1}}
+\newcommand{\cfam}[3]{{\hypersetup{urlcolor=#1}\textcolor{#1}{\textsf{[#2 #3]}}}}
+% His cards aren't linkable: cite them by prompt
+\newcommand{\card}[1]{\textcolor{connc}{\textsf{[your card: ``#1'']}}}
+% A fact on an upcoming exam's review sheet: \renewcommand{\examname}{Exam II}
+\newcommand{\examname}{Exam}
+\newcommand{\exam}{\textcolor{pitc}{\textsf{\small[\examname]}}~}
+
+% ---------- every step's reason, in gray at the right of an align* ----------
+% a &= b \why{substitute $E=hf$ from (1)}\\
+\newcommand{\why}[1]{&&\text{\small\color{bookc}(#1)}}
+
+% ---------- per guide (set these) ----------
+% \hypersetup{pdftitle={...}}
+% \renewcommand{\connecttitle}{Physics $\leftrightarrow$ linear algebra}
+% \renewcommand{\examname}{Exam II}
+% \newcommand{\cW}[1]{\cfam{profc}{Wang}{#1}}     \newcommand{\cN}[1]{\cfam{slidec}{Naqvi}{#1}}
+% \newcommand{\cL}[1]{\cfam{bookc}{Leon}{#1}}     ...
+% math shortcuts the subject needs (\R, \C, \dd, \ip, \br, \norm, ...)

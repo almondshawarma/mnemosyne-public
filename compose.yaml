@@ -49,11 +49,17 @@ services:
       MNEMOSYNE_CALIBRE_PUBLIC_URL: http://${HELIOS_HOST_IP}:8083
       MNEMOSYNE_MEDIA_DIR: /media                             # pipeline media too big for git (ASL videos)
       MNEMOSYNE_BOOKS_INDEX: /cache/books.db                  # full-text index of the books (a cache, rebuilt from the PDFs)
+      MNEMOSYNE_VOICES_DIR: /opt/voices                       # Piper voices, baked into the image (Dockerfile)
+      MNEMOSYNE_SPEECH_CACHE: /cache/speech                   # rendered speech for language cards (a cache)
       MNEMOSYNE_WATCH_QUEUE: /watch-queue                     # requests for the watcher (videos.py)
       MNEMOSYNE_RENDER_QUEUE: /render-queue                   # clips for the render runner (scripts/render_runner.py)
+      MNEMOSYNE_CHECK_DIR: /media/check                       # screenshots sent to /check (check.py)
       MNEMOSYNE_PUBLIC_URL: http://${HELIOS_HOST_IP}:8110
       MNEMOSYNE_SCENES_DIR: /scenes                           # mn_style + brand tokens, for the clip toolkit
       MNEMOSYNE_AMANIM_DIR: /amanim                           # Aman's technique library (pulled nightly)
+      MNEMOSYNE_METIS_INBOX: /metis/cards/inbox               # unpack payloads, proposed at 04:15 (metis_inbox.py)
+      MNEMOSYNE_GUIDE_INBOX: /vault-sources/.inbox             # guide PDFs a chat proposes (laptop C:\Helios\Sources\.inbox)
+      MNEMOSYNE_SOURCES_DIR: /sources                         # the source watch's new copies of Calibre-held sources (watch.py)
     secrets: [anki_core_token, propose_token, approve_token, paperless_token, tamu_api_key, tamu_base_url, influx_token]
     volumes:
       - ${HELIOS_LEDGER_DIR:?set in .env}:/ledger
@@ -63,8 +69,11 @@ services:
       - ./media/watch-queue:/watch-queue                    # media the api writes: video requests,
       - ./media/render:/media/render                        # clearing a clip's video (its code stays), chats' scenes,
       - ./media/render-queue:/render-queue                  # and clips for the render runner
+      - ./media/check:/media/check                          # screenshots sent to /check (check.py)
+      - ./media/sources:/sources                            # new versions of watched sources, staged for Calibre (watch.py)
       - ./scenes:/scenes:ro                                 # the clip toolkit reads these two, never runs them
       - ../amanim:/amanim:ro
+      - ../metis/cards/inbox:/metis/cards/inbox:ro          # clone metis first: docs/deploy.md, "Unpack cards"
       - books_index:/cache                                  # library.Index: derived from the PDFs, safe to delete
     ports:
       - "${HELIOS_HOST_IP:?set in .env}:8110:8110"   # tailnet only

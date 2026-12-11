@@ -52,6 +52,15 @@ mjx-assistive-mml{width:1px!important;height:1px!important}
 .example{--c:var(--hot);--bg:var(--surface);box-shadow:0 1px 2px rgba(28,36,48,.05)}
 .example::before{text-transform:none;letter-spacing:.01em;font-size:.95rem}
 .example.star{border-left-width:5px;background:linear-gradient(180deg,var(--bg-star) 0,var(--surface) 2.4rem)}
+/* the document canon's sources and retrieval (mnemosyne-guide/document-canon.md, "Boxes") */
+.prof{--c:var(--cold);--bg:var(--bg-int)}
+.slide{--c:var(--hot);--bg:var(--bg-star)}
+.book{--c:var(--muted);--bg:var(--bg-der)}
+.connect{--c:var(--green);--bg:var(--bg-key);border-left-width:5px}
+.tryit{--c:var(--amber);--bg:var(--surface);border-style:dashed;border-left-style:solid}
+.recall{--c:var(--violet);--bg:var(--surface);border-left-width:5px}
+/* a subsection's sources line: its slides and book pages, each a link that opens at the page (canon §7) */
+.src{font:400 .8rem/1.45 var(--sans);color:var(--muted);margin:-.4rem 0 1rem}.src p{margin:0}
 .box .box{margin:1rem 0}
 /* TOC */
 nav#TOC{font:400 .92rem/1.45 var(--sans);margin:0 0 2.5rem;padding:1rem 1.2rem;border:1px solid var(--rule);border-radius:6px;background:var(--surface)}

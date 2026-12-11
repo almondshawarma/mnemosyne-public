@@ -1,6 +1,6 @@
 """Paperless-ngx client for the lecture poller (PLAN §4.1). Reads originals, notes, and tags. Writes the pipeline
 tags, uploads from the Shortcut, and, when a new copy of a lecture replaces an old one, its title, notes, and tags
-(the old copy goes to the trash)."""
+(the old copy goes to the trash). Study materials (study.py) use custom fields and Paperless 3's document versions."""
 
 from dataclasses import dataclass
 from datetime import date
@@ -40,17 +40,25 @@ class Paperless:
         results: list[dict[str, Any]] = found.get("results") or []
         return int(results[0]["id"]) if results else None
 
-    async def tag_id(self, name: str, create: bool = False) -> int | None:
-        tid = await self._id_by_name("tags", name)
+    async def _named(self, kind: str, name: str, create: bool) -> int | None:
+        """A tag, document type, or correspondent by name. One made here never auto-matches (algorithm 0), so
+        Paperless doesn't start putting it on other documents."""
+        tid = await self._id_by_name(kind, name)
         if tid is None and create:
             async with self._client() as http:
-                r = await http.post("/api/tags/", json={"name": name, "matching_algorithm": 0})
+                r = await http.post(f"/api/{kind}/", json={"name": name, "matching_algorithm": 0})
                 r.raise_for_status()
                 tid = int(r.json()["id"])
         return tid
 
-    async def document_type_id(self, name: str) -> int | None:
-        return await self._id_by_name("document_types", name)
+    async def tag_id(self, name: str, create: bool = False) -> int | None:
+        return await self._named("tags", name, create)
+
+    async def document_type_id(self, name: str, create: bool = False) -> int | None:
+        return await self._named("document_types", name, create)
+
+    async def correspondent_id(self, name: str, create: bool = False) -> int | None:
+        return await self._named("correspondents", name, create)
 
     async def documents(self, **query: Any) -> list[Doc]:
         params: dict[str, Any] = {"page_size": 100, "ordering": "added"}
@@ -88,9 +96,17 @@ class Paperless:
         items = cast(list[dict[str, Any]], body if isinstance(body, list) else body.get("results") or [])
         return [str(n.get("note", "")).strip() for n in items if str(n.get("note", "")).strip()]
 
-    async def download(self, doc_id: int) -> bytes:
+    async def pdf(self, doc_id: int) -> bytes:
+        """The PDF as /study opens it: the preview, which serves a document's newest version."""
         async with self._client() as http:
-            r = await http.get(f"/api/documents/{doc_id}/download/", params={"original": "true"})
+            r = await http.get(f"/api/documents/{doc_id}/preview/")
+            r.raise_for_status()
+            return r.content
+
+    async def download(self, doc_id: int, original: bool = True) -> bytes:
+        """The file as uploaded, or (`original=False`) Paperless's archived copy: a scan's OCR text layer is there."""
+        async with self._client() as http:
+            r = await http.get(f"/api/documents/{doc_id}/download/", params={"original": str(original).lower()})
             r.raise_for_status()
             return r.content
 
@@ -100,11 +116,14 @@ class Paperless:
                                 json={"documents": [doc_id], "method": "add_tag", "parameters": {"tag": tag}})
             r.raise_for_status()
 
-    async def upload(self, pdf: bytes, filename: str, title: str, tags: list[int], document_type: int | None) -> str:
+    async def upload(self, pdf: bytes, filename: str, title: str, tags: list[int], document_type: int | None,
+                     correspondent: int | None = None) -> str:
         """Hand a file to Paperless's consumer. Returns the consumption task id; the document appears later."""
         data: dict[str, Any] = {"title": title, "tags": [str(t) for t in tags]}
         if document_type is not None:
             data["document_type"] = str(document_type)
+        if correspondent is not None:
+            data["correspondent"] = str(correspondent)
         async with self._client() as http:
             r = await http.post("/api/documents/post_document/", data=data,
                                 files={"document": (filename, pdf, "application/pdf")})
@@ -127,6 +146,16 @@ class Paperless:
             r = await http.post(f"/api/documents/{doc_id}/notes/", json={"note": note})
             r.raise_for_status()
 
+    async def set_tags(self, doc_id: int, tags: list[int], document_type: int | None = None) -> None:
+        """Exactly these tags (and this type, when given): drops what Paperless's auto-matching added or replaced on
+        consumption. It typed the PHYS 207 exam set as Exam, which the poller would read as a returned exam."""
+        body: dict[str, Any] = {"tags": tags}
+        if document_type is not None:
+            body["document_type"] = document_type
+        async with self._client() as http:
+            r = await http.patch(f"/api/documents/{doc_id}/", json=body)
+            r.raise_for_status()
+
     async def set_title(self, doc_id: int, title: str) -> None:
         async with self._client() as http:
             r = await http.patch(f"/api/documents/{doc_id}/", json={"title": title})
@@ -146,3 +175,87 @@ class Paperless:
 
     def link(self, doc_id: int) -> str:
         return f"{self.public_url}/documents/{doc_id}/details"
+
+    def preview(self, doc_id: int) -> str:
+        """The PDF itself, inline in the browser: the newest version, when the document has versions."""
+        return f"{self.public_url}/api/documents/{doc_id}/preview/"
+
+    # ---- study materials (study.py): custom fields, raw listings, versions ----
+
+    async def custom_field(self, name: str, data_type: str, options: list[str] | None = None) -> dict[str, Any]:
+        """The custom field called `name`, made if missing; a select field gains any option it lacks (labels are
+        Aman's vocabulary once made, so none is ever renamed or dropped). Returns the field as Paperless has it."""
+        found = await self._get("/api/custom_fields/", {"name__iexact": name})
+        results: list[dict[str, Any]] = found.get("results") or []
+        async with self._client() as http:
+            if not results:
+                body: dict[str, Any] = {"name": name, "data_type": data_type}
+                if options:
+                    body["extra_data"] = {"select_options": [{"label": o} for o in options]}
+                r = await http.post("/api/custom_fields/", json=body)
+                r.raise_for_status()
+                return dict(r.json())
+            field = results[0]
+            extra_data = cast(dict[str, Any], field.get("extra_data") or {})
+            have = cast(list[dict[str, Any]], extra_data.get("select_options") or [])
+            missing = [o for o in options or [] if o not in {str(x.get("label")) for x in have}]
+            if missing:
+                extra: dict[str, Any] = {**extra_data, "select_options": [*have, *({"label": o} for o in missing)]}
+                r = await http.patch(f"/api/custom_fields/{field['id']}/", json={"extra_data": extra})
+                r.raise_for_status()
+                field = dict(r.json())
+            return field
+
+    async def raw_documents(self, **query: Any) -> list[dict[str, Any]]:
+        """Every page of a document listing, as Paperless returns it (root documents only: versions never list)."""
+        params: dict[str, Any] = {"page_size": 100, "ordering": "-added"}
+        for k, v in query.items():
+            params[k] = ",".join(str(x) for x in cast(list[Any], v)) if isinstance(v, list) else v
+        out: list[dict[str, Any]] = []
+        page = 1
+        while True:
+            body = await self._get("/api/documents/", {**params, "page": page})
+            out.extend(cast(list[dict[str, Any]], body.get("results") or []))
+            if not body.get("next"):
+                return out
+            page += 1
+
+    async def names(self, kind: str) -> dict[int, str]:
+        """Every tag (kind 'tags') or document type ('document_types'), id → name."""
+        out: dict[int, str] = {}
+        page = 1
+        while True:
+            body = await self._get(f"/api/{kind}/", {"page_size": 500, "page": page})
+            for x in cast(list[dict[str, Any]], body.get("results") or []):
+                out[int(x["id"])] = str(x["name"])
+            if not body.get("next"):
+                return out
+            page += 1
+
+    async def raw_document(self, doc_id: int) -> dict[str, Any]:
+        return await self._get(f"/api/documents/{doc_id}/")
+
+    async def set_custom_fields(self, doc_id: int, values: dict[int, Any]) -> None:
+        """Set these custom fields (field id → value), keeping the document's others."""
+        current = await self.raw_document(doc_id)
+        kept = [f for f in cast(list[dict[str, Any]], current.get("custom_fields") or [])
+                if int(f["field"]) not in values]
+        body = {"custom_fields": [*kept, *({"field": k, "value": v} for k, v in values.items())]}
+        async with self._client() as http:
+            r = await http.patch(f"/api/documents/{doc_id}/", json=body)
+            r.raise_for_status()
+
+    async def set_fields(self, doc_id: int, **fields: Any) -> None:
+        async with self._client() as http:
+            r = await http.patch(f"/api/documents/{doc_id}/", json=fields)
+            r.raise_for_status()
+
+    async def new_version(self, doc_id: int, pdf: bytes, filename: str, label: str | None = None) -> str:
+        """Add a new version to a document (Paperless 3): its id, title, tags, fields, and notes stay; previews and
+        downloads serve the newest version. Returns the consumption task id."""
+        data = {"version_label": label[:64]} if label else {}
+        async with self._client() as http:
+            r = await http.post(f"/api/documents/{doc_id}/update_version/", data=data,
+                                files={"document": (filename, pdf, "application/pdf")})
+            r.raise_for_status()
+            return str(r.json())

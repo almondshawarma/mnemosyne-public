@@ -30,7 +30,8 @@ def description(e: dict[str, Any]) -> str:
 
 def tags(e: dict[str, Any]) -> list[str]:
     keys = ("voicing", "place", "manner") if "manner" in e else ("height", "backness", "rounding")
-    return ["type::definition", "src::chat", *(f"ipa::{k}::{e[k]}" for k in keys)]
+    nasal = ["ipa::nasality::nasalized"] if e.get("nasal") else []
+    return ["type::definition", "src::chat", *(f"ipa::{k}::{e[k]}" for k in keys), *nasal]
 
 
 def rank(e: dict[str, Any]) -> int:

@@ -1,0 +1,188 @@
+/* mnemosyne's pages (/review, /watch, /study) in Aman's own look: the Helios design system his site
+   (amansharmanuclear.com) and notes garden are built from, with the depth of his Obsidian (Encore Blackout:
+   a black void, film grain, one warm accent).
+
+   Two layers, as on the site:
+   - helios_tokens.css: GENERATED from the vault's helios_tokens.yaml by generate_tokens.py (`distribute_css:`).
+     Never edit it; change the YAML and rerun the generator.
+   - this file: hand-written. It maps the tokens onto the roles the pages already use (--ground, --face, --ink,
+     --accent, …) and restyles the shared pieces. Every colour here is a token or a mix of tokens.
+
+   Each page links this file AFTER its own <style>, so these rules win over the page's at equal specificity.
+   Pages keep their layout; this file owns the palette, the type, and the corners. */
+
+/* ── Roles: light (Helios light_mode, the paper tokens) ── */
+:root {
+  color-scheme: light;
+  --ground:     var(--ground-white);
+  --face:       color-mix(in oklab, var(--ground-white), white 55%);
+  --chip:       color-mix(in oklab, var(--ground-white), var(--ink-black) 6%);
+  --code:       color-mix(in oklab, var(--ground-white), var(--ink-black) 4%);
+  --ink:        var(--ink-black);
+  --muted:      color-mix(in oklab, var(--ink-black) 62%, var(--ground-white));
+  --comment:    var(--muted);
+  --line:       color-mix(in oklab, var(--ink-black) 13%, transparent);
+  --accent:     color-mix(in oklab, var(--solar-amber-paper) 80%, var(--ink-black));  /* text-safe on paper */
+  --accent-ink: var(--ink-black);
+  --accent-dim: color-mix(in oklab, var(--solar-amber-paper) 12%, transparent);
+  --accent-border: color-mix(in oklab, var(--solar-amber-paper) 45%, transparent);
+  --approve:    var(--solar-amber-paper);       /* yes is the sun: the primary action */
+  --edit:       color-mix(in oklab, var(--field-blue) 78%, var(--ink-black));
+  --reject:     var(--deep-maroon-paper);
+  --warn:       var(--deep-maroon-paper);
+  --warn-bg:    color-mix(in oklab, var(--deep-maroon-paper) 9%, var(--ground-white));
+  --ask-bg:     color-mix(in oklab, var(--solar-amber-paper) 13%, var(--ground-white));
+  --ask-ink:    color-mix(in oklab, var(--solar-amber-paper) 55%, var(--ink-black));
+  --glow:       color-mix(in oklab, var(--solar-amber-paper) 9%, transparent);
+  --grain:      0.035;
+
+  /* type: the site's three faces */
+  --display: "Playfair Display", Georgia, serif;   /* titles */
+  --body:    "Source Serif 4", Georgia, serif;     /* reading: card text, notes, descriptions */
+  --ui:      "IBM Plex Mono", ui-monospace, Consolas, monospace;   /* controls, labels, numbers */
+  --serif:   var(--body);
+  --mono:    var(--ui);
+
+  /* corners: the tokens stop at 4px (--radius-sm); --radius-xs (2px) comes straight from them */
+  --radius:    var(--radius-sm);
+}
+
+/* ── Roles: dark (Helios hero_dark: near_black, solar_amber, hot_white) ── */
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --ground:     var(--near-black);
+    --face:       color-mix(in oklab, var(--hot-white) 4.5%, var(--near-black));
+    --chip:       color-mix(in oklab, var(--hot-white) 9%, var(--near-black));
+    --code:       color-mix(in oklab, var(--hot-white) 3%, var(--near-black));
+    --ink:        var(--hot-white);
+    --muted:      color-mix(in oklab, var(--hot-white) 58%, var(--near-black));
+    --comment:    color-mix(in oklab, var(--ash), var(--hot-white) 20%);
+    --line:       color-mix(in oklab, var(--hot-white) 11%, transparent);
+    --accent:     var(--solar-amber);
+    --accent-ink: var(--near-black);
+    --accent-dim: var(--solar-amber-whisper);
+    --accent-border: color-mix(in oklab, var(--solar-amber) 32%, transparent);
+    --approve:    var(--solar-amber);
+    --edit:       var(--field-blue-bright);
+    --reject:     color-mix(in oklab, var(--deep-maroon) 50%, var(--hot-white));   /* maroon, lit enough to read */
+    --warn:       var(--reject);
+    --warn-bg:    color-mix(in oklab, var(--deep-maroon) 38%, var(--near-black));
+    --ask-bg:     color-mix(in oklab, var(--solar-amber) 13%, var(--near-black));
+    --ask-ink:    color-mix(in oklab, var(--solar-amber) 72%, var(--hot-white));
+    --glow:       color-mix(in oklab, var(--solar-amber) 9%, transparent);   /* the site's solar glow */
+    --grain:      0.05;
+  }
+}
+
+/* ── Fit: past its --fit width (set by each page on :root), a page scales smoothly with the window, up to
+   --fit-max, so a big monitor gets the same page larger instead of a small column in a wide void. Below --fit
+   nothing changes (phones, laptops). Browsers without length division (100vw / 1px) just don't zoom. ── */
+/* The cap: 1.6 looked right at 70% browser zoom on his 2560 px monitor (Aman, 2026-12-02), and 1.6 × 0.7 = 1.12. */
+html { zoom: clamp(1, 100vw / var(--fit, 1000px), var(--fit-max, 1.12)); }
+
+/* ── Ground: the void, the sun rising over it, and Encore's film grain ── */
+html { background: var(--ground); }
+body { background: transparent; font-family: var(--body); line-height: 1.5; position: relative; }
+body::before {
+  content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background: radial-gradient(ellipse 80vw 55vh at 50% -18vh, var(--glow), transparent 70%);
+}
+body::after {
+  content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; opacity: var(--grain);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 1 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+::selection { background: color-mix(in oklab, var(--accent) 30%, transparent); }
+
+/* ── Type ── */
+h1, h2 { font-family: var(--display); font-weight: 500; letter-spacing: .005em; }
+h1 { font-size: 22px; }
+h1 .accent, h1 em { color: var(--accent); font-style: italic; }
+h3 { font-family: var(--body); }
+a { color: var(--accent); }
+code, pre, textarea, .stats, .big, .cd, .time, .pace, .block .t { font-variant-numeric: tabular-nums; }
+
+/* Mono, uppercase, tracked: the site's eyebrow/nav voice, for everything you press or that labels something. */
+button, .btn, .tab, nav.pages a, .links a {
+  font-family: var(--ui); font-weight: 500; font-size: 12.5px; letter-spacing: .08em; text-transform: uppercase;
+  border-radius: var(--radius-xs);
+  transition: border-color var(--ui-transition), background-color var(--ui-transition), color var(--ui-transition);
+}
+button.plain, a.plain, .back { font-family: var(--ui); font-size: 12.5px; letter-spacing: .06em; text-transform: none; }
+.chip { font-family: var(--ui); font-size: 11px; letter-spacing: .04em; border-radius: var(--radius-xs); }
+.label, label.f, .field .name, .day {
+  font-family: var(--ui); font-size: 10.5px; letter-spacing: .16em; text-transform: uppercase; color: var(--accent); opacity: .85;
+}
+input[type=text], input[type=number], input[type=password], select { font-family: var(--ui); }
+input, textarea, select { border-radius: var(--radius-xs); }
+input:focus, textarea:focus, select:focus { outline: none; border-color: var(--accent-border); }
+:focus-visible { outline: 1px solid var(--accent); outline-offset: 2px; }
+
+/* ── The shared top row: the site's frosted nav, edge to edge of the window (a column-wide box showed its
+   edges against the grain). The pane and its hairline reach the window's sides as a spread box-shadow,
+   clipped to the bar's height: a shadow adds no scrollable width, so the page never scrolls sideways. ── */
+header.top { background: none; border-bottom: 0; isolation: isolate; }
+header.top::before, header.top::after {
+  content: ""; position: absolute; left: 0; right: 0; z-index: -1; pointer-events: none;
+  clip-path: inset(0 -100vmax);
+}
+header.top::before {
+  top: 0; bottom: 0; --bar: color-mix(in oklab, var(--ground) 84%, transparent);
+  background: var(--bar); box-shadow: 0 0 0 100vmax var(--bar);
+  -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+}
+header.top::after { bottom: 0; height: 1px; background: var(--line); box-shadow: 0 0 0 100vmax var(--line); }
+nav.pages a { color: var(--muted); font-size: 11.5px; letter-spacing: .12em; padding: 6px 8px; }
+nav.pages a[aria-current="page"] { color: var(--accent); background: var(--accent-dim); }
+.tab { font-size: 11.5px; letter-spacing: .06em; padding: 8px 6px; }
+@media (max-width: 480px) {   /* a phone: title, three pages and Refresh on one line */
+  h1 { font-size: 20px; }
+  nav.pages a { font-size: 10.5px; letter-spacing: .08em; padding: 6px 5px; }
+  button.refresh { padding: 4px 9px; }
+}
+@media (hover: hover) { nav.pages a:hover, button.plain:hover, a.plain:hover { color: var(--accent); opacity: .8; } }
+
+/* ── Surfaces: hairline borders that warm up when touched (the site's cards) ── */
+button:not(:disabled):hover, .btn:hover { border-color: var(--accent-border); }
+
+/* Selected tab and pressed filter: the site's amber tag, not a filled block (filled amber means "do it"). */
+.tab[aria-selected="true"], .filters button[aria-pressed="true"], .modes button[aria-pressed="true"],
+.chapters button.on {
+  background: var(--accent-dim); border-color: var(--accent-border); color: var(--accent);
+}
+
+/* Filled actions read in the void's own colour. */
+.approve, button.ok, .save, button.go, .go, .skip button[aria-pressed="true"] { color: var(--accent-ink); }
+
+video { background: var(--near-black); }
+
+/* ── The Obsidian homepage's habits (Meta/Dashboards/home/view.css): "light on purpose: whitespace and hairlines
+   instead of boxes", faint tracked section labels, a tabular time column, and the sun for what is happening now. ── */
+h2 { padding-bottom: 6px; border-bottom: 1px solid var(--line); }
+.day {                                   /* the plan's day heads: the homepage's .hh-label, not an amber label */
+  color: var(--muted); opacity: 1; font-weight: 700; letter-spacing: .14em;
+  padding-bottom: 4px; border-bottom: 1px solid var(--line);
+}
+.block {                                 /* plan rows: a hairline and the course's thin mark, no box */
+  background: transparent; border: 0; border-bottom: 1px solid var(--line); border-radius: 0;
+  box-shadow: inset 3px 0 0 var(--c, var(--line)); margin-bottom: 0; padding: 10px 6px 10px 14px;
+  transition: background-color var(--ui-transition);
+}
+.block .t { text-align: right; padding-right: 6px; font-variant-numeric: tabular-nums; }
+.block.cur { box-shadow: inset 3px 0 0 var(--c, var(--accent)); background: var(--accent-dim); font-weight: 600; }
+.block.cur .t { color: var(--accent); font-weight: 600; }
+.block.exam-b { border-bottom-style: dashed; }
+@media (hover: hover) { .block:hover { background: color-mix(in oklab, var(--ink) 4%, transparent); } }
+.now { box-shadow: 0 0 32px -8px var(--glow), 0 0 0 1px var(--accent-border); }   /* now: the sun's disc */
+.big, .exam .cd, .ring .time { letter-spacing: -.025em; }   /* the hero date's tight tracking */
+.pill-ok, .pill-no { font-family: var(--ui); letter-spacing: .04em; }
+
+/* One-line inputs: borderless but for a bottom hairline that turns the accent on focus (the capture box). */
+input[type=text], input[type=number], input[type=password] {
+  background: transparent; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; padding-left: 2px; padding-right: 2px;
+}
+input[type=text]:focus, input[type=number]:focus, input[type=password]:focus { border-bottom-color: var(--accent); }
+
+/* His own words, set off the way the homepage sets its quote: italic serif. */
+.sharper, .asked { font-family: var(--body); }
+.sharper { font-style: italic; border-left-width: 2px; }

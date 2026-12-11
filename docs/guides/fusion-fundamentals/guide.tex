@@ -1,0 +1,602 @@
+% Fusion by the numbers (mnemosyne-guide skill): the companion guide to FUSN 101, Aman's self-paced fusion
+% curriculum (Obsidian: Main Notes/School/Other/Fusion Energy Fundamentals). Written 2026-12-04 in Claude Code.
+% It fills what the course's texts leave thin: the energy and fuel numbers, the power balance worked end to end,
+% the machines compared, exhaust, and the fuel cycle. Every number is computed in checks.py from CODATA and
+% data/anchors.yaml (each anchor with its page). Deck: guide.yaml. Cards: cards.json.
+\input{../../../.claude/skills/mnemosyne-guide/preamble.tex}
+\hypersetup{pdftitle={Fusion by the Numbers: From the Reaction to the Power Plant}}
+\renewcommand{\connecttitle}{Physics $\leftrightarrow$ engineering}
+% Citation families (all gray: textbooks and references)
+% Chen 3rd ed. (Calibre 28), Hutchinson MIT 22.611J notes (119), IAEA Fusion Physics 2012 (101; pdf = printed + 23),
+% NRL Plasma Formulary 2023 (120; pdf = printed + 1), SPARC physics basis (113), ITER Research Plan (104)
+\newcommand{\cC}[1]{\cfam{bookc}{Chen}{#1}}
+\newcommand{\cHu}[1]{\cfam{bookc}{Hutchinson}{#1}}
+\newcommand{\cI}[1]{\cfam{bookc}{IAEA FP}{#1}}
+\newcommand{\cN}[1]{\cfam{bookc}{NRL}{#1}}
+\newcommand{\dd}{\mathrm{d}}
+\newcommand{\sv}{\langle\sigma v\rangle}
+\newcommand{\Ea}{E_\alpha}
+\newcommand{\unit}[1]{\,\mathrm{#1}}
+
+\begin{document}
+
+\begin{center}
+{\LARGE\bfseries Fusion by the Numbers}\\[4pt]
+{\large From the reaction to the power plant}\\[8pt]
+{\small Companion guide to FUSN~101 (self-paced) \textperiodcentered\ deck \texttt{\textasciitilde Guide::Fusion}
+\textperiodcentered\ written by Claude for Aman, 4 December 2026}
+\end{center}
+
+\section*{How to read this}
+
+This guide fills the gaps between the course's texts. Chen and Hutchinson teach how a plasma behaves; the IAEA's
+\emph{Fusion Physics} surveys the field; EPFL's course walks through both. None of them works the \emph{numbers}
+end to end in one place: what one reaction is worth, why the plasma has to be at ten kiloelectronvolts, what
+``Lawson'' actually says, why a stronger magnet shrinks the machine, where the heat goes, and how much tritium a
+power plant eats. That is this guide. Each section is one FUSN~101 unit's ``numbers to own''.
+
+Read a section with a pencil. Do every \emph{Try it} box before reading past it. At the end of each section, answer
+its deck (\texttt{\textasciitilde Guide::Fusion::<n>}) on AnkiMobile, then go on. Every number here is computed in
+\texttt{checks.py} beside this file from CODATA and sourced anchors; none is from memory.
+
+\begin{keybox}{The boxes}
+\begin{description}[leftmargin=0pt,font=\normalfont]
+\item[\textcolor{bookc}{\textbf{Textbook}}] what a reference says, with a link that opens it at the page
+\item[\textcolor{connc}{\textbf{Connection}}] the same idea seen by a physicist and an engineer
+\item[\textcolor{qc}{\textbf{Your question}}] a question you asked in a course, answered
+\item[\textcolor{tryc}{\textbf{Try it}}] do it before reading on
+\item[\textcolor{pitc}{\textbf{Pitfall}}] a trap: a convention clash, a number quoted wrong, a source that disagrees
+\item[\textbf{Derivation} / \textbf{key}] every step with its reason / what you carry out of the section
+\item[\textcolor{recc}{\textbf{Recall now}}] the section's deck, answered before the next section
+\end{description}
+\end{keybox}
+
+\begin{keybox}{Citation key (every bracket is a link to the page)}
+\begin{description}[leftmargin=0pt,font=\normalfont]
+\item[\cC{}] F.\,F.\ Chen, \emph{Introduction to Plasma Physics and Controlled Fusion}, 3rd ed.\ (2016), Calibre 28. You have
+self-studied it.
+\item[\cHu{}] I.\,H.\ Hutchinson, \emph{Introduction to Plasma Physics I}, MIT 22.611J lecture notes, Calibre 119.
+\item[\cI{}] IAEA, \emph{Fusion Physics} (2012), Calibre 101. Printed page $+23$ = PDF page.
+\item[\cN{}] \emph{NRL Plasma Formulary} (2023), Calibre 120. Its formulas are in cgs and eV: see the pitfall in
+\S\ref{sec:numbers}.
+\item[SPARC, ITER] the SPARC physics basis (J.\ Plasma Phys.\ 2020, Calibre 113); ITER Research Plan ITR-24-005
+(Calibre 104).
+\end{description}
+\end{keybox}
+
+\subsection*{The road}
+
+\begin{center}
+\begin{tikzpicture}[node distance=4mm and 6mm,
+  b/.style={draw,rounded corners=2pt,align=center,font=\small,minimum height=9mm,text width=24mm},
+  a/.style={-{Stealth[length=2mm]},thick,bookc}]
+\node[b] (e) {\S\ref{sec:energy}\\ 17.6\,MeV per\\ reaction};
+\node[b,right=of e] (r) {\S\ref{sec:barrier}\\ barrier, tunneling,\\ $\sv$};
+\node[b,right=of r] (p) {\S\ref{sec:numbers}\\ the plasma\\ in numbers};
+\node[b,right=of p] (l) {\S\ref{sec:lawson}\\ power balance,\\ Lawson};
+\node[b,below=of l] (m) {\S\ref{sec:machines}\\ machines\\ and limits};
+\node[b,left=of m] (h) {\S\ref{sec:exhaust}\\ heating\\ and exhaust};
+\node[b,left=of h] (f) {\S\ref{sec:fuel}\\ fuel cycle\\ and safety};
+\draw[a] (e)--(r); \draw[a] (r)--(p); \draw[a] (p)--(l); \draw[a] (l)--(m); \draw[a] (m)--(h); \draw[a] (h)--(f);
+\end{tikzpicture}
+\end{center}
+
+\textbf{Conventions.} Temperatures are in keV ($1\unit{keV}\leftrightarrow 11.6$ million kelvin). A 50/50 D--T
+plasma has electron density $n$ and $n_D=n_T=n/2$. ``Fusion power'' means all 17.6\,MeV per reaction;
+``alpha power'' means the 3.5\,MeV the plasma keeps.
+
+\tableofcontents
+
+% ======================================================================================================
+\section{Why fusion: what one reaction is worth}\label{sec:energy}
+
+\subsection{Seventeen and a half MeV from a mass difference}
+
+Deuterium and tritium fuse into helium-4 and a neutron. The energy is the mass that goes missing:
+
+\begin{derive}[: the D--T $Q$-value from CODATA masses]
+\begin{align*}
+Q &= \big(m_D+m_T-m_\alpha-m_n\big)c^2 \why{energy released = rest energy lost}\\
+  &= (1875.613+2808.921-3727.379-939.565)\unit{MeV} \why{CODATA rest energies}\\
+  &= 17.59\unit{MeV}. \why{subtract}
+\end{align*}
+\end{derive}
+
+\subsection{Why the neutron takes four fifths}
+
+The D and T arrive with a few tens of keV, negligible next to 17.6\,MeV, so the products fly apart from nearly zero
+total momentum: $p_\alpha=p_n$. Kinetic energy is $p^2/2m$, so with equal momenta each gets energy in inverse
+proportion to its mass:
+\begin{align*}
+\frac{E_\alpha}{E_n} &= \frac{m_n}{m_\alpha}\why{$E=p^2/2m$, equal $p$}\\
+E_\alpha &= Q\,\frac{m_n}{m_n+m_\alpha}=3.54\unit{MeV},\qquad E_n=Q\,\frac{m_\alpha}{m_n+m_\alpha}=14.05\unit{MeV}.
+\why{$E_\alpha+E_n=Q$}
+\end{align*}
+The tables round these to 3.5 and 14.1\,MeV \cN{p.\,44}. The split is the single most consequential number in
+fusion engineering: the \textbf{alpha} is charged, so the magnetic field holds it and it heats the plasma; the
+\textbf{neutron} is neutral, leaves at once, and carries $\approx\!80\%$ of the power into the wall, where it is
+both the power plant's heat source and its materials problem (\S\ref{sec:exhaust}).
+
+\subsection{Per kilogram}
+
+\begin{tryit}
+Before reading on: estimate the energy per kilogram of D--T fuel, and compare it with uranium-235 fission
+(200\,MeV per fission). Which is larger, and by roughly what factor?
+\end{tryit}
+
+\begin{align*}
+\frac{Q}{m_D+m_T} &= \frac{17.59\unit{MeV}\times1.602\times10^{-13}\unit{J/MeV}}{8.35\times10^{-27}\unit{kg}}
+ = 3.4\times10^{14}\unit{J/kg}\\
+\frac{200\unit{MeV}}{235\unit{u}} &= 8.2\times10^{13}\unit{J/kg}\qquad\Rightarrow\qquad\text{D--T is }4.1\times
+\text{ fission per kilogram.}
+\end{align*}
+Against chemistry the gap is the nuclear one: a chemical bond is a few eV, so one fusion is worth
+$\sim\!4\times10^{6}$ chemical reactions (``a few eV'' is general knowledge, not one of this guide's sources).
+For a feel of rates: $1\unit{W}$ is $1/(17.59\unit{MeV})=3.5\times10^{11}$ fusions per second.
+
+\begin{connect}
+\textbf{Public:} ``A fusion plant's fuel for a year fits in a pickup truck.'' \textbf{Professor:} ``$3.4\times10^{14}$
+J/kg, four times fission per unit mass; the hard part isn't the energy density, it's the 80\% that arrives as
+14\,MeV neutrons.'' Both are true; they answer different questions.
+\end{connect}
+
+\begin{keybox}{Carry out of \S\ref{sec:energy}}
+$Q=17.6\unit{MeV}$ from the mass defect; $E_\alpha=3.5$, $E_n=14.1\unit{MeV}$ by momentum sharing;
+$3.4\times10^{14}\unit{J/kg}$, $\approx4\times$ fission; $3.5\times10^{11}$ reactions per watt-second.
+\end{keybox}
+
+\begin{recall}{Fusion::1 Energy per reaction}
+Answer this section's cards before reading on. A miss: reread the subsection its Source names.
+\end{recall}
+
+% ======================================================================================================
+\section{Getting nuclei to fuse: barrier, tunneling, reactivity}\label{sec:barrier}
+
+\subsection{The Coulomb barrier}
+
+Two nuclei must come within range of the strong force, about where their surfaces touch. With
+$R=r_0A^{1/3}$ and $r_0=1.2\unit{fm}$, D and T touch at $R_D+R_T=1.2(2^{1/3}+3^{1/3})=3.24\unit{fm}$, and
+\begin{align*}
+U_C &= \frac{e^2}{4\pi\epsilon_0}\,\frac{Z_DZ_T}{R_D+R_T}\why{Coulomb energy of two charges}\\
+    &= \frac{1.44\unit{MeV\,fm}}{3.24\unit{fm}} = 0.44\unit{MeV}. \why{$e^2/4\pi\epsilon_0=1.44$ MeV fm}
+\end{align*}
+Classically, nothing below 440\,keV fuses. A 10\,keV plasma fuses anyway, for two reasons that multiply
+\card{Why D–T fusion happens at ~10 keV when the Coulomb barrier is ~0.4 MeV}.
+
+\subsection{Tunneling and the Gamow peak}
+
+The chance of tunneling through the barrier at relative energy $E$ goes as $\exp(-\sqrt{E_G/E})$, with the
+\emph{Gamow energy} $E_G=2m_rc^2(\pi\alpha Z_1Z_2)^2$ ($m_r$ the reduced mass, $\alpha$ the fine-structure
+constant). For D--T, $m_rc^2=1124.7\unit{MeV}$, so $E_G=1182\unit{keV}$. The Maxwellian tail falls as $e^{-E/T}$.
+Their product peaks where the exponent $-E/T-\sqrt{E_G/E}$ is largest:
+\begin{align*}
+\frac{\dd}{\dd E}\Big(-\frac{E}{T}-\sqrt{\frac{E_G}{E}}\Big)=-\frac1T+\frac12\sqrt{E_G}\,E^{-3/2}=0
+\quad\Rightarrow\quad E_0=\Big(\frac{E_GT^2}{4}\Big)^{1/3}.
+\end{align*}
+At $T=10\unit{keV}$, $E_0=31\unit{keV}$: \textbf{the fusions in a 10\,keV plasma come from ions near three times the
+temperature}, the fast tail meeting the tunneling probability. At 5 and 20\,keV, $E_0=19$ and $49\unit{keV}$.
+
+\begin{book}[: \cC{\S10.2, p.\,356}]
+\href{http://<obelisk>:8083/read/28/pdf\#page=365}{Chen's \S10.2} plots the cross sections and the
+Maxwellian-averaged reactivity of D--T, D--D and D--He$^3$; the IAEA text's Fig.\ 1.9 and its \S1.3 do the same
+\cI{\href{http://<obelisk>:8083/read/101/pdf\#page=41}{pp.\,17--19}}.
+\end{book}
+
+\subsection{Reactivity \texorpdfstring{$\sv$}{<sigma v>}}
+
+The rate per unit volume of reactions between species 1 and 2 is $n_1n_2\sv$, where $\sv$ is the cross section
+averaged over the Maxwellian. The NRL table \cN{\href{http://<obelisk>:8083/read/120/pdf\#page=46}{p.\,45}}
+gives, for D--T:
+
+\begin{center}
+\begin{tabular}{@{}lccccc@{}}\toprule
+$T$ (keV) & 2 & 5 & 10 & 20 & 50\\\midrule
+$\sv_{DT}$ ($\mathrm{m^3/s}$) & $2.6\times10^{-25}$ & $1.3\times10^{-23}$ & $1.1\times10^{-22}$ &
+ $4.2\times10^{-22}$ & $8.7\times10^{-22}$\\
+$\sv_{DD}$ ($\mathrm{m^3/s}$) & $5.4\times10^{-27}$ & $1.8\times10^{-25}$ & $1.2\times10^{-24}$ &
+ $5.2\times10^{-24}$ & $2.1\times10^{-23}$\\\bottomrule
+\end{tabular}
+\end{center}
+
+Three things to read off it. D--T beats D--D by a factor of 92 at 10\,keV: that is why D--T is the first fuel
+\card{Why D–T is the first fusion fuel}. Between 10 and 20\,keV, $\sv_{DT}$ rises as $T^{1.93}$, close to $T^2$,
+which is what makes the Lawson criterion in \S\ref{sec:lawson} simple. And D--T's reactivity peaks near 50--100\,keV,
+far above where reactors run: running hotter costs more pressure than it gains in rate.
+
+\begin{trap}[: the fit on the same page]
+The NRL page also gives a ``low-energy'' fit, $\sv_{DT}=3.68\times10^{-12}T^{-2/3}e^{-19.94T^{-1/3}}\unit{cm^3/s}$.
+At 10\,keV it gives 0.69 of the table's value. Use the table, log-log interpolated, as \texttt{checks.py} does.
+\end{trap}
+
+\begin{connect}
+Other fuels in one line each: D--He$^3$ gives 18.3\,MeV, mostly as a charged proton (fewer neutrons, but its
+reactivity at 10\,keV is 500 times below D--T's and He$^3$ barely exists on Earth); p--B$^{11}$ gives 8.7\,MeV as
+three alphas, almost no neutrons, but needs hundreds of keV. ``Aneutronic'' is a trade of neutrons for temperature.
+\end{connect}
+
+\begin{keybox}{Carry out of \S\ref{sec:barrier}}
+Barrier $\approx0.44\unit{MeV}$; fusion runs at $\sim10\unit{keV}$ by tunneling $\times$ the Maxwellian tail, peaking
+near $E_0=(E_GT^2/4)^{1/3}\approx3T$; $\sv_{DT}(10\unit{keV})=1.1\times10^{-22}\unit{m^3/s}$, $\propto T^2$ near
+10--20\,keV, $92\times$ D--D.
+\end{keybox}
+
+\begin{recall}{Fusion::2 Barrier and reactivity}
+Answer this section's cards before reading on.
+\end{recall}
+
+% ======================================================================================================
+\section{A fusion plasma in numbers}\label{sec:numbers}
+
+Take a reactor core: $n=10^{20}\unit{m^{-3}}$, $T=10\unit{keV}$, in ITER's field $B=5.3\unit{T}$. Every scale
+Chen's chapter~1 and 2 define, at these values:
+
+{\small
+\begin{tabularx}{\linewidth}{@{}lllX@{}}\toprule
+quantity & formula & value & what it says\\\midrule
+Debye length & $\sqrt{\epsilon_0T/ne^2}$ & $74\unit{\mu m}$ & shielding is local: a plasma, not a gas\\
+particles per Debye sphere & $n\tfrac43\pi\lambda_D^3$ & $1.7\times10^{8}$ & collective behavior dominates\\
+electron plasma frequency & $\tfrac{1}{2\pi}\sqrt{ne^2/\epsilon_0m_e}$ & $90\unit{GHz}$ & waves below it are reflected\\
+electron cyclotron frequency & $eB/2\pi m_e$ & $148\unit{GHz}$ & $28.0\unit{GHz}$ per tesla\\
+10\,keV electron gyroradius & $\sqrt{2m_eE}/eB$ & $64\unit{\mu m}$ & electrons hug field lines\\
+10\,keV deuteron gyroradius & $\sqrt{2m_DE}/eB$ & $3.9\unit{mm}$ & so do ions, 60 times looser\\
+3.5\,MeV alpha gyroradius & $\sqrt{2m_\alpha E_\alpha}/2eB$ & $5.1\unit{cm}$ & small next to a 2\,m minor radius: confined\\
+plasma pressure & $2nT$ & $3.2\times10^5\unit{Pa}$ & about 3 atmospheres\\
+magnetic pressure & $B^2/2\mu_0$ & $1.1\times10^{7}\unit{Pa}$ & about 110 atmospheres\\
+beta & $2nT/(B^2/2\mu_0)$ & $2.9\%$ & the field does the holding\\\bottomrule
+\end{tabularx}}
+
+Three of these are the argument for magnetic confinement in miniature. The particles' orbits are millimeters in
+a machine meters across, so a field can hold them; the pressure the field must hold is a few percent of its own;
+and the alphas, carrying the heating power, are confined too. Chen's chapter~2
+\cC{\href{http://<obelisk>:8083/read/28/pdf\#page=32}{ch.\,2}} and Hutchinson's
+\cHu{\href{http://<obelisk>:8083/read/119/pdf\#page=12}{ch.\,2}} explain why a straight field isn't enough:
+drifts, the subject of FUSN~101's unit~4.
+
+\begin{tryit}
+The plasma is $\sim\!3$ atmospheres, about the pressure in a car tire. Why, then, does a reactor need a 5\,T field
+whose magnetic pressure is 110 atmospheres? (Answer: \S\ref{sec:machines}; beta can't be raised freely.)
+\end{tryit}
+
+\begin{trap}[: the Formulary's units]
+The NRL Formulary writes formulas in cgs with temperatures in eV: densities per cm$^3$, fields in gauss, powers in
+W/cm$^3$. Converting its bremsstrahlung line (\S\ref{sec:lawson}) to SI with $T$ in keV multiplies by $10^{6}$ (per
+cm$^3\to$ per m$^3$), by $10^{-12}$ (each density), and by $\sqrt{1000}$ (eV$^{1/2}\to$ keV$^{1/2}$)
+\card{Using a plasma formula from the NRL Plasma Formulary or an older textbook}.
+\end{trap}
+
+\begin{keybox}{Carry out of \S\ref{sec:numbers}}
+At $10^{20}\unit{m^{-3}}$, 10\,keV, 5.3\,T: $\lambda_D\approx70\unit{\mu m}$, $f_{pe}\approx90\unit{GHz}$,
+$f_{ce}\approx150\unit{GHz}$, ion gyroradius $\sim$mm, alpha $\sim$5\,cm, $\beta\sim3\%$.
+\end{keybox}
+
+\begin{recall}{Fusion::3 Plasma in numbers}
+Answer this section's cards before reading on.
+\end{recall}
+
+% ======================================================================================================
+\section{Power balance: gain, ignition, Lawson}\label{sec:lawson}
+
+\subsection{The four powers}
+
+The IAEA text writes the balance as heating in = losses out \cI{\href{http://<obelisk>:8083/read/101/pdf\#page=40}{p.\,17, eq.\,1.1}}.
+With $n_D=n_T=n/2$:
+\begin{align*}
+P_{\rm fus} &= n_Dn_T\sv Q = \tfrac14n^2\sv Q \why{reaction rate density $\times$ energy each}\\
+P_\alpha &= \tfrac14n^2\sv\Ea=\tfrac15P_{\rm fus} \why{$\Ea/Q=3.5/17.6$}\\
+P_{\rm br} &= C_Bn^2\sqrt T \why{bremsstrahlung, $Z=1$; $C_B$ below}\\
+P_{\rm loss} &= W/\tau_E,\quad W=3nT \why{defines $\tau_E$; $\tfrac32nT$ each for electrons and ions}
+\end{align*}
+Here $C_B=5.34\times10^{-37}\unit{W\,m^3\,keV^{-1/2}}$ is the Formulary's coefficient
+\cN{\href{http://<obelisk>:8083/read/120/pdf\#page=59}{p.\,58}} converted to SI with $T$ in keV.
+
+At $n=10^{20}\unit{m^{-3}}$, $T=10\unit{keV}$: $P_{\rm fus}=0.78\unit{MW/m^3}$, $P_\alpha=0.16\unit{MW/m^3}$,
+$P_{\rm br}=0.017\unit{MW/m^3}$. For scale, the Sun's core makes about $300\unit{W/m^3}$
+\card{Power density of the Sun's core (W/m³)}: the reactor is 2600 times denser in power. The Sun is huge,
+not intense.
+
+\subsection{Ideal ignition temperature}
+
+Bremsstrahlung escapes any magnetic bottle, so the alphas must at least out-heat it:
+$\tfrac14\sv\Ea\ge C_B\sqrt T$. Solving with the NRL table gives $T\ge4.5\unit{keV}$ (counting all 17.6\,MeV instead
+of the alphas' share gives 2.9\,keV, the ``about 3\,keV'' the IAEA text reads off its Fig.\ 1.9
+\cI{\href{http://<obelisk>:8083/read/101/pdf\#page=42}{p.\,19}}). Below that, no confinement saves you.
+
+\subsection{Gain}
+
+$Q=P_{\rm fus}/P_{\rm heat}$ \card{Fusion gain Q (definition)}. Since the plasma keeps one fifth of the fusion
+power, the alphas' share of all heating is
+\[
+f_\alpha=\frac{P_\alpha}{P_\alpha+P_{\rm heat}}=\frac{Q/5}{Q/5+1}
+\]
+so $Q=1$ gives $\tfrac16$, $Q=5$ gives $\tfrac12$, $Q=10$ gives $\tfrac23$, and ignition ($Q\to\infty$) gives 1.
+$Q=5$ is a \textbf{burning plasma}: the alphas heat it as much as the external systems do, so the plasma starts to
+steer its own temperature. ITER's design ($Q=10$, 500\,MW) needs 50\,MW of heating; SPARC's projection ($Q\approx11$,
+140\,MW) needs about 13\,MW.
+
+\begin{trap}[: which $Q$?]
+NIF's December 2022 shot made 3.15\,MJ from 2.05\,MJ of laser light on target: a \emph{target} gain of 1.54. The
+lasers drew far more than 2.05\,MJ from the wall. ``Scientific'' gain (fusion out over heating delivered to the
+fuel) and ``engineering'' gain (electricity out over electricity in) differ by every conversion efficiency in the
+plant. When someone quotes a $Q$, ask which.
+\end{trap}
+
+\subsection{Lawson: the triple product}
+
+\begin{derive}[: ignition with no radiation]
+\begin{align*}
+P_\alpha &\ge P_{\rm loss} \why{ignited: alphas alone hold the temperature}\\
+\tfrac14n^2\sv\Ea &\ge \frac{3nT}{\tau_E} \why{substitute both powers}\\
+n\tau_E &\ge \frac{12\,T}{\sv\Ea} \why{divide by $\tfrac14n\sv\Ea$}\\
+nT\tau_E &\ge \frac{12\,T^2}{\sv\Ea}. \why{multiply by $T$}
+\end{align*}
+\end{derive}
+
+Since $\sv\propto T^2$ near 10--20\,keV, the right side is nearly flat there: \textbf{the triple product is the
+one number}, about $3\times10^{21}\unit{keV\,s\,m^{-3}}$ (3.1 at 10\,keV, 3.2 at 20\,keV from the table)
+\card{D–T ignition condition: triple product $nT	au_E$}. At $n=10^{20}\unit{m^{-3}}$ and 15\,keV, that means
+$\tau_E\approx2\unit{s}$: the plasma must hold its heat for two seconds against everything that leaks it.
+
+\begin{trap}[: Lawson numbers in different books]
+Books quote D--T ``Lawson'' values from $1.5$ to $8\times10^{21}\unit{keV\,s\,m^{-3}}$
+\cI{\href{http://<obelisk>:8083/read/101/pdf\#page=41}{pp.\,18--19, eqs.\ 1.9 and 1.11}}. They are answering
+different questions: break-even ($Q=1$) or ignition, with or without bremsstrahlung, at which temperature, with
+$W=3nT$ or $\tfrac32nT$, with or without profile factors and conversion efficiencies. Never compare two without
+checking. Derive it from the definition (above) and you know exactly what yours includes. The minimum's location
+(Wesson puts it near 14\,keV \card{Temperature that minimizes the D–T ignition triple product (keV)}) is not well
+pinned by the coarse NRL table, which only shows the curve flat across 10--20\,keV.
+\end{trap}
+
+\begin{connect}
+$\tau_E$ is an RC time constant: stored energy over leak rate, a stock and its outflow. The whole of fusion's
+experimental history is pushing $\tau_E$ up at fixed size: from milliseconds in the 1960s to seconds now. What sets
+$\tau_E$ in a tokamak is turbulence, and it is predicted by empirical scaling laws more than by first principles
+\cI{\href{http://<obelisk>:8083/read/101/pdf\#page=269}{\S3.3}}.
+\end{connect}
+
+\begin{keybox}{Carry out of \S\ref{sec:lawson}}
+$P_{\rm fus}=\tfrac14n^2\sv Q$; the plasma keeps $\tfrac15$; bremsstrahlung $5.3\times10^{-37}n^2\sqrt T$;
+ideal ignition $\gtrsim4.5\unit{keV}$; $Q=5$ burning; $nT\tau_E\gtrsim3\times10^{21}\unit{keV\,s\,m^{-3}}$ from
+$12T^2/\sv\Ea$; $\tau_E\sim2\unit{s}$ at $10^{20}$.
+\end{keybox}
+
+\begin{recall}{Fusion::4 Power balance and Lawson}
+Answer this section's cards before reading on.
+\end{recall}
+
+% ======================================================================================================
+\section{Machines and their limits}\label{sec:machines}
+
+\subsection{Why the field must twist}
+
+A field bent into a ring is weaker on the outside ($B\propto1/R$). The grad-$B$ and curvature drifts push ions and
+electrons vertically in opposite directions; the charge separation makes a vertical $E$; and $E\times B$ carries
+the whole plasma outward \card{Why a purely toroidal magnetic field can't confine a plasma}. The cure is a
+\emph{rotational transform}: twist the field lines so each one visits top and bottom, and charges flowing along
+it short out the separation. A \textbf{tokamak} twists them with a current in the plasma itself (mega-amps, driven
+like a transformer's secondary) \card{What a tokamak's poloidal field (from the plasma current) does}; a
+\textbf{stellarator} twists them with shaped external coils, so it needs no plasma current and has no current to
+lose in a disruption. The \textbf{safety factor} $q$ counts how many times a field line goes around the long way per
+trip around the short way; low $q$ (too much current for the field) drives the kink instability.
+
+\subsection{The three limits a tokamak lives under}
+
+The IAEA text's \S8.4 lists the operating limits
+\cI{\href{http://<obelisk>:8083/read/101/pdf\#page=953}{pp.\,930--931}}:
+\begin{itemize}
+\item \textbf{Density: the Greenwald limit}, $n_G[10^{20}\unit{m^{-3}}]=I_p[\mathrm{MA}]/\pi a^2[\mathrm{m^2}]$, an
+empirical law. ITER: $15/(\pi\cdot2.0^2)=1.19\times10^{20}\unit{m^{-3}}$. Above it the plasma disrupts.
+\item \textbf{Pressure: the beta limit} (Troyon), $\beta$ up to a few percent, set by MHD stability; beta scales
+as $I_p/aB$.
+\item \textbf{Current: the $q$ limit}, edge $q$ above about 2; the current can't be raised without bound at fixed field.
+\end{itemize}
+All three say the same thing: at fixed size, \textbf{the field sets how much plasma you can hold}.
+
+\subsection{Why a stronger magnet shrinks the machine: \texorpdfstring{$B^4$}{B to the fourth}}
+
+\begin{derive}[: power density at fixed beta]
+\begin{align*}
+P_{\rm fus} &= \tfrac14n^2\sv Q=\tfrac{Q}{4}\,\frac{(nT)^2\sv}{T^2} \why{multiply and divide by $T^2$}\\
+nT &= \tfrac12\beta\,\frac{B^2}{2\mu_0}\why{$\beta=2nT/(B^2/2\mu_0)$}\\
+P_{\rm fus} &\propto \beta^2B^4\,\frac{\sv}{T^2}. \why{substitute; at fixed $T$ the last factor is a constant}
+\end{align*}
+\end{derive}
+
+At the same beta and temperature, power density goes as $B^4$. SPARC's 12.2\,T against ITER's 5.3\,T is
+$(12.2/5.3)^4=28$ times the power density. SPARC is $3.4$ times smaller than ITER in major radius (1.85 vs
+6.2\,m) at about the same shape ($R/a=3.2$ vs $3.1$). The field comes from high-temperature superconducting
+(REBCO) tape, which keeps carrying current at fields and temperatures where ITER's Nb$_3$Sn can't
+\cfam{bookc}{SPARC}{\href{http://<obelisk>:8083/read/113/pdf\#page=4}{ch.\,2}}.
+
+\begin{trap}[: $B^4$ is a scaling, not a prediction]
+It holds at \emph{fixed} beta and temperature. SPARC's and ITER's published numbers don't scale by exactly 28: they
+run at different betas, profiles and confinement. The scaling says why high field is worth chasing; the machine's
+design papers say what it does. SPARC's $Q\approx11$ is a \emph{projection} (the SPARC physics basis, 2020), not a
+measurement; say so when you quote it.
+\end{trap}
+
+\subsection{The other bottles}
+
+\textbf{Inertial} confinement skips $\tau_E$ entirely: compress a pellet so fast that it burns before it flies
+apart. Its Lawson criterion becomes an areal density, $\rho R$ \cI{\href{http://<obelisk>:8083/read/101/pdf\#page=59}{p.\,36}}.
+\textbf{Mirrors} trap particles between field maxima but leak through the loss cone
+\card{Condition for a particle to be reflected by a magnetic mirror}. \textbf{Pinches} and field-reversed
+configurations trade stability for simplicity. Chen's \S10.2 surveys them
+\cC{\href{http://<obelisk>:8083/read/28/pdf\#page=365}{p.\,356}}.
+
+\begin{keybox}{Carry out of \S\ref{sec:machines}}
+Twist needed (tokamak: plasma current; stellarator: coils); limits: Greenwald $I_p/\pi a^2$, beta, $q$;
+$P_{\rm fus}\propto\beta^2B^4$ at fixed $T$: SPARC/ITER $=28$; ITER $R=6.2$, $a=2.0\unit{m}$, $5.3\unit{T}$, 15\,MA;
+SPARC $R=1.85\unit{m}$, $12.2\unit{T}$ (projected $Q\approx11$).
+\end{keybox}
+
+\begin{recall}{Fusion::5 Machines and limits}
+Answer this section's cards before reading on.
+\end{recall}
+
+% ======================================================================================================
+\section{Heating, exhaust, and the wall}\label{sec:exhaust}
+
+\subsection{Getting to 10 keV}
+
+A plasma's resistance falls as it heats ($\eta\propto T^{-3/2}$), so the plasma current's ohmic heating stalls at a
+few keV. The rest comes from outside:
+\begin{itemize}
+\item \textbf{Neutral beams}: fast neutral atoms cross the field, ionize inside, and give up their energy by
+collisions. ITER plans 33\,MW from two beamlines
+\cfam{bookc}{ITER RP}{\href{http://<obelisk>:8083/read/104/pdf\#page=39}{p.\,38}}.
+\item \textbf{Radio-frequency waves} at a resonance of the plasma: electron cyclotron (ITER's gyrotrons, 170\,GHz),
+ion cyclotron (tens of MHz), lower hybrid.
+\end{itemize}
+
+\begin{tryit}
+ITER's gyrotrons run at 170\,GHz. At what field is that the electron cyclotron frequency, and is that inside the
+plasma if the axis field is 5.3\,T and $B\propto1/R$?
+\end{tryit}
+
+$B=2\pi fm_e/e=170/27.99=6.07\unit{T}$, above the axis field, so the resonance sits on the high-field (inboard)
+side, at $R=R_0(5.3/6.07)$: inside the plasma. Because $B\propto1/R$, each frequency resonates on one vertical
+layer, which is why EC heating is \emph{localized} and can be steered
+\card{Why is ECRH power deposition localized in a tokamak?}.
+
+\begin{asked}[ (PHYS 221): ``How relevant is the Poynting vector for plasmas/fusion?'']
+Central. Ohmic heating is a circuit: the central solenoid's changing flux drives the plasma current, and the
+Poynting flux into the plasma's surface splits into the growth of its magnetic energy and its resistive heating,
+exactly the battery-and-resistor picture from PHYS 221. RF heating is Poynting flux launched from an antenna,
+absorbed where the wave meets a resonance; below a cutoff the wave is evanescent and carries no time-averaged
+flux. And many diagnostics (electron cyclotron emission, bolometers) measure the Poynting flux the plasma sends
+out. Sharper: at the plasma's edge, which way do $E$ and $B$ point while the solenoid ramps?
+\end{asked}
+
+\subsection{Exhaust: the divertor}
+
+All the heating power (alphas plus external) must leave the plasma, and much of it leaves as charged particles
+along field lines. A \textbf{divertor} bends the outermost field lines into a dedicated chamber, onto plates that
+take the heat. Engineering limits for steady heat flux on those plates are about $10\unit{MW/m^2}$
+\cI{\href{http://<obelisk>:8083/read/101/pdf\#page=855}{p.\,832}}. The Sun's surface radiates
+$\sigma T^4=63\unit{MW/m^2}$: the plates take a sixth of the Sun's surface flux, continuously, for years. Spreading
+the heat (tilting plates, radiating it away with impurities before it lands, ``detachment'') is one of the open
+engineering problems.
+
+\subsection{Neutrons and the first wall}
+
+80\% of fusion power arrives as 14.1\,MeV neutrons. For ITER, $0.8\times500\unit{MW}=400\unit{MW}$ over the
+surface of its torus, roughly $4\pi^2Ra=490\unit{m^2}$ if the cross section were circular: about $0.8\unit{MW/m^2}$
+(a rough estimate; ITER's real wall is D-shaped and partly covered by ports). Neutrons displace atoms in the wall
+(``dpa''); ITER plans about 0.5 dpa per year, and a demonstration plant's first wall far more \cI{\href{http://<obelisk>:8083/read/101/pdf\#page=861}{p.\,838}}.
+The neutrons are also where the heat for the turbines and the tritium for the fuel come from (\S\ref{sec:fuel}).
+
+\begin{keybox}{Carry out of \S\ref{sec:exhaust}}
+Ohmic heating stalls (resistance falls as $T^{-3/2}$); beams and RF finish it; ECRH resonance $f=28\unit{GHz/T}\cdot B$,
+localized because $B\propto1/R$ (170\,GHz $\leftrightarrow$ 6.07\,T); divertor $\sim10\unit{MW/m^2}$, a sixth of the
+Sun's surface; wall loading $\sim1\unit{MW/m^2}$ of 14\,MeV neutrons.
+\end{keybox}
+
+\begin{recall}{Fusion::6 Heating and exhaust}
+Answer this section's cards before reading on.
+\end{recall}
+
+% ======================================================================================================
+\section{Fuel cycle and safety}\label{sec:fuel}
+
+\subsection{How much fuel}
+
+\begin{align*}
+N_{\rm GW\,yr} &= \frac{10^9\unit{W}\times3.156\times10^7\unit{s}}{17.59\times1.602\times10^{-13}\unit{J}}
+ = 1.12\times10^{28} \why{reactions: power $\times$ time / energy each}\\
+\text{tritium} &= 1.12\times10^{28}\times m_T = 56\unit{kg} \why{one triton per reaction}\\
+\text{deuterium} &= 1.12\times10^{28}\times m_D = 37\unit{kg}. \why{one deuteron per reaction}
+\end{align*}
+
+\begin{trap}[: per GW of what?]
+The IAEA text says a 1\,GW(e) D--T reactor burns about 37\,kg of D and 56\,kg of T a year
+\cI{\href{http://<obelisk>:8083/read/101/pdf\#page=39}{p.\,16}}. Those are exactly the numbers for 1\,GW of
+\emph{fusion} power. A plant converting heat to electricity at about a third needs $\sim3\unit{GW}$ of fusion per
+GW(e): $\sim170\unit{kg}$ of tritium a year. The same page gives tritium's half-life as ``about 12.6 years''; the
+evaluated value is 12.32\,y \card{Half-life of tritium (H-3) (years, 3 sig figs)}.
+\end{trap}
+
+\subsection{Breeding tritium}
+
+Tritium decays (losing $1-2^{-1/12.32}=5.5\%$ of any stock a year) and all of Canada's heavy-water reactors will have made only about 30\,kg of it by 2025 \cI{\href{http://<obelisk>:8083/read/101/pdf\#page=39}{p.\,16}}.
+A power plant must make its own. Each fusion neutron, slowed in a lithium blanket, can breed one triton:
+$n+{}^6\mathrm{Li}\to{}^4\mathrm{He}+\mathrm{T}+4.8\unit{MeV}$ \card{Reaction that breeds tritium in a fusion blanket}.
+Natural lithium is 7.4\% $^6$Li ($^6$Li/$^7$Li $=0.08$). The \textbf{tritium breeding ratio} (TBR), tritons bred per
+triton burned, must exceed 1 to cover decay, losses, and stock for the next plant; neutron multipliers (beryllium,
+lead) help, since ports and structure eat neutrons.
+
+\subsection{Deuterium is not the problem}
+
+Natural hydrogen holds $1.5\times10^{-4}$ deuterium atoms per hydrogen atom \cN{p.\,44}. A liter of water has
+$1.0\times10^{22}$ D atoms, which with tritium bred from lithium would release $2.8\times10^{10}\unit{J}$: about what
+burning about a tonne of coal releases, taking coal at roughly $30\unit{MJ/kg}$ (general knowledge, labeled as
+such).
+
+\subsection{Safety and regulation}
+
+A fusion core holds only seconds of fuel at a time, and any upset (a leak, a wrong field) cools the plasma and the
+reaction stops: there is no chain reaction to run away, and no decay heat that can melt the core
+\cI{\href{http://<obelisk>:8083/read/101/pdf\#page=39}{p.\,16}}. The hazards are the tritium inventory, the
+activated structure, and the stored energy in the magnets. That profile is why the US NRC has proposed (February
+2026) to regulate fusion machines under its byproduct-material framework, like accelerators and radioactive
+sources, rather than as reactors. The rule is proposed, not final; check its status before quoting it.
+
+\begin{keybox}{Carry out of \S\ref{sec:fuel}}
+56\,kg T and 37\,kg D per GW-year of fusion ($\sim$3$\times$ that per GWe); T decays 5.5\%/yr; breed it from
+$^6$Li (7.4\% of natural Li), TBR $\>1$; D/H $=1.5\times10^{-4}$; no chain reaction, seconds of fuel in the core;
+NRC: byproduct-material approach (proposed 2026).
+\end{keybox}
+
+\begin{recall}{Fusion::7 Fuel cycle and safety}
+Answer this section's cards before reading on.
+\end{recall}
+
+% ======================================================================================================
+\section*{The dictionary: three ways to say it}
+\addcontentsline{toc}{section}{The dictionary: three ways to say it}
+
+\begin{center}
+\small
+\begin{tabularx}{\linewidth}{@{}>{\raggedright}p{0.27\linewidth}>{\raggedright}p{0.33\linewidth}X@{}}\toprule
+to the public & to a professor & the physics\\\midrule
+Fusion joins light nuclei; a tiny mass loss becomes energy. & D--T, $Q=17.6\unit{MeV}$, 3.5 to the alpha, 14.1 to the neutron. & $(m_D+m_T-m_\alpha-m_n)c^2$; momentum sharing.\\
+It needs 100 million degrees. & 10--20\,keV, Gamow peak $\sim3T$. & Tunneling $\times$ Maxwellian tail.\\
+It has to be hot, dense, and well insulated. & $nT\tau_E\gtrsim3\times10^{21}\unit{keV\,s\,m^{-3}}$. & $P_\alpha\ge3nT/\tau_E$, $\sv\propto T^2$.\\
+Stronger magnets make smaller machines. & $P\propto\beta^2B^4$; HTS at 12\,T. & Beta limit at fixed pressure ratio.\\
+The plasma heats itself once it's burning. & $Q\ge5$: $f_\alpha\ge\tfrac12$. & $f_\alpha=(Q/5)/(Q/5+1)$.\\
+The fuel comes from water and lithium. & TBR $\>1$, $^6$Li$(n,\alpha)$T. & 56\,kg T per GW-year of fusion.\\
+It can't melt down. & Seconds of inventory; no chain reaction. & Any upset quenches the burn.\\\bottomrule
+\end{tabularx}
+\end{center}
+
+\section*{Check yourself}
+\addcontentsline{toc}{section}{Check yourself}
+
+Write your confidence (0--100\%) beside each before you check it, and log it in metis's calibration log
+(\texttt{state/}\allowbreak\texttt{CALIBRATION.csv}) as a \texttt{quiz} row.
+
+\begin{enumerate}
+\item Why does a 10\,keV plasma fuse when the barrier is 440\,keV, and at what energy do most of its fusions happen?
+\item Derive the ignition triple product from the power balance. What did you leave out?
+\item A startup quotes ``$Q=2$''. What fraction of the plasma's heating is its own alphas, and what would you ask
+next?
+\item Doubling $B$ at fixed beta and temperature multiplies the power density by what?
+\item Why can't a tokamak run at any density it likes? Give ITER's limit.
+\item How much tritium does a 1\,GW(e) plant burn a year, and why is the IAEA's 56\,kg not that number?
+\end{enumerate}
+
+\textit{Answers:} (1) tunneling $\times$ the Maxwellian tail, peak near $3T\approx31\unit{keV}$ (\S\ref{sec:barrier});
+(2) $12T^2/\sv\Ea$, no radiation, flat profiles, $W=3nT$ (\S\ref{sec:lawson}); (3) $f_\alpha=0.4/1.4=29\%$; which
+$Q$ (\S\ref{sec:lawson}); (4) 16; (5) the Greenwald limit, $1.2\times10^{20}\unit{m^{-3}}$ (\S\ref{sec:machines});
+(6) $\sim170\unit{kg}$; 56\,kg is per GW of fusion (\S\ref{sec:fuel}).
+
+\section*{Where to go next}
+\addcontentsline{toc}{section}{Where to go next}
+\begin{itemize}
+\item EPFL, \emph{Plasma Physics: Introduction} and \emph{Applications} (courseware.epfl.ch, free, self-paced): the
+course FUSN~101 runs beside.
+\item Chen ch.\,1--6 and \S10.2; Hutchinson ch.\,1--5 for depth; the IAEA \emph{Fusion Physics} chapters named in
+each unit note.
+\item PPPL's SULI introductory course on fusion energy and plasma physics (each June): \url{https://suli.pppl.gov}.
+\end{itemize}
+
+\end{document}

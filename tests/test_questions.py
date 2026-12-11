@@ -278,3 +278,29 @@ def test_tags_can_be_added_to_a_waiting_card_but_never_invalid_ones(api: tuple[T
     assert r.json() == {"gained": ["course::phys217::l06-capacitance", "principle::energy-storage"], "status": "pending"}
     assert client.post(f"/drafts/{mid}/tags", json={"add": ["Bad Tag"], "note": "x"},
                        headers=bearer(APPROVE)).status_code == 400
+
+
+def test_questions_are_found_by_topic_across_every_course(con: sqlite3.Connection, tmp_path: Path) -> None:
+    """A guide answers his open questions from every course its topic touches (document canon §4)."""
+    qstore.save_from_lecture(con, 560, "NUEN201", 15, "NUEN 201 L15 - Uncertainty", "2026-11-05", [
+        {"asked": "Why do eigenvalues of a Hermitian operator come out real?", "page": 11, "kind": "mechanism"},
+        {"asked": "What sets the width of the beat envelope?", "page": 9}])
+    qstore.add(con, qstore.QuestionIn(asked="Is the heat equation's kappa like a diffusion constant?",
+                                      course="MATH309", about="separation of variables, eigenvalue problem"))
+    found = qstore.search(con, "Hermitian eigenvalues")
+    assert [q["course"] for q in found] == ["NUEN201", "MATH309"], "both terms beat one"
+    assert found[0]["matched"] == ["hermitian", "eigenvalue"]
+    assert [q["course"] for q in qstore.search(con, "eigenvalue", course="math 309")] == ["MATH309"]
+    assert qstore.search(con, "the of and") == [] and qstore.search(con, "fourier") == []
+    qstore.set_status(con, found[0]["id"], "answered")
+    assert len(qstore.search(con, "hermitian")) == 0 and len(qstore.search(con, "hermitian", status="all")) == 1
+
+    (tmp_path / "propose").write_text(PROPOSE)
+    settings = Settings(ledger=tmp_path / "helios.db", repo=ROOT, propose_token_file=tmp_path / "propose",
+                        paperless_public_url="http://<obelisk>:8000")
+    client = TestClient(create_app(settings, core=FakeCore(), con=con, schedule=False))  # type: ignore[arg-type]
+    assert client.get("/questions/search", params={"q": "envelope"}).status_code == 401
+    r = client.get("/questions/search", params={"q": "beat envelope"}, headers=bearer(PROPOSE)).json()
+    assert r["questions"][0]["url"] == "http://<obelisk>:8000/api/documents/560/preview/#page=9"
+    assert client.get("/questions/search", params={"q": "x", "status": "maybe"},
+                      headers=bearer(PROPOSE)).status_code == 422

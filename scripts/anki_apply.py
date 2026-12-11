@@ -6,6 +6,8 @@ collection file is never opened a second time (invariant 1):
     import runpy; m = runpy.run_path(r"<repo>/scripts/anki_apply.py")
     m["notetypes"](mw.col)                                    # dry run: what would be created
     m["notetypes"](mw.col, dry_run=False)
+    m["restyle"](mw.col)                                      # dry run: which types' CSS, which fonts
+    m["restyle"](mw.col, dry_run=False)
     m["step"](mw.col, r"<repo>/docs/runs/<date>-p1.json", "delete_notes")                  # dry run
     m["step"](mw.col, r"<repo>/docs/runs/<date>-p1.json", "delete_notes", dry_run=False)
     m["retag"](mw.col, r"<repo>/docs/runs/<date>-retag.json", dry_run=False)
@@ -35,6 +37,8 @@ from anki.notes import Note, NoteId
 
 UNDO_LABEL = "mnemosyne retag"
 NOTETYPES = Path(__file__).resolve().parent.parent / "desktop" / "notetypes"
+CLOZE_KINDS = ("cloze", "image-occlusion")
+IMAGE_OCCLUSION_STOCK_KIND = 6      # StockNotetype.Kind.KIND_IMAGE_OCCLUSION
 
 
 def _load(plan_path: str | Path, *kinds: str) -> dict[str, Any]:
@@ -105,7 +109,8 @@ def _text(path: Path) -> str:
 
 def _spec(path: Path) -> dict[str, Any]:
     spec = json.loads(path.read_text(encoding="utf-8"))
-    spec["css_text"] = _text(NOTETYPES / spec["css"])
+    css = spec["css"] if isinstance(spec["css"], list) else [spec["css"]]
+    spec["css_text"] = "".join(_text(NOTETYPES / c) for c in css)
     for t in spec["templates"]:
         t["qfmt"] = _text(NOTETYPES / t["front"])
         t["afmt"] = _text(NOTETYPES / t["back"])
@@ -116,14 +121,33 @@ def _differences(existing: dict[str, Any], spec: dict[str, Any]) -> list[str]:
     diffs = []
     if [f["name"] for f in existing["flds"]] != spec["fields"]:
         diffs.append("fields")
-    if (existing["type"] == MODEL_CLOZE) != (spec["kind"] == "cloze"):
+    if (existing["type"] == MODEL_CLOZE) != (spec["kind"] in CLOZE_KINDS):
         diffs.append("kind")
+    if spec["kind"] == "image-occlusion" and existing.get("originalStockKind") != IMAGE_OCCLUSION_STOCK_KIND:
+        diffs.append("not built from Anki's Image Occlusion type")
     if existing["css"] != spec["css_text"]:
         diffs.append("css")
     have = [(t["name"], t["qfmt"], t["afmt"]) for t in existing["tmpls"]]
     if have != [(t["name"], t["qfmt"], t["afmt"]) for t in spec["templates"]]:
         diffs.append("templates")
     return diffs
+
+
+def _image_occlusion(col: Collection, spec: dict[str, Any]) -> dict[str, Any]:
+    """A copy of Anki's own Image Occlusion type, so its mask editor and AnkiMobile's renderer still know it
+    (they go by originalStockKind), with mnemosyne's fields added after the stock ones and its templates."""
+    from anki.stdmodels import get_stock_notetypes  # pyright: ignore[reportPrivateImportUsage]
+    mm = col.models
+    m = next(make(col) for name, make in get_stock_notetypes(col) if name == "Image Occlusion")
+    m["name"] = spec["name"]
+    stock = [f["name"] for f in m["flds"]]
+    if spec["fields"][:len(stock)] != stock:
+        raise ValueError(f"{spec['name']}: the first fields must be the stock ones, {stock}")
+    for name in spec["fields"][len(stock):]:
+        mm.add_field(m, mm.new_field(name))
+    [t] = spec["templates"]
+    m["tmpls"][0]["name"], m["tmpls"][0]["qfmt"], m["tmpls"][0]["afmt"] = t["name"], t["qfmt"], t["afmt"]
+    return m
 
 
 def notetypes(col: Collection, dry_run: bool = True, spec_dir: Path = NOTETYPES) -> dict[str, Any]:
@@ -144,21 +168,74 @@ def notetypes(col: Collection, dry_run: bool = True, spec_dir: Path = NOTETYPES)
         undo = col.add_custom_undo_entry("mnemosyne notetypes")
         mm = col.models
         for spec in todo:
-            m = mm.new(spec["name"])
-            if spec["kind"] == "cloze":
-                m["type"] = MODEL_CLOZE
-            for name in spec["fields"]:
-                mm.add_field(m, mm.new_field(name))
-            for t in spec["templates"]:
-                tmpl = mm.new_template(t["name"])
-                tmpl["qfmt"], tmpl["afmt"] = t["qfmt"], t["afmt"]
-                mm.add_template(m, tmpl)
+            if spec["kind"] == "image-occlusion":
+                m = _image_occlusion(col, spec)
+            else:
+                m = mm.new(spec["name"])
+                if spec["kind"] == "cloze":
+                    m["type"] = MODEL_CLOZE
+                for name in spec["fields"]:
+                    mm.add_field(m, mm.new_field(name))
+                for t in spec["templates"]:
+                    tmpl = mm.new_template(t["name"])
+                    tmpl["qfmt"], tmpl["afmt"] = t["qfmt"], t["afmt"]
+                    mm.add_template(m, tmpl)
             m["css"] = spec["css_text"]
             mm.add(m)
             created.append(spec["name"])
         col.merge_undo_entries(undo)
     return _report({"to_create": [s["name"] for s in todo], "created": created, "unchanged": unchanged,
                     "differs": differs, "dry_run": dry_run})
+
+
+def restyle(col: Collection, dry_run: bool = True, spec_dir: Path = NOTETYPES) -> dict[str, Any]:
+    """Bring the existing M-* types' CSS, and only their CSS, up to desktop/notetypes/, and put the fonts it names
+    (desktop/notetypes/fonts/*.woff2) in the collection's media.
+
+    A type is restyled only while its CSS is still exactly what was committed before the change
+    (desktop/notetypes/before/, file for file). One already restyled counts as done. Anything else is drift (an
+    edit made on Desktop): reported and left alone. Fields and templates are never touched, so the collection's
+    schema doesn't change and the next sync is a normal one."""
+    media_dir = Path(col.media.dir())
+    fonts = [p for p in sorted((spec_dir / "fonts").glob("*.woff2"))
+             if not (media_dir / p.name).is_file() or (media_dir / p.name).read_bytes() != p.read_bytes()]
+    todo: list[tuple[Any, dict[str, Any]]] = []
+    done: list[str] = []
+    drift: list[str] = []
+    missing: list[str] = []
+    for path in sorted(spec_dir.glob("*.json")):
+        spec = _spec(path)
+        m = col.models.by_name(spec["name"])
+        if m is None:
+            missing.append(spec["name"])
+            continue
+        files = spec["css"] if isinstance(spec["css"], list) else [spec["css"]]
+        before = "".join(_text(spec_dir / "before" / c if (spec_dir / "before" / c).is_file() else spec_dir / c)
+                         for c in files)
+        if m["css"] == spec["css_text"]:
+            done.append(spec["name"])
+        elif m["css"] == before:
+            todo.append((m, spec))
+        else:
+            drift.append(spec["name"])
+    stored: list[str] = []
+    restyled: list[str] = []
+    if not dry_run:
+        for p in fonts:
+            name = col.media.write_data(p.name, p.read_bytes())
+            if name != p.name:
+                raise RuntimeError(f"media kept {p.name} as {name}: a different file has that name; nothing restyled")
+            stored.append(name)
+        if todo:
+            undo = col.add_custom_undo_entry("mnemosyne restyle")
+            for m, spec in todo:
+                m["css"] = spec["css_text"]
+                col.models.update_dict(m)
+                restyled.append(spec["name"])
+            col.merge_undo_entries(undo)
+    return _report({"fonts_to_store": [p.name for p in fonts], "fonts_stored": stored,
+                    "to_restyle": [s["name"] for _, s in todo], "restyled": restyled, "done": done,
+                    "drift": drift, "missing": missing, "dry_run": dry_run})
 
 
 # --- P1 migration steps ----------------------------------------------------------

@@ -29,7 +29,10 @@ Any of the four documents that exist get built. `{{EX:id}}` drops in an example 
 and the solutions (lecture order) print the same text. `{{FILE:x}}` drops in a whole file.
 
 Boxes are pandoc fenced divs: `::: {.box .intuition label="Intuition"}`, and likewise `.derive`, `.trap`, `.key`,
-`.asked` ("You asked"), and `.example` (add `.star` for the professor's priority list). A quiz card is
+`.asked` ("You asked"), and `.example` (add `.star` for the professor's priority list). The document canon's other
+boxes (`mnemosyne-guide/document-canon.md`) are `.prof` (the professor's wording), `.slide` (a slide's printed
+text), `.book`, `.connect` (across courses), `.tryit` (do it before reading on), and `.recall` (a section's deck,
+answered before the next section). A quiz card is
 `:::: {.box .example .card label="…"}` with its answer in a nested `::: kernel` div. The cram sheet's quiz switch is a
 `::: quizbar` holding `<input type="checkbox" id="quiz">`.
 

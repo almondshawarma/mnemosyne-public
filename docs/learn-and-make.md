@@ -128,7 +128,7 @@ Everything the loops leave behind is something Claude reads the next time:
 | amanim functions | `Projects/amanim` | Computes new pictures with your tested physics |
 | Taste findings | `amanim/TASTE.md` | Makes new clips in the look you chose, and explains why |
 | Your questions | Obsidian stubs, the Questions tab | Brings them up in sessions |
-| Things you unpacked | metis (`mnemosyne-unpack`) | Drills the technique, not just the fact |
+| Things you unpacked | metis (`metis:unpack`) | Drills the technique, not just the fact |
 
 So the more you do this, the better Claude's explanations get, because they're built from things you've already
 seen, in your notation and your style.

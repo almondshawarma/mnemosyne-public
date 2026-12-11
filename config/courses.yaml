@@ -1,45 +1,79 @@
 # Current semester. Code is canonical (used in tags as lowercase, e.g. course::nuen201).
 # Shortcut menu, syllabus parsing, and the Paperless poller read this file. The paperless_tag is the
 # course tag documents already carry in Paperless (e.g. NUEN-201).
-semester: 2026-fall
-paperless_semester_tag: Fall-26
+semester: 2027-spring
+paperless_semester_tag: Spring-27
 # P3 go-live: lectures added to Paperless on or after this date are processed by default; older ones
 # (the backlog) and every non-lecture document need the `mnemosyne` tag (PLAN §4.1, opt-in rules).
 intake_go_live: 2026-09-25
 # `exam`: what the room allows, for the mnemosyne-exam skill (2026-10-07, from Aman's Exam I sheets). sheet: own (he
-# writes it; the skill drafts it) | provided (learn what's NOT on it; file each exam's sheet in Paperless as
-# "<COURSE> <Exam> Formula Sheet") | none | unknown (the skill asks, then add it here). output: the format the skill
+# writes it; the skill drafts it) | provided (learn what's NOT on it; file each exam's sheet with
+# `scripts/study_file.py file … --role formula-sheet --exam "<Exam>"`, a Reference document) | none | unknown (the skill asks, then add it here). output: the format the skill
 # writes in (§5): html-set (review guide, solutions, cram sheet; PHYS 221 Exam 2, 2026-10-20) | latex (cram sheet +
 # LaTeX worked solutions). Absent: the skill picks and asks. The sheet document follows `sheet` in either format.
+# `lecturer`: who teaches it, as documents and cards name them (from each syllabus, 2026-11-15). Always this, never
+# Paperless's correspondent: MATH 309's PDE notes were filed under someone else, and they're Dr. Wang's too.
 courses:
-  - {code: NUEN201, name: "Intro to Nuclear Engineering I", deck: Now, paperless_tag: NUEN-201,
-     exam: {sheet: own, detail: "one self-made A4 sheet, two sides; closed book; calculator required; partial credit for the governing equation written first"}}
-  - {code: PHYS207, name: "Electricity & Magnetism", deck: Now, paperless_tag: PHYS-207,
-     exam: {sheet: provided, detail: "formula sheet provided, different each exam (definitions, few results); multiple choice by flavour, 45 min (syllabus; from Fall 2026, about half the old question count at the same difficulty, Aman 2026-10-10); wrong answers carry partial credit, no guessing penalty"}}
-  - {code: MATH309, name: "Linear Algebra for Differential Equations", deck: Now, paperless_tag: MATH-309,
-     exam: {sheet: none, detail: "no formula sheet (Aman, 2026-10-07); Exam 1 was 5 T/F, 3 fill-in, 5 work-out"}}
-  - {code: MEEN221, name: "Statics & Particle Dynamics", deck: Now, paperless_tag: MEEN-221,
-     exam: {sheet: none, detail: "no formula sheet (Aman, 2026-10-07)"}}
-  - {code: PHYS221, name: "Optics & Thermal Physics", deck: Now, paperless_tag: PHYS-221,
+  # Fall 2026 (past): still listed so a returned final can be opted in (`mnemosyne` tag) for its debrief
+  # and its cards keep their lecturer. The semester tag above decides what the poller takes by default.
+  - {code: NUEN201, name: "Intro to Nuclear Engineering I", lecturer: "Dr. Farheen Naqvi", deck: Now, paperless_tag: NUEN-201,
+     exam: {sheet: own, output: html-set,
+           detail: ""}}
+  - {code: PHYS207, name: "Electricity & Magnetism", lecturer: "Larry Wayne May", deck: Now, paperless_tag: PHYS-207,
+     exam: {sheet: provided, detail: ""}}
+  - {code: MATH309, name: "Linear Algebra for Differential Equations", lecturer: "Dr. Kun Wang", deck: Now, paperless_tag: MATH-309,
+     exam: {sheet: own, output: latex,
+           detail: ""}}
+  - {code: MEEN221, name: "Statics & Particle Dynamics", lecturer: "Carlos Corleto-Mena", deck: Now, paperless_tag: MEEN-221,
+     exam: {sheet: none, detail: ""}}
+  - {code: PHYS221, name: "Optics & Thermal Physics", lecturer: "Vitaly Kocharovsky", deck: Now, paperless_tag: PHYS-221,
      exam: {sheet: provided, output: html-set,
-           detail: "formula sheet provided, different each exam; 50 min; derivations are step-graded"}}
-  - {code: PHYS217, name: "Experimental Physics & Engineering Lab III: E&M", deck: Now, paperless_tag: PHYS-217,
-     exam: {sheet: provided, detail: "formula sheet provided; one exam in the course"}}
+           detail: ""}}
+  - {code: PHYS217, name: "Experimental Physics & Engineering Lab III: E&M", lecturer: "Muhammad Ijaz", deck: Now, paperless_tag: PHYS-217,
+     exam: {sheet: provided, detail: ""}}
+  # Spring 2027, the current semester (registered, Howdy 2026-12-08; lecturers from the Simple Syllabus syllabi;
+  # switched from Fall 2026 after his last final). Exam rules aren't known yet (sheet: unknown: the exam
+  # skill asks). NUEN 315 counts as the degree plan's MEEN 315.
+  - {code: NUEN315, name: "Thermodynamics in Nuclear Systems", lecturer: "Dr. Mark Kimber", deck: Now, paperless_tag: NUEN-315,
+     exam: {sheet: unknown, detail: ""}}
+  - {code: PHYS331, name: "Theoretical Methods for Physicists I", lecturer: "Dr. Saskia Mioduszewski", deck: Now, paperless_tag: PHYS-331,
+     exam: {sheet: unknown, detail: ""}}
+  - {code: ECEN215, name: "Principles of Electrical Engineering", lecturer: "Dr. John Lusher", deck: Now, paperless_tag: ECEN-215,
+     exam: {sheet: unknown, detail: ""}}
+  - {code: NUEN302, name: "Intro to Nuclear Engineering II", lecturer: "Dr. Yang Liu", deck: Now, paperless_tag: NUEN-302,
+     exam: {sheet: unknown, detail: ""}}
+  - {code: PHYS309, name: "Modern Physics", lecturer: "Dr. Alexey Belyanin", deck: Now, paperless_tag: PHYS-309,
+     exam: {sheet: unknown, detail: ""}}
+  - {code: NUEN265, name: "Materials Science for Nuclear Energy", lecturer: "Dr. Lingfeng He", deck: Now, paperless_tag: NUEN-265,
+     exam: {sheet: unknown, detail: ""}}
 # The disciplines each course is the home of (topic paths, canon 22). When two courses card one idea at the same
 # level of `foundations` (topics.yaml), the home course's card gives the wording: MATH 309's over Calc III's for a
 # projection, PHYS 207's over the lab's for a capacitor. Past courses too, since their cards are still in Anki.
+# Spring 2027's re-cut (2026-12-09): the course that teaches a discipline at the higher level becomes its home, as
+# MATH 309 beat Calc III. NUEN 302 takes nuclear from NUEN 201, PHYS 309 quantum and relativity, ECEN 215 circuits
+# from the lab, PHYS 331 vector calculus, series and Fourier. Thermo stays PHYS 221's: NUEN 315's engineering
+# conventions (Çengel's signs for W and Q) are a framing to tag, not the discipline's own notation.
 homes:
-  NUEN201: [nuclear, physics::quantum, physics::relativity]
+  NUEN302: [nuclear]
+  PHYS309: [physics::quantum, physics::relativity, physics::particle]
+  ECEN215: [physics::em::circuits]
+  PHYS331: [math::calculus::vector-calculus, math::calculus::series, math::fourier]
+  NUEN265: [mechanics::materials]
   PHYS207: [physics::em]
   MATH309: [math::linear-algebra, math::differential-equations::systems]
   MEEN221: [mechanics]
   PHYS221: [physics::thermo, physics::optics, physics::classical-mechanics::waves]
-  PHYS217: [physics::em::circuits]
-  MATH251: [math::calculus::multivariable, math::calculus::vector-calculus]
+  MATH251: [math::calculus::multivariable]
   MATH308: [math::differential-equations]
   CHEM107: [chemistry]
   PHYS206: [physics::classical-mechanics]
 past:   # cards keep these tags; they live in Core/Reservoir
+  - NUEN201
+  - PHYS207
+  - MATH309
+  - MEEN221
+  - PHYS221
+  - PHYS217
   - CHEM107
   - MATH251
   - MATH308

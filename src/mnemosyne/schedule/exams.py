@@ -67,9 +67,22 @@ def from_calendar(con: sqlite3.Connection, courses: set[str], since: str) -> lis
         if got is None:
             continue
         course, kind, title = got
-        key = f"{course}|{title.lower()}"
-        seen.setdefault(key, Exam(course, kind, title, str(row["start"]), key))
+        seen.setdefault(source_key(course, title), Exam(course, kind, title, str(row["start"]), source_key(course, title)))
     return list(seen.values())
+
+
+def source_key(course: str, title: str) -> str:
+    """An exam's key: course and title, so a moved date updates the same row."""
+    return f"{course}|{title.lower()}"
+
+
+def add(con: sqlite3.Connection, course: str, kind: str, title: str, starts_at: str) -> tuple[int, str]:
+    """An exam added by hand, when the calendar can't bring it in (the sync was down from September, 2026-11-11).
+    It's keyed as the calendar keys it, so once the calendar has it too, the sync finds this row. Returns its id and
+    what happened: added, moved, or unchanged."""
+    counts = upsert(con, [Exam(course, kind, title, starts_at, source_key(course, title))])
+    row = con.execute("SELECT id FROM exam WHERE calendar_source_id = ?", (source_key(course, title),)).fetchone()
+    return int(row[0]), next(k for k, n in counts.items() if n)
 
 
 def upsert(con: sqlite3.Connection, exams: list[Exam]) -> dict[str, int]:
@@ -205,10 +218,43 @@ def decide_map(con: sqlite3.Connection, course: str, confirm: bool,
     return True
 
 
-def set_lectures(con: sqlite3.Connection, exam_id: int, lectures: list[int]) -> bool:
-    """Aman sets one exam's coverage directly; that counts as confirmed."""
-    cur = con.execute("UPDATE exam SET lectures = ?, confirmed = 1 WHERE id = ?", (json.dumps(sorted(set(lectures))), exam_id))
+def set_lectures(con: sqlite3.Connection, exam_id: int, lectures: list[int], through_end: bool = False) -> bool:
+    """Aman sets one exam's coverage directly; that counts as confirmed. `through_end`: it also covers every
+    lecture carded later (a cumulative final), which `extend` adds each morning."""
+    cur = con.execute("UPDATE exam SET lectures = ?, confirmed = 1, through_end = ? WHERE id = ?",
+                      (json.dumps(sorted(set(lectures))), int(through_end), exam_id))
+    if cur.rowcount and through_end:
+        extend(con, exam_id)
     return bool(cur.rowcount)
+
+
+LECTURE_TAG = re.compile(r"^course::([a-z]+\d{3})::l(\d{2})-")
+
+
+def carded_lectures(con: sqlite3.Connection, course: str) -> set[int]:
+    """The lecture numbers the course's cards (drafts included) are tagged with."""
+    out: set[int] = set()
+    for (tags,) in con.execute("SELECT tags_json FROM card_draft WHERE tags_json LIKE ?",
+                               (f"%course::{course.lower()}::l%",)):
+        for t in json.loads(tags):
+            if (m := LECTURE_TAG.match(t)) and m[1] == course.lower():
+                out.add(int(m[2]))
+    return out
+
+
+def extend(con: sqlite3.Connection, exam_id: int | None = None) -> dict[int, list[int]]:
+    """Grow the maps of exams that cover through the end of their course: every carded lecture from the map's
+    first one on joins it. Only exams still to come; returns the lectures each one gained."""
+    where, args = ("id = ?", (exam_id,)) if exam_id is not None else ("starts_at >= ?", (now(),))
+    gained: dict[int, list[int]] = {}
+    for r in con.execute(f"SELECT id, course, lectures FROM exam WHERE through_end = 1 AND {where}", args).fetchall():
+        have = set(json.loads(r["lectures"] or "[]"))
+        start = min(have) if have else 1
+        new = sorted(n for n in carded_lectures(con, r["course"]) if n >= start and n not in have)
+        if new:
+            con.execute("UPDATE exam SET lectures = ? WHERE id = ?", (json.dumps(sorted(have | set(new))), r["id"]))
+            gained[r["id"]] = new
+    return gained
 
 
 def upcoming(con: sqlite3.Connection, since: str) -> list[sqlite3.Row]:

@@ -1,4 +1,4 @@
-"""Tells Aman on Telegram when the render queue (media/render-queue, drained by scripts/render_runner.py) stops
+"""Tells Aman (Discord/Telegram, via the stack's notify.py) when the render queue (media/render-queue, drained by scripts/render_runner.py) stops
 draining. Runs on the Obelisk every 5 minutes from his crontab, under the same bare python3 as the runner:
 
     */5 * * * * /usr/bin/python3 ~/helios/mnemosyne/scripts/render_queue_check.py >> ... # mnemosyne-render-check
@@ -10,11 +10,14 @@ Three ways the queue has stalled, or can:
 - a render has run past the runner's own timeout, so the run that held it is gone or stuck.
 
 One message when it starts and one when it clears, not one every 5 minutes: the last state is kept in STATE.
-Standard library only. Credentials come from the stack's .env, as the morning digest reads them.
+Standard library only. Delivery goes through ~/helios/stack/ingesters/notify.py, run as its own process (so this
+repo never imports the stack): it reads the stack's .env and NOTIFY_BACKEND (telegram|discord|both), like every
+Helios alert since 2026-11-30. Without notify.py it falls back to the old direct Telegram send.
 """
 
 import json
 import os
+import subprocess
 import sys
 import time
 import urllib.parse
@@ -25,6 +28,7 @@ ROOT = Path(__file__).resolve().parent.parent
 QUEUE = ROOT / "media" / "render-queue"
 LOG = QUEUE / "runner.log"
 ENV = Path.home() / "helios" / "stack" / ".env"
+NOTIFY = Path.home() / "helios" / "stack" / "ingesters" / "notify.py"
 STATE = Path.home() / ".local" / "state" / "mnemosyne" / "render-check.json"
 WAIT_MIN = 30          # minutes a clip may wait with nothing rendering
 WORKING_MIN = 20       # the runner's TIMEOUT is 15 minutes per render
@@ -68,7 +72,19 @@ def load_env(path: Path) -> None:
                 os.environ.setdefault(k.strip(), v.strip())
 
 
+def notify(text: str) -> None:
+    """Message Aman through the stack's notify.py. A failure raises, so the state isn't saved and the next run
+    tries again."""
+    if not NOTIFY.is_file():
+        return telegram(text)
+    r = subprocess.run([sys.executable, str(NOTIFY)], input=text, text=True, capture_output=True, timeout=120,
+                       check=False)
+    if r.returncode != 0:
+        raise SystemExit(f"render_queue_check: notify.py sent nothing: {(r.stdout + r.stderr).strip()[-300:]}")
+
+
 def telegram(text: str) -> None:
+    """The pre-notify path, kept as the fallback."""
     token = os.environ.get("TELEGRAM_BOT_TOKEN", "").strip()
     ids = [x.strip() for x in os.environ.get("TELEGRAM_ALLOWED_IDS", "").split(",") if x.strip()]
     if not token or not ids:
@@ -88,11 +104,11 @@ def main() -> int:
         was = False
     if found and not was:
         load_env(ENV)
-        telegram("⚠️ mnemosyne clip renders are stuck\n\n" + "\n\n".join(found)
+        notify("⚠️ mnemosyne clip renders are stuck\n\n" + "\n\n".join(found)
                  + f"\n\nLog: {LOG}")
     elif was and not found:
         load_env(ENV)
-        telegram("✅ mnemosyne clip renders are moving again")
+        notify("✅ mnemosyne clip renders are moving again")
     if bool(found) != was:
         STATE.parent.mkdir(parents=True, exist_ok=True)
         STATE.write_text(json.dumps({"alerting": bool(found), "since": time.strftime("%Y-%m-%dT%H:%M:%SZ",

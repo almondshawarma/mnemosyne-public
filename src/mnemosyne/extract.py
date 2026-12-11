@@ -96,6 +96,15 @@ class PageMark:
     thumb: bytes           # a small grayscale render, zlib-compressed: what changes when Aman writes on it
 
 
+def texts(pdf: bytes) -> dict[int, str]:
+    """Each page's text by page number, without rendering anything."""
+    doc: Any = pymupdf.open(stream=pdf, filetype="pdf")  # pyright: ignore[reportUnknownMemberType]
+    try:
+        return {i + 1: str(doc[i].get_text("text")) for i in range(int(doc.page_count))}
+    finally:
+        doc.close()
+
+
 def text_key(text: str) -> str:
     norm = " ".join(re.sub(r"[^a-z0-9]+", " ", text.lower()).split())
     return hashlib.sha1(norm.encode()).hexdigest()[:16] if len(norm) >= MIN_TEXT else ""

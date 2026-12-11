@@ -1,0 +1,539 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Study">
+<meta name="theme-color" content="#F9F6EF" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0A0A0F" media="(prefers-color-scheme: dark)">
+<title>Mnemosyne study</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230A0A0F'/%3E%3Ccircle cx='16' cy='17' r='8' fill='none' stroke='%23E88C2A' stroke-width='2.5'/%3E%3Cpath d='M16 17V12M13 6h6' stroke='%23E88C2A' stroke-width='2.5' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Playfair+Display:ital,wght@0,500;0,700;1,500&family=Source+Serif+4:ital,opsz,wght@0,8..60,300..600;1,8..60,300..500&display=swap">
+<link rel="stylesheet" href="/web/helios_tokens.css">
+<style>
+/* Palette, type and corners: helios.css (linked below), from Aman's Helios tokens. */
+:root {
+  /* course colours = the Helios calendar's event colours */
+  --NUEN201: #8e24aa; --PHYS217: #f4511e; --MATH309: #0b8043; --PHYS207: #3f51b5; --MEEN221: #d50000; --PHYS221: #039be5;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --NUEN201: #c77ddb; --PHYS217: #ff8a65; --MATH309: #5cc08a; --PHYS207: #8aa4f2; --MEEN221: #ff6b6b; --PHYS221: #4fc3f7;
+  }
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--ground); color: var(--ink); font: 16px/1.45 var(--body);
+       padding: env(safe-area-inset-top) 0 calc(env(safe-area-inset-bottom) + 28px); }
+:root { --fit: 1400px; }   /* wider than this, the page scales with the window (helios.css) */
+main { max-width: 1200px; margin: 0 auto; padding: 0 20px; }
+header.top { position: sticky; top: 0; z-index: 5; background: var(--ground); }
+nav.pages { display: flex; gap: 2px; align-items: center; }
+nav.pages a { font: 500 14px var(--body); text-decoration: none; color: var(--accent); padding: 6px 9px; border-radius: var(--radius); }
+nav.pages a[aria-current="page"] { background: var(--chip); color: var(--ink); }
+button.refresh { min-height: 34px; padding: 4px 10px; font-size: 14px; white-space: nowrap; }
+button.refresh:disabled { opacity: .55; cursor: progress; }
+@media (max-width: 480px) { button.refresh .lbl { display: none; } nav.pages a { padding: 6px 7px; } }
+header.top { padding: 14px 0 10px; border-bottom: 1px solid var(--line); margin-bottom: 14px; }
+.row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.grow { flex: 1; min-width: 0; }
+h1 { font: 600 20px/1.2 var(--serif); margin: 0; }
+h2 { font: 600 18px/1.3 var(--serif); margin: 22px 0 8px; }
+h3 { font: 600 16px/1.3 var(--serif); margin: 0; }
+.muted { color: var(--muted); } .small { font-size: 13px; } .tiny { font-size: 12px; }
+a { color: var(--accent); }
+button { font: 500 15px var(--body); border-radius: var(--radius); border: 1px solid var(--line); background: var(--face);
+         color: var(--ink); padding: 8px 12px; min-height: 40px; cursor: pointer; }
+button.go { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+button.ok { background: var(--approve); border-color: var(--approve); color: #fff; }
+button.ghost { background: transparent; }
+button.plain { border: none; background: none; color: var(--accent); padding: 4px; min-height: 0; }
+.chip { display: inline-block; font-size: 12px; padding: 2px 8px; border-radius: var(--radius-xs); background: var(--chip); color: var(--muted); white-space: nowrap; }
+.dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; flex: none; }
+.card { background: var(--face); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px; }
+.now { border-left: 6px solid var(--c, var(--accent)); }
+.now .title { font: 600 19px/1.3 var(--serif); margin: 4px 0; }
+.big { font: 600 30px/1 var(--mono); letter-spacing: -0.5px; }
+.desc { white-space: pre-wrap; font-size: 14px; margin: 8px 0 0; max-width: 100ch; }
+.exams { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.exam { background: var(--face); border: 1px solid var(--line); border-top: 4px solid var(--c); border-radius: var(--radius); padding: 10px; cursor: pointer; }
+.exam .cd { font: 600 20px/1.1 var(--mono); margin: 4px 0; }
+.bar { height: 6px; background: var(--chip); border-radius: var(--radius-xs); overflow: hidden; margin-top: 6px; }
+.bar > i { display: block; height: 100%; background: var(--c, var(--accent)); }
+.day { margin: 14px 0 6px; font: 600 14px var(--body); color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+.block { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; background: var(--face); border: 1px solid var(--line);
+         border-left: 5px solid var(--c, var(--line)); border-radius: var(--radius); margin-bottom: 6px; cursor: pointer; }
+.block .t { font: 13px var(--mono); color: var(--muted); width: 88px; flex: none; padding-top: 2px; }
+.block.past { opacity: .55; } .block.cur { box-shadow: 0 0 0 2px var(--c); }
+.block .st { margin-left: auto; flex: none; }
+.block.exam-b { border-style: dashed; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 10px; }
+.tile { border-top: 5px solid var(--c); }
+.tile ul { margin: 6px 0; padding-left: 18px; } .tile li { margin: 2px 0; font-size: 14px; }
+.links { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+.links a, .links button { font-size: 13px; padding: 5px 10px; min-height: 32px; border-radius: var(--radius); border: 1px solid var(--line);
+                          background: var(--ground); text-decoration: none; color: var(--ink); }
+.quick { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 4px; }
+.quick a, .quick span.none { display: flex; flex-direction: column; justify-content: center; min-height: 44px; padding: 6px 14px;
+  border-radius: var(--radius); border: 1px solid var(--c, var(--accent)); background: var(--ground); color: var(--ink);
+  text-decoration: none; font: 600 15px var(--body); }
+.quick a small, .quick span.none small { font: 400 11px var(--body); color: var(--muted); }
+.quick a.sheet { background: var(--c, var(--accent)); border-color: var(--c, var(--accent)); color: #fff; }
+.quick a.sheet small { color: rgba(255,255,255,.85); }
+.quick span.none { border-style: dashed; color: var(--muted); font-weight: 500; }
+.decks { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 4px; }
+.decks .g { width: 100%; font: 600 11px var(--body); text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+.decks .deck { display: flex; flex-direction: column; justify-content: center; min-height: 40px; padding: 5px 12px;
+  border: 1px dashed var(--c, var(--line)); border-radius: var(--radius); font: 600 14px var(--body); }
+.decks .deck small { font: 400 11px var(--body); color: var(--muted); }
+.decks .deck.clear { opacity: .6; }
+.block .anki { font-size: 12px; color: var(--muted); margin-top: 2px; }
+.mats { margin: 8px 0 0; }
+.mats .g { font: 600 11px var(--body); text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 10px 0 2px; }
+.mats .m { display: flex; gap: 8px; align-items: baseline; padding: 5px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+.mats .m a.t { flex: 1; min-width: 0; text-decoration: none; color: var(--ink); }
+.mats .m a.t:hover { color: var(--accent); }
+.mats .m .meta { font-size: 11px; color: var(--muted); white-space: nowrap; }
+.mats .m a.pl { font-size: 11px; text-decoration: none; }
+.mats .secs { display: flex; flex-wrap: wrap; gap: 4px; padding: 4px 0 6px; }
+.mats .secs a { font-size: 12px; padding: 2px 8px; border-radius: var(--radius-xs); background: var(--chip); color: var(--ink); text-decoration: none; }
+.check { display: flex; gap: 8px; align-items: center; font-size: 14px; margin: 3px 0; }
+.check input { width: 18px; height: 18px; }
+textarea, input[type=text], input[type=number], input[type=password], select {
+  font: 15px var(--body); color: var(--ink); background: var(--ground); border: 1px solid var(--line); border-radius: var(--radius); padding: 8px 10px; width: 100%; }
+textarea { min-height: 70px; resize: vertical; }
+details { margin-top: 8px; } summary { cursor: pointer; font-size: 14px; color: var(--muted); }
+.log li { font-size: 14px; margin: 4px 0; }
+.gate { max-width: 420px; margin: 12vh auto 0; }
+.problems { color: var(--warn); font-size: 14px; }
+.empty { color: var(--muted); padding: 16px 0; }
+/* focus mode */
+#focus { position: fixed; inset: 0; background: var(--ground); z-index: 10; overflow-y: auto;
+         padding: calc(env(safe-area-inset-top) + 16px) 16px calc(env(safe-area-inset-bottom) + 24px); }
+#focus .wrap { max-width: 640px; margin: 0 auto; text-align: center; }
+.ring { position: relative; width: min(78vw, 340px); aspect-ratio: 1; margin: 18px auto 8px; }
+.ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+.ring .clock { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.ring .time { font: 600 clamp(44px, 14vw, 72px)/1 var(--mono); letter-spacing: -1px; }
+.modes { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; margin: 10px 0; }
+.modes button[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
+.pace { font: 14px var(--mono); }
+.rules { text-align: left; margin: 14px auto; max-width: 520px; }
+.rules li { margin: 4px 0; }
+.sheet { text-align: left; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+[hidden] { display: none !important; }
+</style>
+<link rel="stylesheet" href="/web/helios.css">
+</head>
+<body>
+<main>
+  <section id="gate" class="card gate" hidden>
+    <h1>Mnemosyne study</h1>
+    <p class="muted small">This device needs mnemosyne's approve token once (the same one as the review page). It stays in this browser only.</p>
+    <form id="gate-form">
+      <input id="gate-token" type="password" autocomplete="current-password" placeholder="approve token" required>
+      <div class="row" style="margin-top:12px"><button class="ok grow" type="submit">Save</button></div>
+    </form>
+    <p id="gate-error" class="problems" hidden></p>
+  </section>
+
+  <section id="app" hidden>
+    <header class="top">
+      <div class="row">
+        <h1 class="grow">Study</h1>
+        <nav class="pages" aria-label="Mnemosyne pages"><a href="/review">Review</a><a href="/watch">Watch</a><a href="/study" aria-current="page">Study</a></nav>
+        <button class="refresh" id="refresh" type="button" title="Refresh" aria-label="Refresh">↻<span class="lbl"> Refresh</span></button>
+      </div>
+      <div class="row" style="margin-top:4px"><span id="next-exam" class="chip"></span><span id="sync" class="muted tiny"></span></div>
+    </header>
+
+    <div id="now"></div>
+
+    <h2>Exams</h2>
+    <div id="exams" class="exams"></div>
+
+    <div class="row" style="margin-top:22px"><h2 class="grow" style="margin:0">Plan</h2>
+      <button class="plain small" id="free">Start a free session</button></div>
+    <div id="plan"></div>
+
+    <h2>Courses</h2>
+    <div id="tiles" class="tiles"></div>
+
+    <h2>Log</h2>
+    <div id="log" class="card"></div>
+  </section>
+</main>
+
+<section id="focus" hidden>
+  <div class="wrap">
+    <div class="row"><span id="f-course" class="chip"></span><span class="grow"></span><button class="plain" id="f-hide">Minimize</button></div>
+    <h1 id="f-title" style="margin-top:8px"></h1>
+    <div class="modes" id="f-modes">
+      <button data-m="block">Block</button><button data-m="pomo">50 / 10</button>
+      <button data-m="exam">Exam</button><button data-m="free">Count up</button>
+    </div>
+    <div id="f-exam-set" class="grid2" hidden>
+      <label class="small muted">Minutes <input id="f-exam-min" type="number" min="5" max="240" value="120"></label>
+      <label class="small muted">Points <input id="f-exam-pts" type="number" min="1" max="200" value="100"></label>
+    </div>
+    <div class="ring">
+      <svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="45" fill="none" stroke="var(--chip)" stroke-width="6"/>
+        <circle id="f-arc" cx="50" cy="50" r="45" fill="none" stroke="var(--c, var(--accent))" stroke-width="6" stroke-linecap="round"
+                stroke-dasharray="282.74" stroke-dashoffset="0"/></svg>
+      <div class="clock"><div id="f-time" class="time">0:00</div><div id="f-sub" class="muted small"></div></div>
+    </div>
+    <div id="f-pace" class="pace muted"></div>
+    <div class="row" style="justify-content:center;margin-top:10px">
+      <button id="f-pause">Pause</button><button id="f-plus">+5 min</button><button class="ok" id="f-done">Finish</button>
+    </div>
+    <ul id="f-rules" class="rules"></ul>
+    <div id="f-links" style="display:flex;flex-direction:column;align-items:center"></div>
+    <details class="sheet"><summary>What this block is</summary><p id="f-desc" class="desc"></p></details>
+  </div>
+</section>
+
+<section id="finish" hidden style="position:fixed;inset:0;z-index:11;background:rgba(0,0,0,.45);padding:16px;overflow-y:auto">
+  <div class="card" style="max-width:520px;margin:10vh auto 0">
+    <h3 id="x-title">How did it go?</h3>
+    <p id="x-sub" class="muted small"></p>
+    <div class="modes" id="x-status"><button data-s="done" aria-pressed="true">Done</button><button data-s="partial">Partly</button><button data-s="skipped">Didn't happen</button></div>
+    <label class="small muted">Score on a timed set (optional) <input id="x-score" type="text" placeholder="e.g. 41/50"></label>
+    <label class="small muted" style="display:block;margin-top:8px">Misses: one per line, with its kind (what counts / sign / algebra / didn't know)
+      <textarea id="x-misses" placeholder="P4: took all 30 A instead of the enclosed fraction (what counts)"></textarea></label>
+    <div class="row" style="margin-top:10px"><button class="ghost" id="x-cancel">Back to the timer</button><span class="grow"></span><button class="ok" id="x-save">Save</button></div>
+  </div>
+</section>
+
+<script>
+"use strict";
+const KEY = "mn-approve-token", TIMER = "mn-study-timer", CHECKS = "mn-study-checks";
+const $ = (id) => document.getElementById(id);
+let data = null, timer = null, tick = null, wake = null, status = "done";
+
+function token() { try { return localStorage.getItem(KEY) || ""; } catch { return ""; } }
+function setToken(t) { try { t ? localStorage.setItem(KEY, t) : localStorage.removeItem(KEY); } catch {} }
+function store(k, v) { try { v === undefined ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch {} }
+function load(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } }
+function esc(s) { return String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+function cname(c) { return c ? String(c).replace(/^([A-Z]+)(\d+)$/, "$1 $2") : "Other"; }
+function col(c) { return c ? `var(--${c})` : "var(--line)"; }
+function hm(d) { return d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }); }
+function dayLabel(d) {
+  const t = new Date(); t.setHours(0, 0, 0, 0); const x = new Date(d); x.setHours(0, 0, 0, 0);
+  const n = Math.round((x - t) / 864e5);
+  const w = d.toLocaleDateString([], { weekday: "long", month: "short", day: "numeric" });
+  return n === 0 ? `Today · ${w}` : n === 1 ? `Tomorrow · ${w}` : n === -1 ? `Yesterday · ${w}` : w;
+}
+function clock(s) { s = Math.max(0, Math.round(s)); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60;
+  return h ? `${h}:${String(m).padStart(2, "0")}:${String(x).padStart(2, "0")}` : `${m}:${String(x).padStart(2, "0")}`; }
+function until(ms) { const m = Math.round(ms / 6e4); if (m < 60) return `${m} min`; const h = Math.floor(m / 60);
+  return h < 48 ? `${h} h ${m % 60} min` : `${Math.floor(h / 24)} d ${h % 24} h`; }
+
+async function api(method, path, body) {
+  const res = await fetch(path, { method, headers: { "Authorization": "Bearer " + token(), "Content-Type": "application/json" },
+                                  body: body === undefined ? undefined : JSON.stringify(body) });
+  if (res.status === 401) { setToken(""); showGate("That token was refused."); throw new Error("unauthorized"); }
+  if (!res.ok) throw new Error(`${res.status}: ${(await res.text()).slice(0, 160)}`);
+  return res;
+}
+function showGate(msg) { $("app").hidden = true; $("gate").hidden = false; $("gate-error").hidden = !msg; $("gate-error").textContent = msg || ""; }
+
+async function refresh() {
+  if (!token()) return showGate();
+  try { data = await (await api("GET", "/study/data?days=9")).json(); }
+  catch (e) { if (String(e).includes("unauthorized")) return; $("sync").textContent = "Couldn't load: " + e; return; }
+  $("gate").hidden = true; $("app").hidden = false;
+  render();
+}
+
+// ---------- derived ----------
+function blocks() { return (data.blocks || []).map((b) => ({ ...b, s: new Date(b.start), e: new Date(b.end) })); }
+function exams() { return (data.exams || []).map((x) => ({ ...x, s: new Date(x.starts_at) })); }
+function statusOf(b) {
+  const l = (data.log || []).filter((x) => x.block_id === b.id);
+  if (l.some((x) => x.kind === "skip" || x.status === "skipped")) return "skipped";
+  if (l.some((x) => x.kind === "session" && x.status === "done")) return "done";
+  if (l.some((x) => x.kind === "session")) return "partial";
+  return "";
+}
+function planned(course, before) {
+  return blocks().filter((b) => b.course === course && b.s < before).reduce((a, b) => a + b.minutes, 0);
+}
+
+// ---------- render ----------
+function render() {
+  const now = new Date(), bs = blocks(), xs = exams().filter((x) => x.s > now);
+  $("sync").textContent = `Plan from the Helios calendar (synced every 30 min) · materials from Paperless${data.materials_synced ? " (" + ago(data.materials_synced) + ", " + new Date(data.materials_synced).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) + ")" : ""}`;
+  $("next-exam").textContent = xs.length ? `${cname(xs[0].course)} in ${until(xs[0].s - now)}` : "No exams ahead";
+  renderNow(bs, xs, now); renderExams(xs, now); renderPlan(bs, xs, now); renderTiles(xs, now); renderLog();
+}
+
+function renderNow(bs, xs, now) {
+  const cur = bs.find((b) => b.s <= now && now < b.e && b.course), next = bs.find((b) => b.s > now && b.course);
+  const b = cur || next;
+  if (!b) { $("now").innerHTML = `<div class="card now"><div class="muted">Nothing planned ahead. Start a free session below.</div></div>`; return; }
+  const c = data.courses[b.course] || {};
+  const st = statusOf(b);
+  $("now").innerHTML = `<div class="card now" style="--c:${col(b.course)}">
+    <div class="row"><span class="chip">${cur ? "Now" : "Next"} · ${hm(b.s)}–${hm(b.e)}</span><span class="chip">${cname(b.course)}</span>
+      ${st ? `<span class="chip">${st}</span>` : ""}<span class="grow"></span>
+      <span class="big" id="now-left">${cur ? clock((b.e - now) / 1000) : "in " + until(b.s - now)}</span></div>
+    <div class="title">${esc(b.title)}</div>
+    <p class="desc">${esc(b.note ?? b.description)}</p>
+    ${quickHtml(b.course, b.docs)}${cardsHtml(b)}
+    <div class="row" style="margin-top:10px"><button class="go grow" data-start="${esc(b.id)}">Start focus${cur ? "" : " early"}</button>
+      <button data-skip="${esc(b.id)}">Skip</button></div></div>`;
+}
+
+function renderExams(xs, now) {
+  const tot = data.totals || {};
+  $("exams").innerHTML = xs.map((x) => {
+    const c = data.courses[x.course] || {}, plan = planned(x.course, x.s), done = tot[x.course] || 0;
+    const pct = plan ? Math.min(100, Math.round(100 * done / plan)) : 0;
+    return `<div class="exam" style="--c:${col(x.course)}" data-jump="${esc(x.course)}">
+      <div class="row"><b>${cname(x.course)}</b><span class="grow"></span><span class="tiny muted">${x.s.toLocaleDateString([], { weekday: "short" })} ${hm(x.s)}</span></div>
+      <div class="cd">${until(x.s - now)}</div>
+      <div class="tiny muted">need ${esc(c.need || "?")}</div>
+      <div class="bar"><i style="width:${pct}%"></i></div>
+      <div class="tiny muted">${Math.round(done / 6) / 10} of ${Math.round(plan / 6) / 10} h planned</div></div>`;
+  }).join("") || `<div class="empty">No exams ahead.</div>`;
+}
+
+function renderPlan(bs, xs, now) {
+  const items = [...bs.map((b) => ({ ...b, type: "b" })), ...xs.map((x) => ({ type: "x", s: x.s, e: new Date(+x.s + 7.2e6), course: x.course, title: `${cname(x.course)} ${x.title}` }))]
+    .filter((i) => i.e > new Date(+now - 864e5 / 2)).sort((a, b) => a.s - b.s);
+  let html = "", last = "";
+  for (const i of items) {
+    const d = dayLabel(i.s); if (d !== last) { html += `<div class="day">${esc(d)}</div>`; last = d; }
+    if (i.type === "x") { html += `<div class="block exam-b" style="--c:${col(i.course)}"><div class="t">${hm(i.s)}</div><div class="grow"><b>${esc(i.title)}</b><div class="tiny muted">${esc((data.courses[i.course] || {}).where || "")}</div></div></div>`; continue; }
+    const st = statusOf(i), cur = i.s <= now && now < i.e, past = i.e <= now;
+    html += `<div class="block ${past ? "past" : ""} ${cur ? "cur" : ""}" style="--c:${col(i.course)}" data-open="${esc(i.id)}">
+      <div class="t">${hm(i.s)}<br><span class="tiny">${i.minutes} min</span></div>
+      <div class="grow"><div>${esc(i.title)}</div>${deckLine(i)}<div class="tiny muted" data-desc="${esc(i.id)}" hidden>${esc(i.note ?? i.description)}</div></div>
+      <div class="st">${st === "done" ? "✓" : st === "skipped" ? "–" : st === "partial" ? "½" : cur ? "●" : ""}</div></div>`;
+  }
+  $("plan").innerHTML = html || `<div class="empty">Nothing on the Helios calendar for the next days.</div>`;
+}
+
+// The Anki decks a block ends in ("Cards …:" in its description), with what each holds right now.
+function deckCount(d) {
+  const c = d.counts;
+  if (!c) return "in Anki";
+  if (!c.new && !c.due) return "nothing waiting";
+  return [c.due ? `${c.due} due` : "", c.new ? `${c.new} new` : ""].filter(Boolean).join(" · ");
+}
+function cardsHtml(b) {
+  const c = (b && b.cards) || {}, ds = c.decks || [];
+  if (!ds.length) return "";
+  return `<div class="decks" style="--c:${col(b.course)}"><div class="g">Anki${c.when ? " · " + esc(c.when) : ""}</div>` +
+    ds.map((d) => `<div class="deck ${d.counts && !d.counts.new && !d.counts.due ? "clear" : ""}" title="${esc(d.deck)}">${esc(d.label)}` +
+      `<small>${esc(deckCount(d))}${d.note ? " · " + esc(d.note) : ""}</small></div>`).join("") + `</div>`;
+}
+function deckLine(b) {
+  const ds = (b.cards && b.cards.decks) || [];
+  return ds.length ? `<div class="anki">Anki: ${ds.map((d) => esc(d.label + (d.note ? ` (${d.note})` : ""))).join(" · ")}</div>` : "";
+}
+
+// The sheet and cram buttons, then what the block links to, then the course's own links (study.yaml).
+function quickHtml(course, docs) {
+  const c = data.courses[course] || {}, m = c.materials || {}, out = [];
+  const a = (i, cls, name, why) => `<a class="${cls}" href="${esc(i.url)}" target="_blank" rel="noopener" title="${esc(i.title || i.label)}">${esc(name)}<small>${esc(why)}</small></a>`;
+  if (m.sheet) out.push(a(m.sheet, "sheet", m.sheet.role === "cheat-sheet" ? "Your sheet" : "Formula sheet", m.sheet.why));
+  else if (course && c.sheet_rule) out.push(`<span class="none">${esc(c.sheet_rule)}<small>${c.sheet_rule.startsWith("No") ? "nothing to open" : "none filed yet"}</small></span>`);
+  if (m.cram) out.push(a(m.cram, "", "Cram sheet", m.cram.label));
+  for (const d of docs || []) out.push(a(d, "", d.label, d.of && d.of !== d.label ? d.of : "from this block"));
+  for (const l of c.links || []) out.push(a(l, "", l.label, l.note || ""));
+  return out.length ? `<div class="quick" style="--c:${col(course)}">${out.join("")}</div>` : "";
+}
+
+function ago(iso) {
+  if (!iso) return "";
+  const d = (Date.now() - new Date(iso)) / 864e5;
+  return d < 1 ? "today" : d < 2 ? "yesterday" : d < 30 ? `${Math.floor(d)} d ago` : new Date(iso).toLocaleDateString([], { month: "short", day: "numeric" });
+}
+
+function matsHtml(groups, showExam) {
+  return groups.map((g) => `<div class="g">${esc(g.name)}</div>` + g.items.map((i) => `
+    <div class="m"><a class="t" href="${esc(i.url)}" target="_blank" rel="noopener" title="${esc(i.title)}">${esc(i.label)}</a>
+      <span class="meta">${showExam && i.exam ? esc(i.exam) + " · " : ""}${i.pages ? i.pages + " p" : ""}${i.versions > 1 ? " · v" + i.versions : ""}${i.modified ? " · " + ago(i.modified) : ""}</span>
+      <a class="pl" href="${esc(i.details)}" target="_blank" rel="noopener" title="Open in Paperless (to upload a new version)">↗</a></div>
+    ${i.jump && i.jump.length ? `<div class="secs">${i.jump.map((s) => `<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.name)}</a>`).join("")}</div>` : ""}`).join("")).join("");
+}
+
+function renderTiles(xs, now) {
+  const checks = load(CHECKS, {}), tot = data.totals || {};
+  const order = [...xs.map((x) => x.course), ...Object.keys(data.courses)].filter((c, i, a) => a.indexOf(c) === i);
+  $("tiles").innerHTML = order.map((code) => {
+    const c = data.courses[code] || {}, x = xs.find((e) => e.course === code);
+    const misses = (data.log || []).filter((l) => l.course === code && l.kind === "miss").slice(0, 5);
+    return `<div class="card tile" id="tile-${esc(code)}" style="--c:${col(code)}">
+      <div class="row"><h3 class="grow">${cname(code)} <span class="muted small">${esc(c.name || "")}</span></h3>
+        <span class="chip">${x ? until(x.s - now) : "done"}</span></div>
+      <div class="small"><b>Need</b> ${esc(c.need || "?")}</div>
+      <div class="small muted">${esc(c.where || "")}${c.sheet_rule ? ` · ${esc(c.sheet_rule)}` : ""}</div>
+      <div class="small muted">${Math.round((tot[code] || 0) / 6) / 10} h studied in the last two weeks (logged here)</div>
+      ${c.rules && c.rules.length ? `<ul>${c.rules.map((r) => `<li>${esc(r)}</li>`).join("")}</ul>` : ""}
+      ${quickHtml(code, [])}
+      ${(c.materials || {}).groups && c.materials.groups.length ? `<div class="mats">${matsHtml(c.materials.groups, false)}</div>`
+        : `<div class="small muted">Nothing in Paperless for ${x ? esc(x.title) : "this course"} yet.</div>`}
+      ${(c.materials || {}).earlier && c.materials.earlier.length ? `<details><summary>Earlier exams and graded work (${c.materials.earlier.reduce((n, g) => n + g.items.length, 0)})</summary>
+        <div class="mats">${matsHtml(c.materials.earlier, true)}</div></details>` : ""}
+      ${c.bring && c.bring.length ? `<details><summary>Bring (${c.bring.filter((b) => checks[code + ":" + b]).length}/${c.bring.length} packed)</summary>${c.bring.map((b) =>
+          `<label class="check"><input type="checkbox" data-check="${esc(code + ":" + b)}" ${checks[code + ":" + b] ? "checked" : ""}> ${esc(b)}</label>`).join("")}</details>` : ""}
+      <details><summary>Misses (${misses.length ? "latest " + misses.length : "none logged"})</summary>
+        <ul class="log">${misses.map((m) => `<li>${esc(m.note)}</li>`).join("")}</ul>
+        <div class="row"><input type="text" class="grow" data-miss-input="${esc(code)}" placeholder="What you missed, and why">
+          <button data-miss="${esc(code)}">Log</button></div></details></div>`;
+  }).join("");
+}
+
+function renderLog() {
+  const rows = (data.log || []).filter((l) => l.kind !== "miss").slice(0, 12);
+  $("log").innerHTML = rows.length ? `<ul class="log" style="margin:0;padding-left:18px">${rows.map((l) => {
+    const when = new Date(l.created_at).toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit" });
+    return `<li><span class="dot" style="background:${col(l.course)}"></span> ${esc(cname(l.course))} · ${esc(l.kind === "skip" ? "skipped" : `${Math.round(l.minutes)} min, ${l.status || ""}`)}
+      ${l.score ? ` · <b>${esc(l.score)}</b>` : ""} <span class="muted tiny">${esc(when)}</span>${l.note ? `<div class="muted small">${esc(l.note)}</div>` : ""}</li>`; }).join("")}</ul>`
+    : `<div class="muted small">Nothing yet. Every focus session you finish lands here, and Claude reads it when your plan needs reshuffling.</div>`;
+}
+
+// ---------- focus timer ----------
+function startFocus(block, mode) {
+  const now = Date.now();
+  // inside its slot: what's left of it; early or late: the block's own length
+  const inSlot = block && block.s <= now && now < block.e;
+  const left = !block ? 50 * 60e3 : inSlot ? Math.max(5 * 60e3, block.e - now) : Math.max(5, block.minutes) * 60e3;
+  timer = { id: block ? block.id : null, course: block ? block.course : null, title: block ? block.title : "Free session",
+            description: block ? block.description : "", mode: mode || (block ? "block" : "free"), started: now,
+            paused: 0, pausedAt: null, target: left, exam: { min: 120, pts: 100 } };
+  if (timer.mode === "pomo") timer.target = 50 * 60e3;
+  if (timer.mode === "exam") timer.target = timer.exam.min * 60e3;
+  store(TIMER, timer); openFocus();
+}
+function elapsed() { if (!timer) return 0; const end = timer.pausedAt || Date.now(); return end - timer.started - timer.paused; }
+function openFocus() {
+  if (!timer) return;
+  const c = data && timer.course ? data.courses[timer.course] || {} : {};
+  $("focus").style.setProperty("--c", col(timer.course));
+  $("f-course").textContent = cname(timer.course); $("f-title").textContent = timer.title;
+  const fb0 = timer.id && data ? blocks().find((x) => x.id === timer.id) : null;
+  $("f-desc").textContent = (fb0 && fb0.note) || timer.description || "";
+  $("f-rules").innerHTML = (c.rules || []).map((r) => `<li>${esc(r)}</li>`).join("");
+  const fb = timer.id ? blocks().find((x) => x.id === timer.id) : null;
+  $("f-links").innerHTML = (timer.course || fb ? quickHtml(timer.course, fb ? fb.docs : []) : "") + (fb ? cardsHtml(fb) : "");
+  for (const b of $("f-modes").children) b.setAttribute("aria-pressed", String(b.dataset.m === timer.mode));
+  $("f-exam-set").hidden = timer.mode !== "exam";
+  $("f-exam-min").value = timer.exam.min; $("f-exam-pts").value = timer.exam.pts;
+  $("f-pause").textContent = timer.pausedAt ? "Resume" : "Pause";
+  $("focus").hidden = false; document.body.style.overflow = "hidden";
+  lockScreen(); clearInterval(tick); tick = setInterval(drawFocus, 250); drawFocus();
+}
+function drawFocus() {
+  if (!timer) return;
+  const el = elapsed(), arc = $("f-arc");
+  let shown, frac, sub = "", pace = "";
+  if (timer.mode === "free") { shown = el; frac = (el % 3.6e6) / 3.6e6; sub = "counting up"; }
+  else if (timer.mode === "pomo") {
+    const cyc = 60 * 60e3, inCyc = el % cyc, working = inCyc < 50 * 60e3;
+    shown = working ? 50 * 60e3 - inCyc : cyc - inCyc; frac = working ? inCyc / (50 * 60e3) : (inCyc - 50 * 60e3) / (10 * 60e3);
+    sub = working ? `work · round ${Math.floor(el / cyc) + 1}` : "break: stand up, water, no phone";
+    if (timer.phase !== (working ? "w" : "b")) { if (timer.phase) chime(); timer.phase = working ? "w" : "b"; }
+  } else {
+    shown = timer.target - el; frac = Math.min(1, el / timer.target);
+    sub = shown >= 0 ? (timer.mode === "exam" ? "exam conditions" : "left in this block") : "over time";
+    if (shown < 0 && !timer.rang) { timer.rang = true; chime(); store(TIMER, timer); }
+    if (timer.mode === "exam") {
+      const ppm = timer.exam.pts / timer.exam.min, should = Math.min(timer.exam.pts, Math.floor(el / 6e4 * ppm));
+      pace = `on pace: ${should} of ${timer.exam.pts} pts by now · ${(timer.exam.min / timer.exam.pts).toFixed(2)} min/pt`;
+    }
+  }
+  $("f-time").textContent = (shown < 0 ? "+" : "") + clock(Math.abs(shown) / 1000);
+  $("f-sub").textContent = timer.pausedAt ? "paused" : sub; $("f-pace").textContent = pace;
+  arc.style.strokeDashoffset = String(282.74 * (1 - Math.max(0, Math.min(1, frac))));
+  document.title = `${clock(Math.abs(shown) / 1000)} · ${cname(timer.course)}`;
+}
+function closeFocus() { $("focus").hidden = true; document.body.style.overflow = ""; clearInterval(tick); document.title = "Mnemosyne study"; releaseLock(); }
+async function lockScreen() { try { if ("wakeLock" in navigator) wake = await navigator.wakeLock.request("screen"); } catch {} }
+function releaseLock() { try { wake && wake.release(); } catch {} wake = null; }
+document.addEventListener("visibilitychange", () => { if (!document.hidden && timer && !$("focus").hidden) lockScreen(); });
+function chime() {
+  try { const a = new (window.AudioContext || window.webkitAudioContext)();
+    [0, .35, .7].forEach((t, i) => { const o = a.createOscillator(), g = a.createGain(); o.frequency.value = [660, 880, 990][i];
+      g.gain.setValueAtTime(.0001, a.currentTime + t); g.gain.exponentialRampToValueAtTime(.3, a.currentTime + t + .03);
+      g.gain.exponentialRampToValueAtTime(.0001, a.currentTime + t + .3); o.connect(g).connect(a.destination); o.start(a.currentTime + t); o.stop(a.currentTime + t + .32); }); } catch {}
+  try { navigator.vibrate && navigator.vibrate([200, 100, 200]); } catch {}
+}
+
+$("f-modes").onclick = (ev) => {
+  const m = ev.target.dataset && ev.target.dataset.m; if (!m || !timer) return;
+  timer.mode = m; timer.started = Date.now(); timer.paused = 0; timer.pausedAt = null; timer.rang = false; timer.phase = null;
+  timer.target = m === "pomo" ? 50 * 60e3 : m === "exam" ? timer.exam.min * 60e3 : Math.max(5 * 60e3, timer.target);
+  store(TIMER, timer); openFocus();
+};
+for (const id of ["f-exam-min", "f-exam-pts"]) $(id).onchange = () => {
+  timer.exam = { min: +$("f-exam-min").value || 120, pts: +$("f-exam-pts").value || 100 };
+  if (timer.mode === "exam") timer.target = timer.exam.min * 60e3; store(TIMER, timer); drawFocus(); };
+$("f-pause").onclick = () => {
+  if (timer.pausedAt) { timer.paused += Date.now() - timer.pausedAt; timer.pausedAt = null; } else timer.pausedAt = Date.now();
+  $("f-pause").textContent = timer.pausedAt ? "Resume" : "Pause"; store(TIMER, timer); drawFocus(); };
+$("f-plus").onclick = () => { timer.target += 5 * 60e3; timer.rang = false; store(TIMER, timer); drawFocus(); };
+$("f-hide").onclick = () => { closeFocus(); render(); };
+$("f-done").onclick = () => {
+  status = "done"; for (const b of $("x-status").children) b.setAttribute("aria-pressed", String(b.dataset.s === "done"));
+  $("x-title").textContent = timer.title; $("x-sub").textContent = `${Math.round(elapsed() / 6e4)} min on the clock`;
+  $("x-score").value = ""; $("x-misses").value = ""; $("finish").hidden = false; };
+$("x-status").onclick = (ev) => { const s = ev.target.dataset && ev.target.dataset.s; if (!s) return; status = s;
+  for (const b of $("x-status").children) b.setAttribute("aria-pressed", String(b.dataset.s === s)); };
+$("x-cancel").onclick = () => { $("finish").hidden = true; };
+$("x-save").onclick = async () => {
+  const t = timer, mins = elapsed() / 6e4, misses = $("x-misses").value.split("\n").map((s) => s.trim()).filter(Boolean);
+  try {
+    await api("POST", "/study/log", { kind: "session", course: t.course, block_id: t.id, started_at: new Date(t.started).toISOString(),
+      minutes: mins, status, score: $("x-score").value.trim() || null, note: t.mode === "exam" ? `exam mode ${t.exam.min} min / ${t.exam.pts} pts` : "" });
+    for (const m of misses) await api("POST", "/study/log", { kind: "miss", course: t.course, block_id: t.id, note: m });
+  } catch (e) { alert("Couldn't save: " + e); return; }
+  timer = null; store(TIMER); $("finish").hidden = true; closeFocus(); refresh();
+};
+
+// ---------- page events ----------
+document.addEventListener("click", async (ev) => {
+  const t = ev.target.closest("[data-start],[data-skip],[data-open],[data-miss],[data-jump],[data-check]");
+  if (!t) return;
+  if (t.dataset.start) { const b = blocks().find((x) => x.id === t.dataset.start); if (timer && !confirm("Replace the timer that's running?")) return openFocus(); startFocus(b); }
+  else if (t.dataset.skip) {
+    const b = blocks().find((x) => x.id === t.dataset.skip); const why = prompt("Skipping this block. Why? (optional, helps the reshuffle)", "");
+    if (why === null) return;
+    await api("POST", "/study/log", { kind: "skip", course: b.course, block_id: b.id, status: "skipped", note: why || "" }); refresh();
+  } else if (t.dataset.open) {
+    const d = document.querySelector(`[data-desc="${CSS.escape(t.dataset.open)}"]`);
+    if (d && d.hidden) { d.hidden = false; if (!d.nextElementSibling) d.insertAdjacentHTML("afterend",
+      (() => { const b = blocks().find((x) => x.id === t.dataset.open) || {}; return quickHtml(b.course, b.docs) + cardsHtml(b); })() +
+      `<div class="row" style="margin-top:6px"><button class="go" data-start="${esc(t.dataset.open)}">Start focus</button><button data-skip="${esc(t.dataset.open)}">Skip</button></div>`); }
+    else if (d && ev.target === t) { d.hidden = true; }
+  } else if (t.dataset.jump) document.getElementById("tile-" + t.dataset.jump)?.scrollIntoView({ behavior: "smooth" });
+  else if (t.dataset.miss) {
+    const inp = document.querySelector(`[data-miss-input="${CSS.escape(t.dataset.miss)}"]`); const note = inp.value.trim(); if (!note) return;
+    await api("POST", "/study/log", { kind: "miss", course: t.dataset.miss, note }); inp.value = ""; refresh();
+  }
+});
+document.addEventListener("change", (ev) => {
+  const k = ev.target.dataset && ev.target.dataset.check; if (!k) return;
+  const c = load(CHECKS, {}); c[k] = ev.target.checked; store(CHECKS, c);
+});
+$("free").onclick = () => { if (timer && !confirm("Replace the timer that's running?")) return openFocus(); startFocus(null, "free"); };
+$("refresh").onclick = async () => { const b = $("refresh"); b.disabled = true; try { await refresh(); } finally { b.disabled = false; } };
+$("gate-form").onsubmit = (ev) => { ev.preventDefault(); setToken($("gate-token").value.trim()); $("gate-token").value = ""; refresh(); };
+
+// a running block's countdown on the Now card, and a refresh every 5 minutes (the calendar syncs every 30)
+setInterval(() => { if (!data || !$("focus").hidden) return; const el = $("now-left"); if (!el) return;
+  const b = blocks().find((x) => x.s <= new Date() && new Date() < x.e && x.course); if (b) el.textContent = clock((b.e - new Date()) / 1000); }, 1000);
+setInterval(() => { if ($("focus").hidden && $("finish").hidden) refresh(); }, 5 * 60e3);
+
+timer = load(TIMER, null);
+refresh().then(() => { if (timer) openFocus(); });
+</script>
+</body>
+</html>

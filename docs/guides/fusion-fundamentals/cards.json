@@ -1,0 +1,1297 @@
+{
+ "source": {
+  "kind": "chat",
+  "course": null,
+  "ref": "guide fusion-fundamentals",
+  "link": null
+ },
+ "cards": [
+  {
+   "note_type": "M-Basic",
+   "deck": "Core",
+   "fields": {
+    "Front": "Where D–T fusion's 17.6 MeV comes from",
+    "Back": "The rest-mass difference: \\((m_D+m_T-m_\\alpha-m_n)c^2\\)",
+    "SpeakFront": "where the seventeen point six M e V of D T fusion comes from",
+    "SpeakBack": "the rest mass difference: deuteron plus triton minus alpha minus neutron masses, times c squared",
+    "Elaboration": "CODATA rest energies: 1875.613 + 2808.921 − 3727.379 − 939.565 = 17.59 MeV.",
+    "Source": "Fusion guide p. 3, §1.1 Seventeen and a half MeV from a mass difference",
+    "SourceLink": "{doc}"
+   },
+   "tags": [
+    "topic::nuclear::fusion",
+    "topic::nuclear::mass-energy",
+    "principle::conservation-of-mass-energy",
+    "type::fundamental",
+    "src::guide::fusion-fundamentals::s1"
+   ],
+   "mode": "audio",
+   "checks": [
+    {
+     "quantity": "(deuteron mass + triton mass - alpha particle mass - neutron mass) * speed of light in vacuum**2",
+     "value": "17.59 MeV",
+     "tolerance": "0.5%"
+    }
+   ]
+  },
+  {
+   "note_type": "M-Basic",
+   "deck": "Core",
+   "fields": {
+    "Front": "Which D–T product heats a magnetically confined plasma?",
+    "Back": "The 3.5 MeV alpha",
+    "SpeakFront": "which product of D T fusion heats a magnetically confined plasma",
+    "SpeakBack": "the three point five M e V alpha particle",
+    "Elaboration": "It is charged, so the field holds it while it slows; the neutral 14.1 MeV neutron leaves at once and heats the wall.",
+    "Source": "Fusion guide p. 3, §1.2 Why the neutron takes four fifths",
+    "SourceLink": "{doc}"
+   },
+   "tags": [
+    "topic::plasma::fusion",
+    "topic::nuclear::fusion",
+    "type::fundamental",
+    "src::guide::fusion-fundamentals::s1"
+   ],
+   "mode": "audio",
+   "checks": []
+  },
+  {
+   "note_type": "M-Estimate",
+   "deck": "Core",
+   "fields": {
+    "Question": "D–T fusion vs U-235 fission: energy per kilogram of fuel (ratio)",
+    "Answer": "\\(\\approx4\\): fusion is about four times higher",
+    "Anchor": "\\(3.4\\times10^{14}\\) J/kg ÷ (200 MeV / 235 u \\(=8.2\\times10^{13}\\) J/kg)",
+    "SpeakQuestion": "D T fusion versus uranium 235 fission, energy per kilogram of fuel, as a ratio",
+    "SpeakAnswer": "about four; fusion is about four times higher",
+    "Source": "Fusion guide p. 4, §1.3 Per kilogram",
+    "SourceLink": "{doc}"
+   },
+   "tags": [
+    "topic::metrology::orders-of-magnitude",
+    "topic::nuclear::fusion",
+    "type::anchor",
+    "src::guide::fusion-fundamentals::s1"
+   ],
+   "mode": "audio",
+   "checks": [
+    {
+     "quantity": "(17.6 MeV / (deuteron mass + triton mass)) / (200 MeV / (235 * atomic mass constant))",
+     "value": "4.1",
+     "tolerance": "3%"
+    }
+   ]
+  },
+  {
+   "note_type": "M-Estimate",
+   "deck": "Core",
+   "fields": {
+    "Question": "D–T fusions per second for 1 W of fusion power",
+    "Answer": "\\(\\approx3.5\\times10^{11}\\) per second",
+    "Anchor": "1 W ÷ (17.6 MeV × \\(1.6\\times10^{-13}\\) J/MeV)",
+    "SpeakQuestion": "D T fusions per second for one watt of fusion power",
+    "SpeakAnswer": "about three point five times ten to the eleven per second",
+    "Source": "Fusion guide p. 4, §1.3 Per kilogram",
+    "SourceLink": "{doc}"
+   },
+   "tags": [
+    "topic::metrology::orders-of-magnitude",
+    "topic::nuclear::fusion",
+    "type::anchor",
+    "src::guide::fusion-fundamentals::s1"
+   ],
+   "mode": "audio",
+   "checks": [
+    {
+     "quantity": "1 W / (17.6 MeV)",
+     "value": "3.55e11 1/s",
+     "tolerance": "3%"
+    }
+   ]
+  },
+  {
+   "note_type": "M-Estimate",
+   "deck": "Core",
+   "fields": {
+    "Question": "Coulomb barrier between D and T at the distance their surfaces touch",
+    "Answer": "\\(\\approx0.44\\) MeV",
+    "Anchor": "1.44 MeV·fm ÷ 3.24 fm, with \\(R=1.2\\,A^{1/3}\\) fm for each nucleus",
+    "SpeakQuestion": "the Coulomb barrier between a deuteron and a triton at the distance their surfaces touch",
+    "SpeakAnswer": "about zero point four four M e V",
+    "Source": "Fusion guide p. 4, §2.1 The Coulomb barrier",
+    "SourceLink": "{doc}"
+   },
+   "tags": [
+    "topic::nuclear::fusion",
+    "topic::metrology::orders-of-magnitude",
+    "type::anchor",
+    "src::guide::fusion-fundamentals::s2"
+   ],
+   "mode": "audio",
+   "checks": [
+    {
+     "quantity": "elementary_charge**2 / (4 * pi * vacuum electric permittivity * 3.24 fm)",
+     "value": "0.444 MeV",
+     "tolerance": "3%"
+    }
+   ]
+  },
+  {
+   "note_type": "M-Basic",
+   "deck": "Core",
+   "fields": {
+    "Front": "Gamow energy \\(E_G\\) of two nuclei (reduced mass \\(m_r\\), charges \\(Z_1, Z_2\\))",
+    "Back": "\\(E_G=2m_rc^2(\\pi\\alpha Z_1Z_2)^2\\)",
+    "SpeakFront": "the Gamow energy of two nuclei with reduced mass m r and charges Z 1 and Z 2",
+    "SpeakBack": "E G equals two m r c squared times the quantity pi alpha Z 1 Z 2, squared",
+    "Elaboration": "Tunneling through the Coulomb barrier at energy \\(E\\) goes as \\(e^{-\\sqrt{E_G/E}}\\); for D–T, \\(E_G\\approx1180\\) keV.",
+    "Source": "Fusion guide p. 4, §2.2 Tunneling and the Gamow peak",
+    "SourceLink": "{doc}"
+   },
+   "tags": [
+    "topic::nuclear::fusion",
+    "topic::physics::quantum::scattering",
+    "type::formula",
+    "src::guide::fusion-fundamentals::s2"
+   ],
+   "mode": "audio",
+   "checks": []
+  },
+  {
+   "note_type": "M-Basic",
+   "deck": "Core",
+   "fields": {
+    "Front": "Gamow-peak energy \\(E_0\\) for a Maxwellian plasma at temperature \\(T\\)",
+    "Back": "\\(E_0=\\left(E_GT^2/4\\right)^{1/3}\\)",
+    "SpeakFront": "the Gamow peak energy for a Maxwellian plasma at temperature T",
+    "SpeakBack": "E zero equals the cube root of E G times T squared over four",
+    "Elaboration": "Maximize \\(-E/T-\\sqrt{E_G/E}\\): set its derivative \\(-1/T+\\tfrac12\\sqrt{E_G}E^{-3/2}\\) to zero.",
+    "Source": "Fusion guide p. 4, §2.2 Tunneling and the Gamow peak",
+    "SourceLink": "{doc}"
+   },
+   "tags": [
+    "topic::nuclear::fusion",
+    "topic::plasma::fusion",
+    "type::result",
+    "src::guide::fusion-fundamentals::s2"
+   ],
+   "mode": "audio",
+   "checks": []
+  },
+  {
+   "note_type": "M-Basic",
+   "deck": "Core",
+   "fields": {
+    "Front": "Why fusions in a thermal plasma come from a narrow band of energies (the Gamow peak)",
+    "Back": "Tunneling probability rises with energy while the Maxwellian tail falls; their product peaks",
+    "SpeakFront": "why fusions in a thermal plasma come from a narrow band of energies, the Gamow peak",
+    "SpeakBack": "tunneling probability rises with energy while the Maxwellian tail falls, so their product peaks",
+    "Elaboration": "Below the peak, nuclei can't tunnel; above it, there are too few of them.",
+    "Source": "Fusion guide p. 4, §2.2 Tunneling and the Gamow peak",
+    "SourceLink": "{doc}"
+   },
+   "tags": [
+    "topic::nuclear::fusion",
+    "topic::plasma::fusion",
+    "topic::physics::quantum::scattering",
+    "type::fundamental",
+    "src::guide::fusion-fundamentals::s2"
+   ],
+   "mode": "audio",
+   "checks": []
+  },
+  {
+   "note_type": "M-Estimate",
+   "deck": "Core",
+   "fields": {
+    "Question": "Energy at which most D–T fusions happen in a 10 keV plasma",
+    "Answer": "\\(\\approx31\\) keV, about \\(3T\\)",
+    "Anchor": "\\(E_0=(E_GT^2/4)^{1/3}\\) with \\(E_G=1182\\) keV",
+    "SpeakQuestion": "the energy at which most D T fusions happen in a ten k e V plasma",
+    "SpeakAnswer": "about thirty one k e V, roughly three times the temperature",
+    "Source": "Fusion guide p. 4, §2.2 Tunneling and the Gamow peak",
+    "SourceLink": "{doc}"
+   },
+   "tags": [
+    "topic::nuclear::fusion",
+    "topic::plasma::fusion",
+    "type::anchor",
+    "src::guide::fusion-fundamentals::s2"
+   ],
+   "mode": "audio",
+   "checks": [
+    {
+     "quantity": "(1182 keV * (10 keV)**2 / 4)**(1/3)",
+     "value": "30.9 keV",
+     "tolerance": "2%"
+    }
+   ]
+  },
+  {
+   "note_type": "M-Basic",
+   "deck": "Core",
+   "fields": {
+    "Front": "D–T reactivity \\(\\langle\\sigma v\\rangle\\) at 10 keV (m³/s, 2 sig figs)",
+    "Back": "\\(1.1\\times10^{-22}\\) m³/s",
+    "SpeakFront": "the D T reactivity, sigma v averaged, at ten k e V, in cubic meters per second, to two significant figures",
+    "SpeakBack": "one point one times ten to the minus twenty two cubic meters per second",
+    "Elaboration": "NRL Plasma Formulary 2023, p. 45 (\\(1.1\\times10^{-16}\\) cm³/s).",
+    "Source": "Fusion guide p. 5, §2.3 Reactivity",
+    "SourceLink": "{doc}"
+   },
+   "tags": [
+    "topic::plasma::fusion",
+    "topic::nuclear::fusion",
+    "type::anchor",
+    "src::guide::fusion-fundamentals::s2"
+   ],
+   "mode": "audio",
+   "checks": [
+    {
+     "quantity": "d-t reactivity at 10 keV",
+     "value": "1.1e-22 m^3/s",
+     "tolerance": "1%"
+    }
+   ]
+  },
+  {
+   "note_type": "M-Basic",
+   "deck": "Core",
+   "fields": {
+    "Front": "How D–T reactivity \\(\\langle\\sigma v\\rangle\\) scales with \\(T\\) between 10 and 20 keV",
+    "Back": "\\(\\propto T^2\\) (about \\(T^{1.9}\\))",
+    "SpeakFront": "how the D T reactivity scales with temperature between ten and twenty k e V",
+    "SpeakBack": "as T squared, about T to the one point nine",
+    "Elaboration": "That's why the ignition triple product \\(12T^2/\\langle\\sigma v\\rangle E_\\alpha\\) is nearly flat there.",
+    "Source": "Fusion guide p. 5, §2.3 Reactivity",
+    "SourceLink": "{doc}"
+   },
+   "tags": [
+    "topic::plasma::fusion",
+    "topic::nuclear::fusion",
+    "type::result",
+    "src::guide::fusion-fundamentals::s2"
+   ],
+   "mode": "audio",
+   "checks": []
+  },
+  {
+   "note_type": "M-Estimate",
+   "deck": "Core",
+   "fields": {
+    "Question": "D–T vs D–D reactivity at 10 keV (ratio)",
+    "Answer": "\\(\\approx90\\)",
+    "Anchor": "\\(1.1\\times10^{-22}\\) ÷ \\(1.2\\times10^{-24}\\) m³/s (NRL p. 45)",
+    "SpeakQuestion": "D T versus D D reactivity at ten k e V, as a ratio",
+    "SpeakAnswer": "about ninety",
+    "Source": "Fusion guide p. 5, §2.3 Reactivity",
+    "SourceLink": "{doc}"
+   },
+   "tags": [
+    "topic::plasma::fusion",
+    "topic::nuclear::fusion",
+    "type::anchor",
+    "src::guide::fusion-fundamentals::s2"
+   ],
+   "mode": "audio",
+   "checks": [
+    {
+     "quantity": "d-t reactivity at 10 keV / d-d reactivity at 10 keV",
+     "value": "92",
+     "tolerance": "3%"
+    }
+   ]
+  },
+  {
+   "note_type": "M-Estimate",
+   "deck": "Core",
+   "fields": {
+    "Question": "Debye length in a 10 keV, \\(10^{20}\\) m⁻³ plasma",
+    "Answer": "\\(\\approx70\\) µm",
+    "Anchor": "\\(7430\\sqrt{T_e[\\text{eV}]/n_e[\\text{m}^{-3}]}\\) m \\(=7430\\sqrt{10^{-16}}\\)",
+    "SpeakQuestion": "the Debye length in a ten k e V plasma of density ten to the twenty per cubic meter",
+    "SpeakAnswer": "about seventy micrometers",
+    "Source": "Fusion guide p. 6, §3 A fusion plasma in numbers",
+    "SourceLink": "{doc}"
+   },
+   "tags": [
+    "topic::plasma::fundamentals",
+    "type::anchor",
+    "src::guide::fusion-fundamentals::s3"
+   ],
+   "mode": "audio",
+   "checks": [
+    {
+     "quantity": "sqrt(vacuum electric permittivity * 10 keV / (1e20 / m**3 * elementary_charge**2))",
+     "value": "7.43e-5 m",
+     "tolerance": "3%"
+    }
+   ]
+  },
+  {
+   "note_type": "M-Estimate",
+   "deck": "Core",
+   "fields": {
+    "Question": "Electron plasma frequency at \\(10^{20}\\) m⁻³",
+    "Answer": "\\(\\approx90\\) GHz",
+    "Anchor": "\\(8.98\\sqrt{n_e}\\) Hz \\(=8.98\\times10^{10}\\) Hz",
+    "SpeakQuestion": "the electron plasma frequency at a density of ten to the twenty per cubic meter",
+    "SpeakAnswer": "about ninety gigahertz",
+    "Source": "Fusion guide p. 6, §3 A fusion plasma in numbers",
+    "SourceLink": "{doc}"
+   },
+   "tags": [
+    "topic::plasma::fundamentals",
+    "topic::plasma::waves",
+    "type::anchor",
+    "src::guide::fusion-fundamentals::s3"
+   ],
+   "mode": "audio",
+   "checks": [
+    {
+     "quantity": "sqrt(1e20 / m**3 * elementary_charge**2 / (vacuum electric permittivity * electron mass)) / (2 * pi)",
+     "value": "8.98e10 Hz",
+     "tolerance": "2%"
+    }
+   ]
+  },
+  {
+   "note_type": "M-Estimate",
+   "deck": "Core",
+   "fields": {
+    "Question": "Gyroradius of a 3.5 MeV fusion alpha in a 5.3 T field",
+    "Answer": "\\(\\approx5\\) cm",
+    "Anchor": "\\(r=\\sqrt{2mE}/qB\\) with \\(q=2e\\)",
+    "SpeakQuestion": "the gyroradius of a three point five M e V fusion alpha in a five point three tesla field",
+    "SpeakAnswer": "about five centimeters",
+    "Source": "Fusion guide p. 6, §3 A fusion plasma in numbers",
+    "SourceLink": "{doc}"
+   },
+   "tags": [
+    "topic::plasma::fundamentals",
+    "topic::plasma::fusion",
+    "type::anchor",
+    "src::guide::fusion-fundamentals::s3"
+   ],
+   "mode": "audio",
+   "checks": [
+    {
+     "quantity": "sqrt(2 * 3.5 MeV * alpha particle mass) / (2 * elementary_charge * 5.3 T)",
+     "value": "0.051 m",
+     "tolerance": "3%"
+    }
+   ]
+  },
+  {
+   "note_type": "M-Estimate",
+   "deck": "Core",
+   "fields": {
+    "Question": "Beta of a \\(10^{20}\\) m⁻³, 10 keV plasma in a 5.3 T field",
+    "Answer": "\\(\\approx3\\%\\)",
+    "Anchor": "\\(2nT\\approx3.2\\times10^5\\) Pa over \\(B^2/2\\mu_0\\approx1.1\\times10^7\\) Pa",
+    "SpeakQuestion": "the beta of a plasma at ten to the twenty per cubic meter and ten k e V in a five point three tesla field",
+    "SpeakAnswer": "about three percent",
+    "Source": "Fusion guide p. 6, §3 A fusion plasma in numbers",
+    "SourceLink": "{doc}"
+   },
+   "tags": [
+    "topic::plasma::magnetic-confinement",
+    "topic::plasma::fundamentals",
+    "type::anchor",
+    "src::guide::fusion-fundamentals::s3"
+   ],
+   "mode": "audio",
+   "checks": [
+    {
+     "quantity": "2 * 1e20 / m**3 * 10 keV / ((5.3 T)**2 / (2 * mu_0))",
+     "value": "0.0287",
+     "tolerance": "3%"
+    }
+   ]
+  },
+  {
+   "note_type": "M-Basic",
+   "deck": "Core",
+   "fields": {
+    "Front": "Fusion power density of a 50/50 D–T plasma (electron density \\(n\\), energy per reaction \\(E_f\\))",
+    "Back": "\\(P=\\tfrac14n^2\\langle\\sigma v\\rangle E_f\\)",
+    "SpeakFront": "the fusion power density of a fifty fifty D T plasma with electron density n and energy per reaction E f",
+    "SpeakBack": "P equals one quarter n squared sigma v E f",
+    "Elaboration": "\\(n_D=n_T=n/2\\), so the reaction rate per volume is \\(n_Dn_T\\langle\\sigma v\\rangle=\\tfrac14n^2\\langle\\sigma v\\rangle\\).",
+    "Source": "Fusion guide p. 7, §4.1 The four powers",
+    "SourceLink": "{doc}"
+   },
+   "tags": [
+    "topic::plasma::fusion",
+    "type::formula",
+    "src::guide::fusion-fundamentals::s4"
+   ],
+   "mode": "audio",
+   "checks": []
+  },
+  {
+   "note_type": "M-Estimate",
+   "deck": "Core",
+   "fields": {
+    "Question": "D–T fusion power density at \\(10^{20}\\) m⁻³ and 10 keV",
+    "Answer": "\\(\\approx0.8\\) MW/m³",
+    "Anchor": "\\(\\tfrac14n^2\\langle\\sigma v\\rangle E_f\\) with \\(\\langle\\sigma v\\rangle=1.1\\times10^{-22}\\) m³/s, \\(E_f=17.6\\) MeV",
+    "SpeakQuestion": "the D T fusion power density at ten to the twenty per cubic meter and ten k e V",
+    "SpeakAnswer": "about zero point eight megawatts per cubic meter",
+    "Source": "Fusion guide p. 7, §4.1 The four powers",
+    "SourceLink": "{doc}"
+   },
+   "tags": [
+    "topic::plasma::fusion",
+    "topic::metrology::orders-of-magnitude",
+    "type::anchor",
+    "src::guide::fusion-fundamentals::s4"
+   ],
+   "mode": "audio",
+   "checks": [
+    {
+     "quantity": "(1e20 / m**3)**2 / 4 * d-t reactivity at 10 keV * 17.6 MeV",
+     "value": "7.75e5 W/m^3",
+     "tolerance": "3%"
+    }
+   ]
+  },
+  {
+   "note_type": "M-Basic",
+   "deck": "Core",
+   "fields": {
+    "Front": "Fraction of D–T fusion power that stays in a magnetically confined plasma",
+    "Back": "\\(1/5\\) (the alphas' share)",
+    "SpeakFront": "the fraction of D T fusion power that stays in a magnetically confined plasma",
+    "SpeakBack": "one fifth, the alpha particles' share",
+    "Elaboration": "\\(3.5/17.6\\); the neutrons' four fifths leave for the wall.",
+    "Source": "Fusion guide p. 7, §4.1 The four powers",
+    "SourceLink": "{doc}"
+   },
+   "tags": [
+    "topic::plasma::fusion",
+    "topic::nuclear::fusion",
+    "type::result",
+    "src::guide::fusion-fundamentals::s4"
+   ],
+   "mode": "audio",
+   "checks": [
+    {
+     "quantity": "d-t alpha particle energy / d-t fusion energy release",
+     "value": "0.2",
+     "tolerance": "2%"
+    }
+   ]
+  },
+  {
+   "note_type": "M-Basic",
+   "deck": "Core",
+   "fields": {
+    "Front": "Bremsstrahlung power density of a hydrogen plasma (SI, \\(T_e\\) in keV)",
+    "Back": "\\(P_{\\rm br}\\approx5.3\\times10^{-37}\\,n_e^2\\sqrt{T_e}\\) W/m³",
+    "SpeakFront": "the bremsstrahlung power density of a hydrogen plasma, in S I units with T e in k e V",
+    "SpeakBack": "about five point three times ten to the minus thirty seven, times n e squared, times the square root of T e, watts per cubic meter",
+    "Elaboration": "NRL Formulary p. 58 gives \\(1.69\\times10^{-32}N_e\\sqrt{T_e}\\sum Z^2N_Z\\) W/cm³ in cgs and eV; scales as \\(Z^2\\).",
+    "Source": "Fusion guide p. 7, §4.1 The four powers",
+    "SourceLink": "{doc}"
+   },
+   "tags": [
+    "topic::plasma::fusion",
+    "topic::plasma::fundamentals",
+    "type::formula",
+    "src::guide::fusion-fundamentals::s4"
+   ],
+   "mode": "audio",
+   "checks": [
+    {
+     "quantity": "1.69e-38 W * m**3 * sqrt(1000)",
+     "value": "5.34e-37 W*m^3",
+     "tolerance": "1%"
+    }
+   ]
+  },
+  {
+   "note_type": "M-Basic",
+   "deck": "Core",
+   "fields": {
+    "Front": "Ideal ignition temperature of D–T: where alpha heating equals bremsstrahlung (keV)",
+    "Back": "\\(\\approx4.5\\) keV",
+    "SpeakFront": "the ideal ignition temperature of D T, where alpha heating equals bremsstrahlung, in k e V",
+    "SpeakBack": "about four and a half k e V",
+    "Elaboration": "Below it no confinement helps: radiation escapes any magnetic bottle faster than alphas heat.",
+    "Source": "Fusion guide p. 7, §4.2 Ideal ignition temperature",
+    "SourceLink": "{doc}"
+   },
+   "tags": [
+    "topic::plasma::fusion",
+    "type::anchor",
+    "src::guide::fusion-fundamentals::s4"
+   ],
+   "mode": "audio",
+   "checks": [
+    {
+     "quantity": "4 * 5.34e-37 W * m**3 * sqrt(4.46) / (3.54 MeV)",
+     "value": "7.95e-24 m^3/s",
+     "tolerance": "2%"
+    }
+   ]
+  },
+  {
+   "note_type": "M-Basic",
+   "deck": "Core",
+   "fields": {
+    "Front": "Energy confinement time \\(\\tau_E\\) (definition)",
+    "Back": "\\(\\tau_E=W/P_{\\rm loss}\\): stored plasma energy over the rate it leaks",
+    "SpeakFront": "the energy confinement time tau E, definition",
+    "SpeakBack": "tau E equals the stored plasma energy W divided by the loss power",
+    "Elaboration": "An RC time constant for heat; for a plasma \\(W=3nT\\) (\\(\\tfrac32nT\\) each for electrons and ions).",
+    "Source": "Fusion guide p. 7, §4.3 Gain",
+    "SourceLink": "{doc}"
+   },
+   "tags": [
+    "topic::plasma::fusion",
+    "type::definition",
+    "src::guide::fusion-fundamentals::s4"
+   ],
+   "mode": "audio",
+   "checks": []
+  },
+  {
+   "note_type": "M-Basic",
+   "deck": "Core",
+   "fields": {
+    "Front": "Alphas' share \\(f_\\alpha\\) of a D–T plasma's total heating, at gain \\(Q\\)",
+    "Back": "\\(f_\\alpha=\\dfrac{Q/5}{Q/5+1}\\)",
+    "SpeakFront": "the alpha particles' share of a D T plasma's total heating, at gain Q",
+    "SpeakBack": "f alpha equals Q over five, divided by Q over five plus one",
+    "Elaboration": "\\(P_\\alpha=P_{\\rm fus}/5=QP_{\\rm heat}/5\\). \\(Q=1\\to\\tfrac16\\), \\(Q=10\\to\\tfrac23\\), ignition \\(\\to1\\).",
+    "Source": "Fusion guide p. 7, §4.3 Gain",
+    "SourceLink": "{doc}"
+   },
+   "tags": [
+    "topic::plasma::fusion",
+    "type::formula",
+    "src::guide::fusion-fundamentals::s4"
+   ],
+   "mode": "audio",
+   "checks": []
+  },
+  {
+   "note_type": "M-Basic",
+   "deck": "Core",
+   "fields": {
+    "Front": "Burning plasma (definition in terms of the gain \\(Q\\))",
+    "Back": "\\(Q\\ge5\\): alpha heating at least equals external heating",
+    "SpeakFront": "a burning plasma, defined in terms of the gain Q",
+    "SpeakBack": "Q of five or more, where alpha heating at least equals the external heating",
+    "Elaboration": "From \\(f_\\alpha=(Q/5)/(Q/5+1)=\\tfrac12\\) at \\(Q=5\\): the plasma starts steering its own temperature.",
+    "Source": "Fusion guide p. 7, §4.3 Gain",
+    "SourceLink": "{doc}"
+   },
+   "tags": [
+    "topic::plasma::fusion",
+    "type::definition",
+    "src::guide::fusion-fundamentals::s4"
+   ],
+   "mode": "audio",
+   "checks": []
+  },
+  {
+   "note_type": "M-Basic",
+   "deck": "Core",
+   "fields": {
+    "Front": "NIF's December 2022 shot: target gain (fusion yield ÷ laser energy on target)",
+    "Back": "\\(\\approx1.5\\) (3.15 MJ out, 2.05 MJ in)",
+    "SpeakFront": "NIF's December twenty twenty two shot, target gain: fusion yield divided by laser energy on target",
+    "SpeakBack": "about one point five; three point one five megajoules out for two point zero five in",
+    "Elaboration": "Target gain, not wall-plug: the lasers drew far more than 2.05 MJ from the grid.",
+    "Source": "Fusion guide p. 7, §4.3 Gain",
+    "SourceLink": "{doc}"
+   },
+   "tags": [
+    "topic::plasma::fusion",
+    "type::anchor",
+    "src::guide::fusion-fundamentals::s4"
+   ],
+   "mode": "audio",
+   "checks": [
+    {
+     "quantity": "nif target gain shot fusion yield / nif target gain shot laser energy",
+     "value": "1.54",
+     "tolerance": "2%"
+    }
+   ]
+  },
+  {
+   "note_type": "M-Error",
+   "deck": "Core",
+   "fields": {
+    "Situation": "Reading a fusion gain figure (NIF's, a startup's \\(Q\\))",
+    "Trap": "Taking a target or scientific gain as net electricity",
+    "Fix": "Ask which \\(Q\\): fusion out over heating delivered to the fuel, or electricity out over electricity in",
+    "Why": "Every conversion efficiency in the plant sits between the two.",
+    "SpeakSituation": "reading a fusion gain figure, like NIF's or a startup's Q",
+    "SpeakFix": "ask which Q: fusion out over heating delivered to the fuel, or electricity out over electricity in",
+    "Source": "Fusion guide p. 7, §4.3 Gain",
+    "SourceLink": "{doc}"
+   },
+   "tags": [
+    "topic::plasma::fusion",
+    "type::trap",
+    "src::guide::fusion-fundamentals::s4"
+   ],
+   "mode": "audio",
+   "checks": []
+  },
+  {
+   "note_type": "M-Basic",
+   "deck": "Core",
+   "fields": {
+    "Front": "D–T ignition condition on \\(n\\tau_E\\) (no radiation, \\(W=3nT\\))",
+    "Back": "\\(n\\tau_E\\ge\\dfrac{12\\,T}{\\langle\\sigma v\\rangle E_\\alpha}\\)",
+    "SpeakFront": "the D T ignition condition on n tau E, with no radiation and W equal to three n T",
+    "SpeakBack": "n tau E at least twelve T over sigma v times E alpha",
+    "Elaboration": "Set \\(\\tfrac14n^2\\langle\\sigma v\\rangle E_\\alpha\\ge3nT/\\tau_E\\): alpha heating at least the loss.",
+    "Source": "Fusion guide p. 8, §4.4 Lawson: the triple product",
+    "SourceLink": "{doc}"
+   },
+   "tags": [
+    "topic::plasma::fusion",
+    "type::result",
+    "src::guide::fusion-fundamentals::s4"
+   ],
+   "mode": "audio",
+   "checks": []
+  },
+  {
+   "note_type": "M-Basic",
+   "deck": "Core",
+   "fields": {
+    "Front": "Why the D–T ignition triple product \\(nT\\tau_E\\) barely changes from 10 to 20 keV",
+    "Back": "\\(\\langle\\sigma v\\rangle\\propto T^2\\) there, so \\(12T^2/\\langle\\sigma v\\rangle E_\\alpha\\) is nearly constant",
+    "SpeakFront": "why the D T ignition triple product barely changes from ten to twenty k e V",
+    "SpeakBack": "the reactivity goes as T squared there, so twelve T squared over sigma v E alpha is nearly constant",
+    "Elaboration": "That's what makes the triple product a single figure of merit, about \\(3\\times10^{21}\\) keV·s/m³.",
+    "Source": "Fusion guide p. 8, §4.4 Lawson: the triple product",
+    "SourceLink": "{doc}"
+   },
+   "tags": [
+    "topic::plasma::fusion",
+    "type::fundamental",
+    "src::guide::fusion-fundamentals::s4"
+   ],
+   "mode": "audio",
+   "checks": []
+  },
+  {
+   "note_type": "M-Estimate",
+   "deck": "Core",
+   "fields": {
+    "Question": "Energy confinement time needed for D–T ignition at \\(10^{20}\\) m⁻³ and 15 keV",
+    "Answer": "\\(\\approx2\\) s",
+    "Anchor": "\\(3\\times10^{21}\\) keV·s/m³ ÷ (\\(10^{20}\\) m⁻³ × 15 keV)",
+    "SpeakQuestion": "the energy confinement time needed for D T ignition at ten to the twenty per cubic meter and fifteen k e V",
+    "SpeakAnswer": "about two seconds",
+    "Source": "Fusion guide p. 8, §4.4 Lawson: the triple product",
+    "SourceLink": "{doc}"
+   },
+   "tags": [
+    "topic::plasma::fusion",
+    "topic::metrology::orders-of-magnitude",
+    "type::anchor",
+    "src::guide::fusion-fundamentals::s4"
+   ],
+   "mode": "audio",
+   "checks": [
+    {
+     "quantity": "d-t ignition triple product / (1e20 / m**3 * 15 keV)",
+     "value": "2.0 s",
+     "tolerance": "10%"
+    }
+   ]
+  },
+  {
+   "note_type": "M-Error",
+   "deck": "Core",
+   "fields": {
+    "Situation": "Comparing D–T Lawson values from two books (\\(1.5\\times10^{21}\\) vs \\(8\\times10^{21}\\) keV·s/m³)",
+    "Trap": "Treating the gap as a disagreement about the physics",
+    "Fix": "Check what each assumes: \\(Q=1\\) or ignition, radiation, which \\(T\\), \\(W=3nT\\) or \\(\\tfrac32nT\\), profiles; or derive yours",
+    "Why": "Each answers a different question; the definition is the only safe comparison.",
+    "SpeakSituation": "comparing D T Lawson values from two books that differ by a factor of five",
+    "SpeakFix": "check what each assumes, break even or ignition, radiation, temperature, and the stored energy, or derive it yourself",
+    "Source": "Fusion guide p. 8, §4.4 Lawson: the triple product",
+    "SourceLink": "{doc}"
+   },
+   "tags": [
+    "topic::plasma::fusion",
+    "type::trap",
+    "src::guide::fusion-fundamentals::s4"
+   ],
+   "mode": "audio",
+   "checks": []
+  },
+  {
+   "note_type": "M-Basic",
+   "deck": "Core",
+   "fields": {
+    "Front": "Tokamak safety factor \\(q\\) (meaning)",
+    "Back": "Toroidal transits a field line makes per poloidal transit",
+    "SpeakFront": "the tokamak safety factor q, what it means",
+    "SpeakBack": "the number of times a field line goes around the long way per trip around the short way",
+    "Elaboration": "Low \\(q\\) means too much plasma current for the field, which drives the kink instability.",
+    "Source": "Fusion guide p. 8, §5.1 Why the field must twist",
+    "SourceLink": "{doc}"
+   },
+   "tags": [
+    "topic::plasma::magnetic-confinement",
+    "type::definition",
+    "src::guide::fusion-fundamentals::s5"
+   ],
+   "mode": "audio",
+   "checks": []
+  },
+  {
+   "note_type": "M-Basic",
+   "deck": "Core",
+   "fields": {
+    "Front": "How a stellarator twists its field lines",
+    "Back": "With shaped external coils; no plasma current needed",
+    "SpeakFront": "how a stellarator twists its field lines",
+    "SpeakBack": "with shaped external coils, so it needs no plasma current",
+    "Elaboration": "A tokamak twists them with a mega-amp current in the plasma itself, driven like a transformer's secondary.",
+    "Source": "Fusion guide p. 8, §5.1 Why the field must twist",
+    "SourceLink": "{doc}"
+   },
+   "tags": [
+    "topic::plasma::magnetic-confinement",
+    "type::fundamental",
+    "src::guide::fusion-fundamentals::s5"
+   ],
+   "mode": "audio",
+   "checks": []
+  },
+  {
+   "note_type": "M-Basic",
+   "deck": "Core",
+   "fields": {
+    "Front": "Why a stellarator avoids current-driven disruptions",
+    "Back": "It has no large plasma current to lose",
+    "SpeakFront": "why a stellarator avoids current driven disruptions",
+    "SpeakBack": "it has no large plasma current to lose",
+    "Elaboration": "Its rotational transform comes from the coils, not from current in the plasma.",
+    "Source": "Fusion guide p. 8, §5.1 Why the field must twist",
+    "SourceLink": "{doc}"
+   },
+   "tags": [
+    "topic::plasma::stability",
+    "topic::plasma::magnetic-confinement",
+    "type::fundamental",
+    "src::guide::fusion-fundamentals::s5"
+   ],
+   "mode": "audio",
+   "checks": []
+  },
+  {
+   "note_type": "M-Basic",
+   "deck": "Core",
+   "fields": {
+    "Front": "Greenwald density limit, practical units (\\(I_p\\) in MA, \\(a\\) in m)",
+    "Back": "\\(n_G=\\dfrac{I_p}{\\pi a^2}\\) in \\(10^{20}\\) m⁻³",
+    "SpeakFront": "the Greenwald density limit in practical units, plasma current in mega amps and minor radius in meters",
+    "SpeakBack": "n G equals I p over pi a squared, in units of ten to the twenty per cubic meter",
+    "Elaboration": "Empirical (IAEA Fusion Physics p. 931). ITER: \\(15/(\\pi\\cdot2^2)\\approx1.2\\times10^{20}\\) m⁻³.",
+    "Source": "Fusion guide p. 9, §5.2 The three limits a tokamak lives under",
+    "SourceLink": "{doc}"
+   },
+   "tags": [
+    "topic::plasma::stability",
+    "topic::plasma::magnetic-confinement",
+    "type::formula",
+    "src::guide::fusion-fundamentals::s5"
+   ],
+   "mode": "audio",
+   "checks": []
+  },
+  {
+   "note_type": "M-Basic",
+   "deck": "Core",
+   "fields": {
+    "Front": "How tokamak fusion power density scales with field \\(B\\) at fixed \\(\\beta\\) and \\(T\\)",
+    "Back": "\\(\\propto B^4\\) (\\(\\propto\\beta^2B^4\\))",
+    "SpeakFront": "how tokamak fusion power density scales with the field B at fixed beta and temperature",
+    "SpeakBack": "as B to the fourth; beta squared B to the fourth",
+    "Elaboration": "Doubling \\(B\\) at fixed beta multiplies the power density by 16.",
+    "Source": "Fusion guide p. 9, §5.3 Why a stronger magnet shrinks the machine",
+    "SourceLink": "{doc}"
+   },
+   "tags": [
+    "topic::plasma::magnetic-confinement",
+    "topic::plasma::fusion",
+    "type::result",
+    "src::guide::fusion-fundamentals::s5"
+   ],
+   "mode": "audio",
+   "checks": []
+  },
+  {
+   "note_type": "M-Basic",
+   "deck": "Core",
+   "fields": {
+    "Front": "Why fusion power density goes as \\(B^4\\) at fixed \\(\\beta\\)",
+    "Back": "Pressure \\(nT\\propto\\beta B^2\\), and power density \\(\\propto(nT)^2\\langle\\sigma v\\rangle/T^2\\)",
+    "SpeakFront": "why fusion power density goes as B to the fourth at fixed beta",
+    "SpeakBack": "pressure goes as beta B squared, and power density goes as pressure squared times sigma v over T squared",
+    "Elaboration": "Beta caps the pressure a given field can hold, and the reaction rate goes as density squared.",
+    "Source": "Fusion guide p. 9, §5.3 Why a stronger magnet shrinks the machine",
+    "SourceLink": "{doc}"
+   },
+   "tags": [
+    "topic::plasma::magnetic-confinement",
+    "topic::plasma::fusion",
+    "type::fundamental",
+    "src::guide::fusion-fundamentals::s5"
+   ],
+   "mode": "audio",
+   "checks": []
+  },
+  {
+   "note_type": "M-Basic",
+   "deck": "Core",
+   "fields": {
+    "Front": "Why tokamaks run at 10–20 keV, far below D–T's reactivity peak (~50–100 keV)",
+    "Back": "At fixed pressure, power density \\(\\propto\\langle\\sigma v\\rangle/T^2\\), which peaks near 10–20 keV",
+    "SpeakFront": "why tokamaks run at ten to twenty k e V, far below the D T reactivity peak",
+    "SpeakBack": "at fixed pressure, power density goes as sigma v over T squared, which peaks near ten to twenty k e V",
+    "Elaboration": "Hotter means fewer particles for the same pressure, and density counts twice.",
+    "Source": "Fusion guide p. 9, §5.3 Why a stronger magnet shrinks the machine",
+    "SourceLink": "{doc}"
+   },
+   "tags": [
+    "topic::plasma::fusion",
+    "topic::plasma::magnetic-confinement",
+    "type::fundamental",
+    "src::guide::fusion-fundamentals::s5"
+   ],
+   "mode": "audio",
+   "checks": []
+  },
+  {
+   "note_type": "M-Estimate",
+   "deck": "Core",
+   "fields": {
+    "Question": "Power-density gain from raising \\(B\\) from 5.3 T (ITER) to 12.2 T (SPARC) at fixed \\(\\beta\\)",
+    "Answer": "\\(\\approx28\\times\\)",
+    "Anchor": "\\((12.2/5.3)^4\\)",
+    "SpeakQuestion": "the power density gain from raising the field from five point three tesla, ITER's, to twelve point two, SPARC's, at fixed beta",
+    "SpeakAnswer": "about twenty eight times",
+    "Source": "Fusion guide p. 9, §5.3 Why a stronger magnet shrinks the machine",
+    "SourceLink": "{doc}"
+   },
+   "tags": [
+    "topic::plasma::magnetic-confinement",
+    "topic::plasma::fusion",
+    "type::anchor",
+    "src::guide::fusion-fundamentals::s5"
+   ],
+   "mode": "audio",
+   "checks": [
+    {
+     "quantity": "(12.2 / 5.3)**4",
+     "value": "28",
+     "tolerance": "2%"
+    }
+   ]
+  },
+  {
+   "note_type": "M-Basic",
+   "deck": "Core",
+   "fields": {
+    "Front": "SPARC toroidal field on the plasma axis (T)",
+    "Back": "\\(12.2\\) T",
+    "SpeakFront": "SPARC's toroidal field on the plasma axis, in tesla",
+    "SpeakBack": "twelve point two tesla",
+    "Elaboration": "ITER's is 5.3 T; SPARC is about 3.4 times smaller in major radius (1.85 m vs 6.2 m).",
+    "Source": "Fusion guide p. 9, §5.3 Why a stronger magnet shrinks the machine",
+    "SourceLink": "{doc}"
+   },
+   "tags": [
+    "topic::plasma::magnetic-confinement",
+    "type::anchor",
+    "src::guide::fusion-fundamentals::s5"
+   ],
+   "mode": "audio",
+   "checks": [
+    {
+     "quantity": "sparc toroidal field on axis",
+     "value": "12.2 T",
+     "tolerance": "1%"
+    }
+   ]
+  },
+  {
+   "note_type": "M-Basic",
+   "deck": "Core",
+   "fields": {
+    "Front": "Magnet technology that lets SPARC reach 12 T",
+    "Back": "High-temperature superconducting (REBCO) tape",
+    "SpeakFront": "the magnet technology that lets SPARC reach twelve tesla",
+    "SpeakBack": "high temperature superconducting tape, REBCO",
+    "Elaboration": "It carries current at fields and temperatures where ITER's niobium-tin cannot.",
+    "Source": "Fusion guide p. 9, §5.3 Why a stronger magnet shrinks the machine",
+    "SourceLink": "{doc}"
+   },
+   "tags": [
+    "topic::plasma::magnetic-confinement",
+    "type::fundamental",
+    "src::guide::fusion-fundamentals::s5"
+   ],
+   "mode": "audio",
+   "checks": []
+  },
+  {
+   "note_type": "M-Basic",
+   "deck": "Core",
+   "fields": {
+    "Front": "Inertial confinement's equivalent of the Lawson criterion",
+    "Back": "Areal density \\(\\rho R\\) of the compressed fuel",
+    "SpeakFront": "inertial confinement's equivalent of the Lawson criterion",
+    "SpeakBack": "the areal density, rho R, of the compressed fuel",
+    "Elaboration": "The burn must finish before the pellet flies apart, so \\(\\rho R\\) plays the role of \\(n\\tau_E\\) (IAEA Fusion Physics p. 36).",
+    "Source": "Fusion guide p. 10, §5.4 The other bottles",
+    "SourceLink": "{doc}"
+   },
+   "tags": [
+    "topic::plasma::fusion",
+    "type::fundamental",
+    "src::guide::fusion-fundamentals::s5"
+   ],
+   "mode": "audio",
+   "checks": []
+  },
+  {
+   "note_type": "M-Basic",
+   "deck": "Core",
+   "fields": {
+    "Front": "Why ohmic heating alone can't bring a tokamak to fusion temperatures",
+    "Back": "Plasma resistivity falls as \\(T_e^{-3/2}\\), so ohmic heating stalls at a few keV",
+    "SpeakFront": "why ohmic heating alone can't bring a tokamak to fusion temperatures",
+    "SpeakBack": "plasma resistivity falls as T e to the minus three halves, so ohmic heating stalls at a few k e V",
+    "Elaboration": "Neutral beams and radio-frequency waves supply the rest.",
+    "Source": "Fusion guide p. 10, §6.1 Getting to 10 keV",
+    "SourceLink": "{doc}"
+   },
+   "tags": [
+    "topic::plasma::heating",
+    "topic::plasma::fundamentals",
+    "type::fundamental",
+    "src::guide::fusion-fundamentals::s6"
+   ],
+   "mode": "audio",
+   "checks": []
+  },
+  {
+   "note_type": "M-Basic",
+   "deck": "Core",
+   "fields": {
+    "Front": "How neutral-beam injection delivers energy across a tokamak's magnetic field",
+    "Back": "Fast neutral atoms cross the field unsteered, ionize inside, and slow by collisions",
+    "SpeakFront": "how neutral beam injection delivers energy across a tokamak's magnetic field",
+    "SpeakBack": "fast neutral atoms cross the field unsteered, ionize inside the plasma, and slow down by collisions",
+    "Elaboration": "An ion beam would be deflected by the field before it got in.",
+    "Source": "Fusion guide p. 10, §6.1 Getting to 10 keV",
+    "SourceLink": "{doc}"
+   },
+   "tags": [
+    "topic::plasma::heating",
+    "type::fundamental",
+    "src::guide::fusion-fundamentals::s6"
+   ],
+   "mode": "audio",
+   "checks": []
+  },
+  {
+   "note_type": "M-Estimate",
+   "deck": "Core",
+   "fields": {
+    "Question": "Field at which 170 GHz is the electron cyclotron frequency (ITER's gyrotrons)",
+    "Answer": "\\(\\approx6.1\\) T",
+    "Anchor": "\\(170\\) GHz ÷ \\(28.0\\) GHz/T",
+    "SpeakQuestion": "the field at which one hundred seventy gigahertz is the electron cyclotron frequency, as for ITER's gyrotrons",
+    "SpeakAnswer": "about six point one tesla",
+    "Source": "Fusion guide p. 10, §6.1 Getting to 10 keV",
+    "SourceLink": "{doc}"
+   },
+   "tags": [
+    "topic::plasma::heating",
+    "topic::plasma::fundamentals",
+    "type::anchor",
+    "src::guide::fusion-fundamentals::s6"
+   ],
+   "mode": "audio",
+   "checks": [
+    {
+     "quantity": "2 * pi * 170 GHz * electron mass / elementary_charge",
+     "value": "6.07 T",
+     "tolerance": "1%"
+    }
+   ]
+  },
+  {
+   "note_type": "M-Basic",
+   "deck": "Core",
+   "fields": {
+    "Front": "Divertor (what it does)",
+    "Back": "Bends the outermost field lines into a chamber where plates take the exhaust heat and particles",
+    "SpeakFront": "a divertor, what it does",
+    "SpeakBack": "it bends the outermost field lines into a chamber where plates take the exhaust heat and particles",
+    "Elaboration": "It keeps the plasma-wall contact, and the impurities it makes, away from the core.",
+    "Source": "Fusion guide p. 11, §6.2 Exhaust: the divertor",
+    "SourceLink": "{doc}"
+   },
+   "tags": [
+    "topic::plasma::exhaust",
+    "topic::plasma::magnetic-confinement",
+    "type::definition",
+    "src::guide::fusion-fundamentals::s6"
+   ],
+   "mode": "audio",
+   "checks": []
+  },
+  {
+   "note_type": "M-Basic",
+   "deck": "Core",
+   "fields": {
+    "Front": "Engineering limit for steady heat flux on divertor plates (MW/m²)",
+    "Back": "\\(\\approx10\\) MW/m²",
+    "SpeakFront": "the engineering limit for steady heat flux on divertor plates, in megawatts per square meter",
+    "SpeakBack": "about ten megawatts per square meter",
+    "Elaboration": "IAEA Fusion Physics p. 832; spreading the heat (tilted plates, radiation, detachment) is an open problem.",
+    "Source": "Fusion guide p. 11, §6.2 Exhaust: the divertor",
+    "SourceLink": "{doc}"
+   },
+   "tags": [
+    "topic::plasma::exhaust",
+    "type::anchor",
+    "src::guide::fusion-fundamentals::s6"
+   ],
+   "mode": "audio",
+   "checks": [
+    {
+     "quantity": "divertor steady heat flux engineering limit",
+     "value": "10 MW/m^2",
+     "tolerance": "1%"
+    }
+   ]
+  },
+  {
+   "note_type": "M-Estimate",
+   "deck": "Core",
+   "fields": {
+    "Question": "Tritium burned per GW-year of D–T fusion power",
+    "Answer": "\\(\\approx56\\) kg",
+    "Anchor": "\\(10^9\\) W × \\(3.16\\times10^7\\) s ÷ 17.6 MeV = \\(1.1\\times10^{28}\\) tritons × \\(5.0\\times10^{-27}\\) kg",
+    "SpeakQuestion": "tritium burned per gigawatt year of D T fusion power",
+    "SpeakAnswer": "about fifty six kilograms",
+    "Source": "Fusion guide p. 11, §7.1 How much fuel",
+    "SourceLink": "{doc}"
+   },
+   "tags": [
+    "topic::nuclear::fusion",
+    "topic::metrology::orders-of-magnitude",
+    "type::anchor",
+    "src::guide::fusion-fundamentals::s7"
+   ],
+   "mode": "audio",
+   "checks": [
+    {
+     "quantity": "1 GW * 1 year / (17.6 MeV) * triton mass",
+     "value": "56 kg",
+     "tolerance": "2%"
+    }
+   ]
+  },
+  {
+   "note_type": "M-Error",
+   "deck": "Core",
+   "fields": {
+    "Situation": "Quoting a fusion power plant's tritium use per GW(e)",
+    "Trap": "Using 56 kg/yr, which is per GW of fusion power (IAEA Fusion Physics p. 16 labels it GW(e))",
+    "Fix": "Divide by the plant's efficiency: at about 1/3, ~170 kg per GW(e)-year",
+    "Why": "Fusion power is heat; electricity is a third of it.",
+    "SpeakSituation": "quoting a fusion power plant's tritium use per gigawatt electric",
+    "SpeakFix": "divide by the plant's efficiency: at about a third, roughly one hundred seventy kilograms per gigawatt electric year",
+    "Source": "Fusion guide p. 11, §7.1 How much fuel",
+    "SourceLink": "{doc}"
+   },
+   "tags": [
+    "topic::nuclear::fusion",
+    "type::trap",
+    "src::guide::fusion-fundamentals::s7"
+   ],
+   "mode": "audio",
+   "checks": []
+  },
+  {
+   "note_type": "M-Estimate",
+   "deck": "Core",
+   "fields": {
+    "Question": "Fraction of a tritium stock lost to decay per year",
+    "Answer": "\\(\\approx5.5\\%\\)",
+    "Anchor": "\\(1-2^{-1/12.32}\\)",
+    "SpeakQuestion": "the fraction of a tritium stock lost to decay each year",
+    "SpeakAnswer": "about five and a half percent",
+    "Source": "Fusion guide p. 11, §7.2 Breeding tritium",
+    "SourceLink": "{doc}"
+   },
+   "tags": [
+    "topic::nuclear::fusion",
+    "topic::nuclear::decay",
+    "type::anchor",
+    "src::guide::fusion-fundamentals::s7"
+   ],
+   "mode": "audio",
+   "checks": [
+    {
+     "quantity": "1 - 2**(-1/12.32)",
+     "value": "0.0547",
+     "tolerance": "2%"
+    }
+   ]
+  },
+  {
+   "note_type": "M-Basic",
+   "deck": "Core",
+   "fields": {
+    "Front": "Tritium breeding ratio (TBR)",
+    "Back": "Tritons bred per triton burned",
+    "SpeakFront": "the tritium breeding ratio",
+    "SpeakBack": "tritons bred per triton burned",
+    "Elaboration": "Bred in a lithium blanket by \\(n+{}^6\\text{Li}\\to{}^4\\text{He}+\\text{T}\\).",
+    "Source": "Fusion guide p. 11, §7.2 Breeding tritium",
+    "SourceLink": "{doc}"
+   },
+   "tags": [
+    "topic::nuclear::fusion",
+    "type::definition",
+    "src::guide::fusion-fundamentals::s7"
+   ],
+   "mode": "audio",
+   "checks": []
+  },
+  {
+   "note_type": "M-Basic",
+   "deck": "Core",
+   "fields": {
+    "Front": "Why a fusion plant needs a tritium breeding ratio above 1, not equal to 1",
+    "Back": "To cover decay, processing losses, and the stock to start the next plant",
+    "SpeakFront": "why a fusion plant needs a tritium breeding ratio above one, not equal to one",
+    "SpeakBack": "to cover decay, processing losses, and the stock to start the next plant",
+    "Elaboration": "Ports and structure also absorb neutrons, so blankets add multipliers (Be, Pb).",
+    "Source": "Fusion guide p. 11, §7.2 Breeding tritium",
+    "SourceLink": "{doc}"
+   },
+   "tags": [
+    "topic::nuclear::fusion",
+    "type::fundamental",
+    "src::guide::fusion-fundamentals::s7"
+   ],
+   "mode": "audio",
+   "checks": []
+  },
+  {
+   "note_type": "M-Basic",
+   "deck": "Core",
+   "fields": {
+    "Front": "Atom fraction of Li-6 in natural lithium (%)",
+    "Back": "\\(\\approx7.4\\%\\)",
+    "SpeakFront": "the atom fraction of lithium 6 in natural lithium, in percent",
+    "SpeakBack": "about seven point four percent",
+    "Elaboration": "NRL Formulary p. 44 gives \\(^6\\)Li/\\(^7\\)Li \\(=0.08\\).",
+    "Source": "Fusion guide p. 11, §7.2 Breeding tritium",
+    "SourceLink": "{doc}"
+   },
+   "tags": [
+    "topic::nuclear::fusion",
+    "type::anchor",
+    "src::guide::fusion-fundamentals::s7"
+   ],
+   "mode": "audio",
+   "checks": [
+    {
+     "quantity": "li-6 to li-7 abundance ratio / (1 + li-6 to li-7 abundance ratio)",
+     "value": "0.074",
+     "tolerance": "2%"
+    }
+   ]
+  },
+  {
+   "note_type": "M-Basic",
+   "deck": "Core",
+   "fields": {
+    "Front": "Deuterium atoms per hydrogen atom in natural hydrogen",
+    "Back": "\\(1.5\\times10^{-4}\\) (about 1 in 6700)",
+    "SpeakFront": "deuterium atoms per hydrogen atom in natural hydrogen",
+    "SpeakBack": "one point five times ten to the minus four, about one in six thousand seven hundred",
+    "Elaboration": "NRL Formulary p. 44. A liter of water holds \\(10^{22}\\) of them.",
+    "Source": "Fusion guide p. 12, §7.3 Deuterium is not the problem",
+    "SourceLink": "{doc}"
+   },
+   "tags": [
+    "topic::nuclear::fusion",
+    "type::anchor",
+    "src::guide::fusion-fundamentals::s7"
+   ],
+   "mode": "audio",
+   "checks": [
+    {
+     "quantity": "deuterium to hydrogen abundance ratio",
+     "value": "1.5e-4",
+     "tolerance": "1%"
+    }
+   ]
+  },
+  {
+   "note_type": "M-Basic",
+   "deck": "Core",
+   "fields": {
+    "Front": "Why a fusion core can't run away like a fission core",
+    "Back": "No chain reaction: it holds seconds of fuel, and any upset cools the plasma and stops the burn",
+    "SpeakFront": "why a fusion core can't run away like a fission core",
+    "SpeakBack": "there's no chain reaction: it holds seconds of fuel, and any upset cools the plasma and stops the burn",
+    "Elaboration": "Its hazards are the tritium inventory, activated structure, and the magnets' stored energy (IAEA Fusion Physics p. 16).",
+    "Source": "Fusion guide p. 12, §7.4 Safety and regulation",
+    "SourceLink": "{doc}"
+   },
+   "tags": [
+    "topic::nuclear::fusion",
+    "topic::plasma::fusion",
+    "type::fundamental",
+    "src::guide::fusion-fundamentals::s7"
+   ],
+   "mode": "audio",
+   "checks": []
+  },
+  {
+   "note_type": "M-Basic",
+   "deck": "Core",
+   "fields": {
+    "Front": "How the US NRC proposed (Feb 2026) to regulate fusion machines",
+    "Back": "Under its byproduct-material framework, like accelerators, not as reactors",
+    "SpeakFront": "how the U S N R C proposed, in February twenty twenty six, to regulate fusion machines",
+    "SpeakBack": "under its byproduct material framework, like accelerators, not as reactors",
+    "Elaboration": "Proposed, not final: check the rule's status before quoting it.",
+    "Source": "Fusion guide p. 12, §7.4 Safety and regulation",
+    "SourceLink": "{doc}"
+   },
+   "tags": [
+    "topic::nuclear::regulation",
+    "topic::nuclear::fusion",
+    "type::fundamental",
+    "src::guide::fusion-fundamentals::s7"
+   ],
+   "mode": "audio",
+   "checks": []
+  }
+ ]
+}

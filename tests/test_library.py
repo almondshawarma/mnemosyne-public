@@ -79,6 +79,23 @@ def test_a_reading_comes_with_its_citation(shelf: Path) -> None:
     assert library.read(pdf, CATALOG["chen"], "p 2", images="yes")["images"][0]["pdf_page"] == 2
 
 
+def test_every_page_read_links_to_calibre_web_at_that_page(shelf: Path) -> None:
+    """A guide's citation opens the book at the page (document canon §7): the PDF page, never the printed one."""
+    pdf = books.pdf_path(shelf, 28)
+    assert pdf is not None
+    r = library.read(pdf, CATALOG["chen"], "2.3", images="no", public_url="http://<obelisk>:8083/")
+    first = r["pages"][0]
+    assert first["url"] == f"http://<obelisk>:8083/read/28/pdf#page={first['pdf_page']}" == r["url"]
+    assert r["calibre_id"] == 28 and r["edition_note"] is None
+    assert library.read(pdf, CATALOG["chen"], "2.3", images="no")["pages"][0]["url"] is None
+
+
+def test_his_textbooks_carry_their_edition_notes() -> None:
+    assert (CATALOG["leon"].calibre, CATALOG["serway"].calibre, CATALOG["haberman"].calibre) == (24, 25, 23)
+    assert "Ch. 5 here" in (CATALOG["serway"].edition_note or "")
+    assert CATALOG["leon"].edition_note and CATALOG["haberman"].edition_note
+
+
 # ---------- problems ----------
 
 def lines(*text: str) -> str:
@@ -167,8 +184,30 @@ def test_books_over_the_api_with_the_propose_token(shelf: Path, tmp_path: Path) 
     assert one["key"] == "chen" and one["outline"][0]["where"] == "ch 1"
     hits = client.get("/books/search", params={"q": "guiding center", "limit": 2}, headers=h).json()["hits"]
     assert hits[0]["cite"].startswith("Chen, p. ")
+    assert hits[0]["url"] is None and hits[0]["calibre_id"] == 28, "no Calibre-Web address configured: no link"
     read = client.get("/books/chen/read", params={"where": "2.3", "images": "no"}, headers=h).json()
     assert read["cite"] == "Chen, 2.3 Nonuniform B Field, pp. 6–8"
     assert client.get("/books/chen/read", params={"where": "9.9"}, headers=h).status_code == 422
     assert client.get("/books/serway/read", params={"where": "1.1"}, headers=h).status_code == 404
     assert client.get("/books/chen/problems", params={"where": "ch 2"}, headers=h).json()["total"] == 0
+
+
+def test_search_hits_and_problems_link_to_their_page(shelf: Path, tmp_path: Path) -> None:
+    (tmp_path / "propose").write_text(PROPOSE)
+    settings = Settings(ledger=tmp_path / "helios.db", repo=ROOT, propose_token_file=tmp_path / "propose",
+                        calibre_dir=shelf, books_index=tmp_path / "cache" / "books.db",
+                        calibre_public_url="http://<obelisk>:8083")
+    client = TestClient(create_app(settings, core=FakeCore({}), schedule=False))  # type: ignore[arg-type]
+    h = bearer(PROPOSE)
+    hit = client.get("/books/search", params={"q": "guiding center", "limit": 1}, headers=h).json()["hits"][0]
+    assert hit["url"] == f"http://<obelisk>:8083/read/28/pdf#page={hit['pdf_page']}"
+    read = client.get("/books/chen/read", params={"where": "2.3", "images": "no"}, headers=h).json()
+    assert all(p["url"].endswith(f"#page={p['pdf_page']}") for p in read["pages"])
+
+
+def test_numbered_sections_below_subparts_count_as_sections() -> None:
+    """10 CFR 20 and 52: Part > Subpart > § entries, three levels down."""
+    toc = [(1, "PART 20—STANDARDS", 1), (2, "Subpart A—General Provisions", 1), (3, "§ 20.1001 Purpose.", 1),
+           (3, "§ 20.1002 Scope.", 2), (2, "Subpart C—Occupational Dose Limits", 14), (3, "§ 20.1201 Limits.", 14)]
+    assert library.outline_kind(toc) == "sections"
+    assert library.outline_kind([(1, "Preface", 1), (1, "Index", 9)]) == "unnumbered"

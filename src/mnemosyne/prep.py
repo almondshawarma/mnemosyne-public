@@ -29,13 +29,14 @@ from typing import Any
 import pymupdf  # pyright: ignore[reportMissingTypeStubs]
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
 
-from mnemosyne import graded
+from mnemosyne import graded, pagelink
 from mnemosyne.anki.core_client import Core, reads
 from mnemosyne.extract import Page, pages, parse_title
 from mnemosyne.generate.llm import LLM, Content, image, text
 from mnemosyne.generate.propose import Context, parse, parse_error
 from mnemosyne.learner import count, lecture_query, probes
 from mnemosyne.ledger.db import now
+from mnemosyne.schedule import exams
 
 PREP = re.compile(r"\b(?:(?P<sheet>(?:formula|equation|crib)\s+sheets?)|(?P<key>keys?|solutions?|answers?)"
                   r"|(?P<practice>practice|mock|sample)|(?P<review>review))\b", re.IGNORECASE)
@@ -151,7 +152,7 @@ Return:
   - `format`: mc | tf | fill-in | work-out | short-answer | derivation | other;
   - `points` when printed;
   - `lectures`: the numbers of the lectures that taught it, from the list below;
-  - `topics`: topic:: tags from the vocabulary below, the home domain first (canon 22);
+  - `topics`: topic:: tags from the vocabulary below, the home domain first (canon 22), then any principle:: tags;
   - `his_status`: blank (untouched) | worked (his work, no marking) | right | wrong | partial (his marks against a
     key, or a key's marks);
   - `his_marks`: what he wrote about it, verbatim, or null.
@@ -198,8 +199,10 @@ def check(raw: dict[str, Any], kind: str) -> tuple[Material | None, list[str]]:
         found = Material.model_validate(raw)
     except ValidationError as e:
         return None, [str(err["msg"]) for err in e.errors()][:6]
-    problems = [f"problem {p.number}: topic {t!r} isn't a topic:: tag" for p in found.problems for t in p.topics
-                if not t.startswith("topic::")]
+    # principle:: tags are vocabulary too (canon 22), and the pack counts cards under them like any topic (MEEN 221
+    # Exam II Review, 2026-10-30: principle::equilibrium failed the document five times)
+    problems = [f"problem {p.number}: topic {t!r} isn't a topic:: or principle:: tag" for p in found.problems
+                for t in p.topics if not t.startswith(("topic::", "principle::"))]
     if kind == "sheet" and not found.contents:
         problems.append("a formula sheet: list every item on it in `contents`")
     elif kind != "sheet" and not found.problems:
@@ -296,6 +299,40 @@ def lecture_docs(con: sqlite3.Connection, course: str, lectures: list[int]) -> d
     return out
 
 
+def known_lectures(con: sqlite3.Connection, course: str, before: str) -> dict[int, list[str]]:
+    """Every lecture the Ledger has seen for the course before a date, with its deck titles: the ones carded from
+    Paperless (card_source) and the ones whose cards carry its lecture tag (a lecture carded in a session)."""
+    out: dict[int, list[str]] = {}
+    for r in con.execute("SELECT DISTINCT lecture, ref FROM card_source WHERE course = ? AND lecture IS NOT NULL"
+                         " AND substr(received_at, 1, 10) < ? ORDER BY lecture, ref", (course, before[:10])):
+        titles = out.setdefault(int(r["lecture"]), [])
+        if r["ref"] and r["ref"] not in titles:
+            titles.append(str(r["ref"]))
+    for (tags,) in con.execute("SELECT tags_json FROM card_draft WHERE tags_json LIKE ? AND substr(created_at, 1, 10)"
+                               " < ?", (f"%course::{course.lower()}::l%", before[:10])):
+        for t in json.loads(tags):
+            if (m := exams.LECTURE_TAG.match(t)) and m[1] == course.lower():
+                out.setdefault(int(m[2]), [])
+    return out
+
+
+def unmapped_lectures(con: sqlite3.Connection, exam: dict[str, Any]) -> list[dict[str, Any]]:
+    """Lectures the exam's map probably misses (NUEN 201's final, 2026-12-01: mapped L15–L19, while L20 held two of
+    the review list's topics). Two kinds: `past_map`, a lecture the Ledger saw before the exam numbered past the
+    map's last one; `gap`, a number inside the map's range that isn't in it. Lectures another exam of the course
+    maps are that exam's, not missing from this one."""
+    mapped = lectures_of(exam)
+    if not mapped:
+        return []
+    course = str(exam["course"])
+    elsewhere = {n for r in con.execute("SELECT lectures FROM exam WHERE course = ? AND id != ?", (course, exam["id"]))
+                 for n in json.loads(r["lectures"] or "[]")}
+    known = known_lectures(con, course, str(exam["starts_at"]))
+    past = [(n, "past_map") for n in sorted(known) if n > mapped[-1] and n not in elsewhere]
+    gaps = [(n, "gap") for n in range(mapped[0], mapped[-1]) if n not in mapped and n not in elsewhere]
+    return [{"lecture": n, "why": why, "titles": known.get(n, [])} for n, why in sorted(gaps + past)]
+
+
 async def pack(core: Core, con: sqlite3.Connection, exam: dict[str, Any], rules: dict[str, Any] | None,
                today: date) -> dict[str, Any]:
     course = str(exam["course"])
@@ -330,6 +367,7 @@ async def pack(core: Core, con: sqlite3.Connection, exam: dict[str, Any], rules:
     since = date.fromordinal(today.toordinal() - 120).isoformat()
     mistakes = [m for m in graded.profile(con, today)["open_mistakes"] if m["course"] == course]
     total = sum(x["cards"] for x in per_lecture)
+    missing = unmapped_lectures(con, exam)
     return {
         "exam": {"id": exam["id"], "course": course, "title": exam["title"], "starts_at": exam["starts_at"],
                  "lectures": lectures, "mapped": bool(exam.get("confirmed")) and bool(lectures)},
@@ -338,6 +376,11 @@ async def pack(core: Core, con: sqlite3.Connection, exam: dict[str, Any], rules:
             "not filed yet: ask Aman to file this exam's sheet in Paperless (\"<COURSE> <Exam> Formula Sheet\")"
             if (rules or {}).get("sheet") == "provided" else None),
         "lectures": per_lecture,
+        "unmapped_lectures": missing,
+        "unmapped_hint": (
+            f"L{', L'.join(str(x['lecture']) for x in missing)} may belong to this exam but "
+            f"{'isn' if len(missing) == 1 else 'aren'}'t in its map: ask Aman, and add what it covers on /review's "
+            "exam map" if missing else None),
         "readiness": round(sum(x["strong"] for x in per_lecture) / total, 2) if total else None,
         "prep": prep, "topics": held,
         "open_mistakes": mistakes,
@@ -346,7 +389,10 @@ async def pack(core: Core, con: sqlite3.Connection, exam: dict[str, Any], rules:
                        "and R ≥ 0.85, the candidates early in a semester when nothing is mature yet; weak = "
                        "R < 0.8 or 3+ lapses. Each lecture's `query` finds its cards (mnemosyne_search_cards), and its "
                        "`questions` are the ones he wrote on its slides. A prep problem is uncovered when neither its "
-                       "lectures nor its topics have any cards. `formula_sheet` is what the room hands him.",
+                       "lectures nor its topics have any cards. `formula_sheet` is what the room hands him. "
+                       "`unmapped_lectures` are lectures the Ledger has seen past the map's last one, or gaps in its "
+                       "numbering; a lecture not yet carded or filed in Paperless can't show up there, so still "
+                       "check the review list's topics against the mapped lectures.",
     }
 
 
@@ -372,8 +418,10 @@ def pick_exam(con: sqlite3.Connection, course: str, title: str, today: date) -> 
 
 # ---------- reading a document's pages (lectures, prep, graded work) ----------
 
-def read_pdf(pdf: bytes, doc_id: int, title: str, first: int, last: int, images: bool) -> dict[str, Any]:
-    """Pages first..last (at most READ_PAGES) as text, with page images when asked (handwriting, figures)."""
+def read_pdf(pdf: bytes, doc_id: int, title: str, first: int, last: int, images: bool,
+             public_url: str | None = None) -> dict[str, Any]:
+    """Pages first..last (at most READ_PAGES) as text, with page images when asked (handwriting, figures). Each page
+    has its `url` when `public_url` (Paperless's) is set: the PDF in the browser at that page, what a citation links."""
     doc: Any = pymupdf.open(stream=pdf, filetype="pdf")  # pyright: ignore[reportUnknownMemberType]
     try:
         n = int(doc.page_count)
@@ -385,7 +433,10 @@ def read_pdf(pdf: bytes, doc_id: int, title: str, first: int, last: int, images:
         raise ValueError(f"the document has {n} pages")
     got = pages(pdf, READ_PAGES if images else 0, 150, only=set(range(first, last + 1)), max_px=READ_PX, jpeg=True)
     out: dict[str, Any] = {"doc_id": doc_id, "title": title, "page_count": n,
-                           "pages": [{"pdf_page": p.number, "text": p.text} for p in got],
+                           "url": pagelink.preview(public_url, doc_id, None) if public_url else None,
+                           "pages": [{"pdf_page": p.number,
+                                      "url": pagelink.preview(public_url, doc_id, p.number) if public_url else None,
+                                      "text": p.text} for p in got],
                            "more": f"{last + 1}-{min(n, last + READ_PAGES)}" if last < n else None}
     if images:
         out["images"] = [{"pdf_page": p.number, "jpeg_base64": base64.b64encode(p.png).decode()} for p in got if p.png]

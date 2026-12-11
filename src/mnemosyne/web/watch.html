@@ -5,31 +5,29 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Watch">
-<meta name="theme-color" content="#e8ecf1" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#0f141b" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#F9F6EF" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0A0A0F" media="(prefers-color-scheme: dark)">
 <title>Mnemosyne watch</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%232f4fb5'/%3E%3Cpath d='M12 9l11 7-11 7z' fill='white'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230A0A0F'/%3E%3Cpath d='M12 9l11 7-11 7z' fill='%23E88C2A'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Playfair+Display:ital,wght@0,500;0,700;1,500&family=Source+Serif+4:ital,opsz,wght@0,8..60,300..600;1,8..60,300..500&display=swap">
+<link rel="stylesheet" href="/web/helios_tokens.css">
 <style>
-/* The review page's tokens (review.html), so the two pages read as one app. */
-:root {
-  --ground: #e8ecf1; --face: #fbfcfd; --ink: #17202e; --muted: #5a6677; --line: #d3dae3;
-  --accent: #2f4fb5; --accent-ink: #fff; --approve: #237a4b; --chip: #eef1f6; --code: #f3f5f8; --comment: #6b7a8c;
-  --serif: "Iowan Old Style", "Source Serif 4", Georgia, serif;
-  --sans: -apple-system, "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
-  --mono: ui-monospace, "IBM Plex Mono", Consolas, monospace;
-}
-@media (prefers-color-scheme: dark) {
-  :root {
-    color-scheme: dark;
-    --ground: #0f141b; --face: #18202a; --ink: #e3e8ef; --muted: #97a3b4; --line: #2b3542;
-    --accent: #8aa4f2; --accent-ink: #0f141b; --approve: #5cc08a; --chip: #222c38; --code: #121922; --comment: #7f8da0;
-  }
-}
+/* Palette, type and corners: helios.css (linked below), from Aman's Helios tokens. */
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
-body { margin: 0; background: var(--ground); color: var(--ink); font: 16px/1.45 var(--sans);
+body { margin: 0; background: var(--ground); color: var(--ink); font: 16px/1.45 var(--body);
        padding: env(safe-area-inset-top) 0 calc(env(safe-area-inset-bottom) + 24px); }
+:root { --fit: 1060px; }   /* wider than this, the page scales with the window (helios.css) */
 main { max-width: 900px; margin: 0 auto; padding: 0 16px; }
+header.top { position: sticky; top: 0; z-index: 5; background: var(--ground); }
+nav.pages { display: flex; gap: 2px; align-items: center; }
+nav.pages a { font: 500 14px var(--body); text-decoration: none; color: var(--accent); padding: 6px 9px; border-radius: var(--radius); }
+nav.pages a[aria-current="page"] { background: var(--chip); color: var(--ink); }
+button.refresh { min-height: 34px; padding: 4px 10px; font-size: 14px; white-space: nowrap; }
+button.refresh:disabled { opacity: .55; cursor: progress; }
+@media (max-width: 480px) { button.refresh .lbl { display: none; } nav.pages a { padding: 6px 7px; } }
 header.top { padding: 14px 0 10px; border-bottom: 1px solid var(--line); margin-bottom: 14px; }
 .row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .grow { flex: 1; }
@@ -38,42 +36,43 @@ h2 { font: 600 19px/1.3 var(--serif); margin: 14px 0 6px; }
 .muted { color: var(--muted); }
 .small { font-size: 13px; }
 a { color: var(--accent); }
-button { font: 500 15px var(--sans); border-radius: 10px; border: 1px solid var(--line); background: var(--face);
+button { font: 500 15px var(--body); border-radius: var(--radius); border: 1px solid var(--line); background: var(--face);
          color: var(--ink); padding: 8px 12px; min-height: 40px; cursor: pointer; }
 .plain { border: none; background: none; color: var(--accent); padding: 6px 4px; min-height: 0; }
-.chip { display: inline-block; font-size: 12px; padding: 2px 8px; border-radius: 999px; background: var(--chip); color: var(--muted); }
+.chip { display: inline-block; font-size: 12px; padding: 2px 8px; border-radius: var(--radius-xs); background: var(--chip); color: var(--muted); }
 .filters { display: flex; gap: 6px; margin: 0 0 14px; flex-wrap: wrap; }
 .filters button { min-height: 34px; padding: 5px 12px; font-size: 14px; }
 .filters button[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
 .clips { display: grid; gap: 10px; }
-a.clip { display: block; background: var(--face); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px;
+a.clip { display: block; background: var(--face); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 14px;
          color: inherit; text-decoration: none; }
 a.clip .title { font: 600 16px/1.3 var(--serif); }
-video { width: 100%; aspect-ratio: 16 / 9; background: #0f141b; border-radius: 12px; display: block; }
+video { width: 100%; aspect-ratio: 16 / 9; background: #0f141b; border-radius: var(--radius); display: block; }
 .chapters { display: flex; gap: 6px; flex-wrap: wrap; margin: 10px 0; }
 .chapters button { min-height: 32px; padding: 4px 10px; font-size: 13px; }
 .chapters button.on { border-color: var(--accent); color: var(--accent); }
 .watchfor { border-left: 3px solid var(--accent); padding-left: 10px; margin: 10px 0; }
-details { margin-top: 14px; background: var(--face); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; }
+details { margin-top: 14px; background: var(--face); border: 1px solid var(--line); border-radius: var(--radius); padding: 10px 12px; }
 summary { cursor: pointer; font-weight: 500; }
-pre { font: 13px/1.5 var(--mono); background: var(--code); border-radius: 8px; padding: 12px; overflow-x: auto;
+pre { font: 13px/1.5 var(--mono); background: var(--code); border-radius: var(--radius); padding: 12px; overflow-x: auto;
       margin: 10px 0 0; tab-size: 4; }
 pre .c { color: var(--comment); font-style: italic; }
-.gate { max-width: 420px; margin: 12vh auto 0; background: var(--face); border: 1px solid var(--line); border-radius: 14px; padding: 20px; }
-input[type=password] { width: 100%; font: 16px var(--sans); color: var(--ink); background: var(--ground);
-                       border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; }
+.gate { max-width: 420px; margin: 12vh auto 0; background: var(--face); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; }
+input[type=password] { width: 100%; font: 16px var(--body); color: var(--ink); background: var(--ground);
+                       border: 1px solid var(--line); border-radius: var(--radius); padding: 8px 10px; }
 .save { background: var(--approve); border-color: var(--approve); color: #fff; }
 .problems { color: #b3261e; font-size: 14px; }
 .empty { text-align: center; padding: 40px 10px; color: var(--muted); }
-.keep { margin-top: 14px; background: var(--face); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; }
-.keep select { font: 15px var(--sans); color: var(--ink); background: var(--ground); border: 1px solid var(--line);
-               border-radius: 8px; padding: 6px 8px; }
+.keep { margin-top: 14px; background: var(--face); border: 1px solid var(--line); border-radius: var(--radius); padding: 10px 12px; }
+.keep select { font: 15px var(--body); color: var(--ink); background: var(--ground); border: 1px solid var(--line);
+               border-radius: var(--radius); padding: 6px 8px; }
 .danger { color: #b3261e; border-color: #b3261e; background: transparent; }
 .gone { aspect-ratio: 16 / 9; display: flex; flex-direction: column; align-items: center; justify-content: center;
-        gap: 12px; text-align: center; padding: 16px; background: var(--face); border: 1px dashed var(--line); border-radius: 12px; }
+        gap: 12px; text-align: center; padding: 16px; background: var(--face); border: 1px dashed var(--line); border-radius: var(--radius); }
 .go { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
 [hidden] { display: none !important; }
 </style>
+<link rel="stylesheet" href="/web/helios.css">
 </head>
 <body>
 <main>
@@ -92,10 +91,11 @@ input[type=password] { width: 100%; font: 16px var(--sans); color: var(--ink); b
     <header class="top">
       <div class="row">
         <h1 class="grow">Watch</h1>
-        <a class="small" href="/review">Review page</a>
+        <nav class="pages" aria-label="Mnemosyne pages"><a href="/review">Review</a><a href="/watch" aria-current="page">Watch</a><a href="/study">Study</a></nav>
+        <button class="refresh" id="refresh" type="button" title="Refresh" aria-label="Refresh">↻<span class="lbl"> Refresh</span></button>
       </div>
-      <div class="muted small">Short animations for ideas where the motion is the point. Each one's code is below it.</div>
     </header>
+    <p class="muted small" style="margin-top:0">Short animations for ideas where the motion is the point. Each one's code is below it.</p>
     <div id="list"></div>
     <div id="clip" hidden></div>
   </section>
@@ -272,6 +272,7 @@ function poll(slug) {
 
 $("gate-form").onsubmit = (ev) => { ev.preventDefault(); setToken($("gate-token").value.trim()); $("gate-token").value = ""; load(); };
 window.onhashchange = () => { if (clips.length) route(); };
+$("refresh").onclick = async () => { const b = $("refresh"); b.disabled = true; try { await load(); } finally { b.disabled = false; } };
 load();
 </script>
 </body>

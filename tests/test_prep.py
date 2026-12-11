@@ -87,7 +87,7 @@ def test_a_reply_that_breaks_the_vocabulary_is_retried_once(con: sqlite3.Connect
     doc = prep.Doc(455, "MATH309", "review", "MATH 309 Exam 1 Review", "http://p/documents/455/details",
                    prep.exam_for(con, "MATH309", "Exam 1", "2026-10-01"), ((5, "MATH 309 L05 - Fundamental Subspaces"),))
     found = asyncio.run(prep.read(llm, Context("", ""), doc, []))  # type: ignore[arg-type]
-    assert len(llm.prompts) == 2 and "isn't a topic:: tag" in str(llm.prompts[1][1][-1]["text"])  # type: ignore[index]
+    assert len(llm.prompts) == 2 and "isn't a topic:: or principle:: tag" in str(llm.prompts[1][1][-1]["text"])  # type: ignore[index]
     assert [(p.number, p.format, p.his_status) for p in found.problems] == [("16", "work-out", "worked"),
                                                                             ("18", "work-out", "blank")]
     assert "L05: MATH 309 L05 - Fundamental Subspaces" in str(llm.prompts[0][1][0])
@@ -97,6 +97,12 @@ def test_a_reply_that_breaks_the_vocabulary_is_retried_once(con: sqlite3.Connect
     assert m["kind"] == "review" and m["emphasis"] == ["Fundamental subspaces: definitely on exam"]
     with pytest.raises(ValueError):
         asyncio.run(prep.read(ScriptedLLM("no json", "still none"), Context("", ""), doc, []))  # type: ignore[arg-type]
+
+
+def test_principle_tags_pass_the_vocabulary_check() -> None:
+    raw = json.loads(reply(problems=[{"number": "1", "summary": "Free-body diagram of a truss joint",
+                                      "topics": ["topic::physics::statics", "principle::equilibrium"]}])[8:-4])
+    assert prep.check(raw, "review")[1] == []
 
 
 def test_the_poller_attaches_a_review_sheet_and_makes_no_cards(con: sqlite3.Connection, tmp_path: Path) -> None:
@@ -136,6 +142,39 @@ def test_the_pack_counts_coverage_by_lecture_and_topic(con: sqlite3.Connection) 
     assert out["prep"][0]["uncovered"] == ["18"], "change of basis has no cards anywhere"
     assert [p["right"] for p in out["probes"]] == [False]
     assert con.execute("SELECT exam_id FROM probe").fetchone()[0] == 11
+
+
+def test_the_pack_names_lectures_its_map_probably_misses(con: sqlite3.Connection) -> None:
+    """NUEN 201's final (2026-12-01) was mapped L15–L19 while L20 held tunneling and degeneracy."""
+    con.execute("INSERT INTO exam (id, course, kind, title, starts_at, lectures, confirmed) VALUES "
+                "(26, 'NUEN201', 'exam', 'Exam II', '2026-10-30T08:00:00-05:00', '[8, 9, 10, 11, 12, 13, 14]', 1), "
+                "(27, 'NUEN201', 'exam', 'Final Exam', '2026-12-08T08:00:00-06:00', '[15, 16, 18, 19]', 1)")
+    for n, title, received in ((5, "NUEN 201 L05 - Binding Energy", "2026-09-10T15:00:00+00:00"),
+                               (13, "NUEN 201 L13 - Decay Chains", "2026-10-20T15:00:00+00:00"),
+                               (20, "NUEN 201 L20 - 3D Box, Degeneracy, Tunneling", "2026-12-01T15:00:00+00:00"),
+                               (21, "NUEN 201 L21 - Next Term Preview", "2026-12-10T15:00:00+00:00")):
+        con.execute("INSERT INTO card_source (payload_hash, origin, kind, course, lecture, ref, link, received_at)"
+                    " VALUES (?, 'paperless', 'slides', 'NUEN201', ?, ?, ?, ?)",
+                    (f"h{n}", n, title, f"http://p/documents/{900 + n}/details", received))
+    # L22 was carded in a session: no Paperless source, only its cards' lecture tag
+    con.execute("INSERT INTO card_batch (id, source_id, status, created_at) VALUES ('b22', 1, 'pending', ?)", (now(),))
+    con.execute("INSERT INTO card_draft (mnemosyne_id, batch_id, content_hash, note_type, deck, fields_json, tags_json,"
+                " mode, status, created_at, updated_at) VALUES ('m22', 'b22', 'c22', 'M-Basic', 'Now', '{}', ?,"
+                " 'new', 'pending', '2026-12-02T15:00:00+00:00', '2026-12-02T15:00:00+00:00')",
+                (json.dumps(["course::nuen201::l22-scattering", "topic::physics::quantum"]),))
+    final = dict(con.execute("SELECT * FROM exam WHERE id = 27").fetchone())
+    got = prep.unmapped_lectures(con, final)
+    assert [(x["lecture"], x["why"]) for x in got] == [(17, "gap"), (20, "past_map"), (22, "past_map")], \
+        "L5 and L13 are Exam II's or earlier; L21 came after the exam"
+    assert got[1]["titles"] == ["NUEN 201 L20 - 3D Box, Degeneracy, Tunneling"] and got[0]["titles"] == []
+    out = asyncio.run(prep.pack(Collection(), con, final, None, date(2026, 12, 1)))  # type: ignore[arg-type]
+    assert out["unmapped_lectures"] == got and "L17, L20, L22 may belong to this exam but aren't" in out["unmapped_hint"]
+    assert "/review" in out["unmapped_hint"]
+    exam_ii = dict(con.execute("SELECT * FROM exam WHERE id = 26").fetchone())
+    assert prep.unmapped_lectures(con, exam_ii) == [], "L15 on are the final's"
+    whole = asyncio.run(prep.pack(Collection(), con, {**final, "lectures": "[15, 16, 17, 18, 19, 20, 21, 22]"},  # type: ignore[arg-type]
+                                  None, date(2026, 12, 1)))
+    assert whole["unmapped_lectures"] == [] and whole["unmapped_hint"] is None
 
 
 def test_a_formula_sheet_is_read_for_its_contents_and_rides_in_the_pack(con: sqlite3.Connection) -> None:
@@ -178,6 +217,33 @@ def test_probes_and_the_pack_over_the_api(api: tuple[TestClient, sqlite3.Connect
                                         "fixed": True}, headers=bearer(PROPOSE)).status_code == 422
     r = client.get("/exams/pack", params={"course": "MATH 309", "exam": "Exam II"}, headers=bearer(PROPOSE))
     assert r.status_code == 200 and r.json()["exam"]["id"] == 23
-    assert r.json()["rules"]["sheet"] == "none" and r.json()["formula_sheet"] is None
+    assert r.json()["exam"]["lecturer"] == "Dr. Kun Wang", "config/courses.yaml, never Paperless's correspondent"
+    # MATH 309 allows his own sheet since the final (config/courses.yaml, 2026-12-01); nothing provided to read
+    assert r.json()["rules"]["sheet"] == "own" and r.json()["formula_sheet"] is None
     assert client.get("/exams/pack", params={"course": "MEEN221"}, headers=bearer(PROPOSE)).status_code == 404
     assert learner.probe_summary(c, date.fromisoformat(now()[:10]))["tried"] == 1
+
+
+def test_a_documents_pages_link_to_paperless_at_each_page() -> None:
+    import pymupdf  # pyright: ignore[reportMissingTypeStubs]
+
+    doc: Any = pymupdf.open()  # pyright: ignore[reportUnknownMemberType]
+    for n in range(3):
+        doc.new_page().insert_text((72, 72), f"page {n + 1}")
+    pdf = doc.tobytes()
+    doc.close()
+    r = prep.read_pdf(pdf, 572, "NUEN 201 L17", 2, 3, images=False, public_url="http://<obelisk>:8000")
+    assert [p["url"] for p in r["pages"]] == ["http://<obelisk>:8000/api/documents/572/preview/#page=2",
+                                              "http://<obelisk>:8000/api/documents/572/preview/#page=3"]
+    assert r["url"] == "http://<obelisk>:8000/api/documents/572/preview/"
+    assert prep.read_pdf(pdf, 572, "x", 1, 1, images=False)["pages"][0]["url"] is None
+
+
+def test_every_course_names_its_lecturer() -> None:
+    import yaml
+
+    from mnemosyne.config import lecturer
+
+    courses = yaml.safe_load((ROOT / "config" / "courses.yaml").read_text(encoding="utf-8"))["courses"]
+    assert all(c.get("lecturer") for c in courses)
+    assert lecturer(courses, "MATH 309") == "Dr. Kun Wang" and lecturer(courses, "CHEM107") is None

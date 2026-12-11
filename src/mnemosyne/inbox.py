@@ -2,7 +2,8 @@
 
 import sqlite3
 from collections.abc import Callable
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
+from typing import Literal
 
 from mnemosyne.cards import CardIn, Payload, Schema, content_hash, note_tags, payload_hash, uuid7
 from mnemosyne.ledger import store
@@ -37,6 +38,19 @@ class Verdict:
 
 
 Decide = Callable[[int, CardIn], Verdict]
+UnknownTags = Literal["reject", "hold"]
+
+
+def holding_unknown_tags(schema: Schema, decide: Decide) -> Decide:
+    """A card with tags outside config/topics.yaml is never approved on its own: it waits for Aman with the reason,
+    whatever the approval policy said."""
+    def held(i: int, card: CardIn) -> Verdict:
+        verdict = decide(i, card)
+        if not (found := schema.tag_problems(card)):
+            return verdict
+        return replace(verdict, approved=False, probation=False,
+                       reason="; ".join([*filter(None, [verdict.reason]), *found]))
+    return held
 
 
 # Why a proposal that skipped the verify gate and dedupe is held. With the pipeline configured, chat and Telegram
@@ -61,7 +75,10 @@ def default_decide(origin: str, unchecked: str = UNCHECKED) -> Decide:
 
 
 def propose(con: sqlite3.Connection, schema: Schema, payload: Payload, origin: str,
-            decide: Decide | None = None) -> Proposal:
+            decide: Decide | None = None, unknown_tags: UnknownTags = "hold") -> Proposal:
+    """`unknown_tags`: a proposer that is still there to fix its cards (a chat, the MCP tool, a script) gets
+    tags outside config/topics.yaml back in `invalid`; a pipeline's cards are kept and held with the reason, since
+    nothing is silently dropped."""
     phash = payload_hash(payload)
     if (source_id := store.source_by_hash(con, phash)) is not None:
         batch_id = store.batch_for_source(con, source_id)
@@ -71,13 +88,14 @@ def propose(con: sqlite3.Connection, schema: Schema, payload: Payload, origin: s
     invalid: list[dict[str, object]] = []
     valid: list[CardIn] = []
     for i, card in enumerate(payload.cards):
-        if problems := schema.problems(card):
+        problems = schema.problems(card) + (schema.tag_problems(card) if unknown_tags == "reject" else [])
+        if problems:
             invalid.append({"index": i, "problems": problems})
         else:
             valid.append(card)
     hashes = [content_hash(c) for c in valid]
     seen = store.existing_hashes(con, hashes)
-    decide = decide or default_decide(origin)
+    decide = holding_unknown_tags(schema, decide or default_decide(origin))
     drafts: list[store.NewDraft] = []
     fresh: set[str] = set()
     for i, (card, chash) in enumerate(zip(valid, hashes, strict=True)):

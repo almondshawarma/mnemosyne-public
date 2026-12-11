@@ -44,11 +44,19 @@ Every result carries `status` and a one-line `note`. Follow them; don't rediscov
 The same status is on each book in Calibre as tags, for any AI that meets the library directly:
 `ai:born-digital|scanned`, `ai:text-clean|math-garbled|ocr|none`, `ai:read-text|read-images-for-math|read-images`,
 `ai:outline-sections|chapters|unnumbered|none`, and `mnemosyne:<key>` when these tools can read it.
+Every book also carries what it is and is for:
+- `kind:` (textbook, problems, method, reference, regulation, exam-reference, cookbook, manual);
+- `subject:` in his topics.yaml names (`subject:physics.em`, with `subject:physics`);
+- `course:<CODE>` for a current course's books.
+
+Calibre-Web's shelves follow those tags. Adding a book is the mnemosyne-sources skill.
 
 ## Citing and quoting
 
 - **Cite every time you use a book**, with the `cite` the tool gives: "Griffiths QM, 2.3 The Harmonic Oscillator,
-  pp. 39–55", or a problem's "University Physics, Problem 21.7, p. 709". He'll check it in his copy.
+  pp. 39–55", or a problem's "University Physics, Problem 21.7, p. 709". He'll check it in his copy. Where the
+  reply or document can carry a link, link the citation to the page's `url` (Calibre-Web's reader, opened at that
+  page), and mention the book's `edition_note` when it has one (his Serway's chapters differ from the NUEN slides').
 - **Quote short**: the sentence or equation that does the work, then your explanation. Don't paste pages back at
   him; he owns the book. Paraphrase the rest and point to the page.
 - **Equations**: from the text only when the status is `clean` and the line isn't broken; otherwise from the page

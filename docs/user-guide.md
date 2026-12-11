@@ -43,8 +43,8 @@ daily budget, and gives Claude a memory of what you know so it can tutor you. An
   replays audio; `*` marks a card (the leech doctor looks at it); `-` buries; ⌘Z undoes.
 - **Your budget is 100 minutes a day for now** (catch-up, from 2026-10-07): 60 on walks, 40 at the desk. It was 55
   (40 + 15) and goes back once the course backlog is through. The load governor sizes new cards from the reviews
-  the week already holds, up to 40 a day, split between walk and desk decks: Now 45%, Core 25%, IPA 15%, ASL 15%.
-  Spanish, Hindi, and French are paused. All of it is in `config/budget.yaml`.
+  the week already holds, up to 40 a day, split between walk and desk decks: Now 40%, Core 20%, French 15%, ASL 15%,
+  IPA 10% (from 2026-10-31, for Paris in May). Spanish and Hindi are paused. All of it is in `config/budget.yaml`.
 - **Decks:**
   - `Now`: this semester's courses. `Core`: timeless anchors, math, conversions, self-study books and papers.
     `Lang::*`: languages (Spanish, Hindi, French, IPA, ASL).

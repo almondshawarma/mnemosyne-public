@@ -51,6 +51,15 @@ def test_allocate_passes_on_what_a_deck_cannot_use() -> None:
     assert gv.allocate(9, WEIGHTS, {}) == dict.fromkeys(WEIGHTS, 0)
 
 
+def test_more_audio_than_available_never_makes_a_negative_limit() -> None:
+    """2026-11-14 to 12-02: Core's audio count (1478) outgrew its available count (1260) once the finals' decks
+    held its cards; split() gave walks 221 of a 3-card share, Core's limit came out -218, and anki-core refused
+    it, so the run stopped and no deck got today's limits for 19 days."""
+    assert gv.split(3, 1478, 1260) == 3 and gv.split(3, 1260, 1260) == 3
+    p = gv.plan(B, gv.Measure(10.0, 250.0), {"Now": 40, "Core": 1260}, {"Core": 1478}, AFTER)
+    assert all(n > 0 for n in p.home.values()) and p.walk["Core"] <= p.allocation["Core"]
+
+
 def test_plan_after_the_backlog_splits_walk_and_desk() -> None:
     p = gv.plan(B, gv.Measure(10.0, 250.0), {"Now": 40, "Core": 300}, {"Core": 200}, AFTER)
     assert p.total == 16 and p.allocation["Now"] == 11 and p.allocation["Core"] == 5
@@ -140,7 +149,7 @@ def test_run_after_backlog_sets_today_only_limits(con: Any) -> None:
     walk_new = next(a for t, a in core.calls if t == "anki_filtered_decks_upsert" and a["name"] == walk.NEW)
     assert walk_new["limit"] == 5
     counts = [a["query"] for t, a in core.calls if t == "anki_cards_search"]
-    assert all('-"deck:~Exam*"' in q for q in counts if "tag:mode::audio" not in q), "exam decks' cards are taken"
+    assert all('-"deck:~Exam*"' in q and '-"deck:~Focus*"' in q for q in counts if q.startswith('"deck:')),         "cards exam and focus decks hold count for neither desk nor walks"
     hist = gv.history(con, B)
     assert hist["runs"][0]["new_total"] == 25 and hist["days"][0]["within_15pct"] is False
 
@@ -248,11 +257,33 @@ def test_the_real_budget_s_focus_decks() -> None:
 
     real = yaml.safe_load((Path(__file__).parent.parent / "config" / "budget.yaml").read_text(encoding="utf-8"))
     budget = gv.Budget.from_yaml(real)
-    assert [f.name for f in budget.focus] == ["Fresh", "Circuits", "Plasma", "Metis"]
-    metis = budget.focus[3]
+    assert [f.name for f in budget.focus] == ["Lab1", "Lab2", "Lab3", "Fresh", "Figures", "Circuits", "Spring27", "Plasma", "Metis"]
+    named = {f.name: f for f in budget.focus}
+    metis = named["Metis"]
     assert metis.search == "tag:course::metis*" and metis.new_deck == "~Focus::Metis::New"
-    assert focus.reserved(list(budget.focus)) == 23, "Circuits' 15, Plasma's 5, and Metis's 3 come out of the total"
-    assert budget.focus[1].starts == date(2026, 10, 31)
+    assert focus.reserved(list(budget.focus)) == 28, "Circuits' 15, Spring27's 5, Plasma's 5, Metis's 3 come out of the total"
+    assert named["Circuits"].starts == date(2026, 10, 31)
+    assert named["Spring27"].starts == date(2026, 12, 10), "the spring head start waits out fall finals"
+    figures = named["Figures"]
+    assert figures.on_top and figures.new_per_day == 5 and figures.search == "note:M-Occlusion"
+
+
+def test_figure_cards_come_on_top_of_the_total_and_no_counted_focus_takes_them(con: Any) -> None:
+    """Figure cards are extras (Aman, 2026-11-03): their 5 a day don't come out of the day's 25, and a figure card
+    that's also a plasma card never comes in as one of Plasma's counted new cards."""
+    budget = gv.Budget.from_yaml({**YAML, "focus": [
+        {"name": "Figures", "search": "note:M-Occlusion", "new_per_day": 5, "on_top": True},
+        {"name": "Plasma", "search": "tag:topic::plasma*", "new_per_day": 4}]})
+    core = GovCore()
+    out = asyncio.run(gv.run(con, core, budget, AFTER))
+    upserts = {a["name"]: a for t, a in core.calls if t == "anki_filtered_decks_upsert"}
+    assert upserts["~Focus::Figures::New"]["limit"] == 5
+    assert upserts["~Focus::Figures::New"]["search"] == "(note:M-Occlusion) is:new -is:suspended"
+    assert upserts["~Focus::Plasma::New"]["search"] == "(tag:topic::plasma*) -(note:M-Occlusion) is:new -is:suspended"
+    focus_out = out["applied"]["focus"]
+    assert focus_out["uncapped"] == 5 and focus_out["new"] == 4
+    assert out["plan"]["total"] == 21, "only Plasma comes out of the day's 25"
+    assert asyncio.run(gv.run(con, GovCore(), budget, AFTER, apply=False))["focus_new"] == 4
 
 
 def test_a_focus_builds_nothing_before_it_starts(con: Any) -> None:

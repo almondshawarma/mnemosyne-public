@@ -57,6 +57,9 @@ set), and the audit's record is committed there too.
      mistakes never retried, probes he missed (a card he recalls but can't use).
    - `exams`: the next three weeks, with readiness and lectures that have no cards.
    - `jobs_not_done`, `load`: pipeline health, minutes against the budget, upkeep.
+   - `sources`: the source watch (`watch.py`). Sources that changed this week, changes whose cards he hasn't
+     decided (still true, edit, or retire on /review's Sources tab), facts and reminders due for a recheck, and
+     sources failing to poll. Report this section under "Sources changed", even when it's empty.
 3. **His current state:** `mnemosyne_learner_profile()` for what this week sits on top of.
 4. **Stuck lectures:** `mnemosyne_stuck_documents()`. A lecture still waiting is a gap.
 

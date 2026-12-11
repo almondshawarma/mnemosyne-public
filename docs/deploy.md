@@ -50,6 +50,17 @@ Sync topology: iPhone (AnkiMobile), ThinkPad (Desktop), and anki-core are three 
   - `POST /schedule/run` rebuilds `~Walk::New`/`~Walk::Due` and sets today-only new limits now (`?dry_run=true` writes nothing). `GET /schedule` is the measured load. Both run by themselves at 04:15, after the exam decks.
   - Leech doctor: `POST /leeches/run` diagnoses now (`?dry_run=true` lists the candidates only). `GET /leeches` lists cases; `POST /leeches/{id}/decision` is the Leeches tab's call.
   - `POST /metrics/run` collects yesterday's metrics now. `POST /report/run` builds this week's report and returns it (`?deliver=true` sends it to Telegram within a minute).
+- **Source watch** (approve token; `watch.py`, `config/watch.yaml`, docs/design/source-watch.md). It runs daily at
+  05:00 Chicago (`MNEMOSYNE_WATCH_AT`, "" turns it off). It reads the web and the Ledger, and writes Anki only when
+  he taps Edit or Retire on /review's Sources tab.
+  - `GET /sources` lists what's watched (each source's held version, last check, failures) and the open changes.
+  - `POST /sources/run` polls the due sources now. `?only=<key>` polls one even when it isn't due, and
+    `?dry_run=true` reports what would happen without writing anything.
+  - `POST /sources/reviews/{id}/decision` takes `{"verdict": "keep" | "edit" | "retire", "fields": {…}}`.
+  - `POST /sources/{key}/rechecked` closes a due reminder or fact.
+  - `POST /sources/test` queues one test message to Telegram.
+  - Retired cards are tagged `watch::retired`; suspend them on Desktop (search `tag:watch::retired`).
+  - New copies of Calibre-held sources are staged in `~/helios/mnemosyne/media/sources/<key>/`.
 - **Learner endpoints** (the propose token is enough, since they only read):
   - `GET /learner/profile` returns today's 04:15 snapshot (`?fresh=true` rebuilds it, which takes a few seconds).
   - `GET /learner/search?q=` searches cards by topic, with memory state.
@@ -64,7 +75,7 @@ Sync topology: iPhone (AnkiMobile), ThinkPad (Desktop), and anki-core are three 
     1. Put the PDF in Calibre: Calibre-Web's upload, or drop it in `~/helios/stack/books/ingest` on the Obelisk, where Calibre-Web-Automated imports it.
     2. Add it to `config/books.yaml` with its Calibre id, a name, aliases for scan titles, and `course:` if it's a current course's textbook.
     3. Check it: `books.outline` should list sections, and a printed page should land on the right PDF page. PDFs with page labels map by themselves; otherwise measure an `offset`. A PDF with no outline takes pages only.
-       - Check that bookmarks land on their headings (Griffiths QM's were a page early: `outline_shift`), that sections have numbers (`number_sections` otherwise), and that the PDF is only the book (University Physics had another book merged after its index).
+       - Check that bookmarks land on their headings (Griffiths QM's were a page early: `outline_shift`), that sections have numbers (`number_sections` otherwise; or, when the bookmarks are missing or past fixing, an `outline:` file in `config/outlines/`, as for Strang, Axler and Demidovich), and that the PDF is only the book (University Physics had another book merged after its index).
     4. Commit and redeploy the api.
     5. Tag it in Calibre: `python3 scripts/calibre_tags.py` shows what would change, `--apply` writes it.
 - **Research papers:** a Paperless document of type Paper tagged `mnemosyne` is carded by the poller. `GET /papers` (propose token) lists recent ones with their prerequisites; `POST /papers/{doc_id}?again=` (approve token) cards one now.
@@ -111,9 +122,43 @@ Sync topology: iPhone (AnkiMobile), ThinkPad (Desktop), and anki-core are three 
 - **Pending batches:** `curl -H "Authorization: Bearer $(cat secrets/approve_token)" http://$HELIOS_HOST_IP:8110/batches?status=pending`.
 - **Viewer-approved batches** (`drafts/*.json`): `docker compose exec api mnemosyne propose /app/drafts/<id>.json --origin viewer`. Copy the file in first, or pipe it with `docker compose exec -T api mnemosyne propose /dev/stdin --origin viewer < drafts/<id>.json`.
 
+## Unpack cards from metis
+
+The `unpack` skill (in the metis plugin since metis D-026) proposes its cards in-session when it can: `scripts/propose_file.py` from Aman's
+laptop, or the MCP tool from a cloud session. A session that can only commit to metis leaves the payload in metis's
+`cards/inbox/`, and the 04:15 job proposes it (`metis_inbox.py`): held for review, Ledger drafts only, a no-op for a
+file already proposed.
+
+Once, **before** pulling the compose change that mounts it (a missing bind-mount source is created empty and
+root-owned, which then blocks the clone):
+
+1. Clone metis next to amanim: `git clone git@github.com:almondshawarma/metis.git ~/helios/metis`. metis is
+   private, so the Obelisk needs read access (a read-only deploy key on the repo, the same way as amanim if it has one).
+2. Add `~/helios/metis` to `~/bin/nightly-git-pull.sh`, which already pulls amanim before 04:15.
+3. `cd ~/helios/mnemosyne && git pull -q && docker compose up -d --build api`.
+4. Check: `docker compose exec -T api ls /metis/cards/inbox`. The next morning's log has a `metis_inbox` line with
+   `files`, `created`, `skipped`, `rejected`, `unreadable`.
+
+### The laptop's propose token (for `scripts/propose_file.py`)
+
+Aman, once, in his own terminal (Claude never sees the token):
+
+1. Copy the propose token from the Obelisk straight into a file, without printing it (in Git Bash; the script also
+   reads the UTF-16 file PowerShell's `>` would write):
+   `ssh obelisk 'cat ~/helios/mnemosyne/secrets/propose_token' > ~/.config/mnemosyne/propose_token`
+2. On Windows, limit the file to your account:
+   `icacls "$HOME\.config\mnemosyne\propose_token" /inheritance:r /grant:r "${env:USERNAME}:R"` (PowerShell).
+   On Linux or macOS: `chmod 600 ~/.config/mnemosyne/propose_token`.
+3. Try it on the tailnet: `python scripts/propose_file.py <payload.json>` prints the batch id and anything invalid.
+   It only ever proposes; every card waits for review.
+
 ## Media (IPA audio, ASL videos)
 
 - **IPA:** `python3 scripts/ipa_audio.py` (on the Obelisk: it needs ffmpeg) refetches anything missing from `data/audio/ipa/`. Commit the result.
+- **Spoken language cards:** nothing to run. The api reads each M-Lang card's Target aloud with Piper when the card is
+  first written (`speak/tts.py`). The voices are baked into the image from a pinned revision of `rhasspy/piper-voices`
+  (Dockerfile), each language's voice is in `config/speech.yaml`, and rendered files are cached in `/cache/speech`
+  (the `books_index` volume; safe to delete). A new language needs its voice in both places.
 - **ASL:** `python3 scripts/asl_videos.py --first N`, run in `~/helios/mnemosyne`, fetches Signbank videos into `media/video/asl/`, which is gitignored and mounted read-only at `/media`. Create `media/` before the first `up`, or Docker makes it as root.
 - **Cards:** `uv run scripts/ipa_cards.py` and `uv run scripts/asl_cards.py MANIFEST` build payloads for the review page. The writer attaches the media when a card is written.
 

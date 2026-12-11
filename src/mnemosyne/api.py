@@ -7,44 +7,54 @@ approve, reject, and drive Telegram. Cloud-facing MCP tools get the propose toke
 import asyncio
 import hmac
 import json
+import re
 import sqlite3
 import threading
 from collections.abc import AsyncGenerator, Awaitable, Callable
 from contextlib import asynccontextmanager
-from dataclasses import asdict
+from dataclasses import asdict, replace
 from datetime import UTC, date, datetime, time, timedelta
 from pathlib import Path
-from typing import Annotated, Any, Literal
+from typing import Annotated, Any, Literal, cast
 from zoneinfo import ZoneInfo
 
 import structlog
 import yaml
 from apscheduler.schedulers.asyncio import AsyncIOScheduler  # pyright: ignore[reportMissingTypeStubs]
 from fastapi import BackgroundTasks, Depends, FastAPI, File, Form, Header, HTTPException, Request, UploadFile
-from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, PlainTextResponse
-from pydantic import BaseModel
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, PlainTextResponse, Response
+from pydantic import BaseModel, Field
 
 from mnemosyne import (
     audio,
+    check,
     clips,
+    figures,
     graded,
+    guide_proposals,
+    guides,
     learner,
     library,
+    materials,
     merge,
+    metis_inbox,
     neighbors,
+    pagelink,
     papers,
     prep,
     reviews,
+    study,
     telegram,
     videos,
+    watch,
     weekly,
 )
 from mnemosyne import questions as qstore
 from mnemosyne.anki.core_client import AnkiCoreError, Core, CoreClient
 from mnemosyne.cards import TAG, Payload, Schema
-from mnemosyne.config import Settings, read_secret
+from mnemosyne.config import Settings, lecturer, read_secret
 from mnemosyne.extract import parse_title
-from mnemosyne.generate.llm import Router
+from mnemosyne.generate.llm import LLMError, Router
 from mnemosyne.inbox import PREAPPROVED_ORIGINS, default_decide, propose, unchecked_because
 from mnemosyne.ingest import books
 from mnemosyne.ingest.paperless import Doc, Paperless
@@ -56,6 +66,9 @@ from mnemosyne.pipeline import (
     ask_hyperion,
     build_map,
     check_and_propose,
+    clear,
+    course_for,
+    course_in_title,
     debrief_written,
     ebook,
     failure_key,
@@ -79,6 +92,7 @@ from mnemosyne.pipeline import (
     run_paper,
     run_prep,
     run_reading,
+    session_figures,
     settle,
     settle_upload,
     stuck,
@@ -90,6 +104,7 @@ from mnemosyne.pipeline import (
 from mnemosyne.project import metrics, obsidian, report
 from mnemosyne.project.hyperion import HyperionClient
 from mnemosyne.schedule import exam_decks, exams, governor, leech
+from mnemosyne.speak.tts import Speech
 from mnemosyne.verify.dedupe import OllamaEmbedder
 from mnemosyne.web import review
 from mnemosyne.write import write_approved
@@ -100,7 +115,27 @@ PAGE_HTML = Path(review.__file__).with_name(review.PAGE)
 # timeout is 60 s).
 BUSY_WAIT = 40.0
 WATCH_HTML = Path(review.__file__).with_name("watch.html")
+STUDY_HTML = Path(review.__file__).with_name("study.html")
+# The pages' look, shared by all three: the Helios tokens (generated from the vault's helios_tokens.yaml, as the
+# site's are) and helios.css, which maps them onto the pages' roles.
+WEB_CSS = ("helios_tokens.css", "helios.css")
 Level = Literal["propose", "approve"]
+
+
+class StudyLogEntry(BaseModel):
+    kind: str                       # session | skip | miss | note
+    course: str | None = None       # 'PHYS207'
+    block_id: str | None = None     # the Helios calendar event id
+    started_at: str | None = None
+    minutes: float = 0
+    status: str | None = None       # done | partial | skipped
+    score: str | None = None
+    note: str = ""
+
+
+class MaterialMark(BaseModel):
+    role: str | None = None         # materials.ROLES
+    exam: str | None = None         # "Final", "Exam II"; "" clears it
 
 
 class VideoRequest(BaseModel):
@@ -140,6 +175,20 @@ class Decision(BaseModel):
     by: str = "api"
 
 
+class GuideProposalIn(BaseModel):
+    """A guide written in a chat (mnemosyne_guide_submit): its manifest (guide.yaml as JSON) and the PDF's name in
+    the vault's Sources/.inbox. Held for Aman's File on /review."""
+    manifest: dict[str, Any]
+    pdf: str = Field(min_length=1, max_length=300)
+    note: str = Field(default="", max_length=2000)
+
+
+class GuideDecision(BaseModel):
+    action: Literal["file", "reject"]
+    note: str = Field(default="", max_length=2000)
+    by: str = "review-page"
+
+
 class Sent(BaseModel):
     batch_id: str
     message_ref: str
@@ -154,6 +203,7 @@ class TagAdd(BaseModel):
     add: list[str]
     note: str
     by: str = "claude"
+    remove: list[str] = []   # only on a card not in Anki yet: a wrong path replaced before it's written (aliases)
 
 
 class Score(BaseModel):
@@ -178,11 +228,23 @@ class RefileIn(BaseModel):
     number: int | None = None                        # its lecture number, when the title doesn't carry it
 
 
+class ClearIn(BaseModel):
+    job: Literal["paperless", "graded", "prep", "paper"] = "paperless"
+    note: str = Field(min_length=1, max_length=500)  # why it needs no cards: kept on the job
+
+
 class LeechDecision(BaseModel):
     verdict: Literal["apply", "keep", "dismiss"]
     note: str = ""
     fields: dict[str, str] | None = None             # Aman's edit of a rewrite
     cards: list[dict[str, Any]] | None = None        # Aman's edit of replacement or added cards
+    by: str = "review-page"
+
+
+class WatchDecision(BaseModel):
+    verdict: Literal["keep", "edit", "retire"]
+    note: str = ""
+    fields: dict[str, str] | None = None             # an edit: the content fields after it
     by: str = "review-page"
 
 
@@ -196,7 +258,9 @@ class State:
                                                  "approve": read_secret(settings.approve_token_file)}
         self.write_lock = asyncio.Lock()
         self.poll_lock = asyncio.Lock()
+        self.watch_lock = asyncio.Lock()
         self.pipeline: Services | None = None
+        self.speech = Speech.load(settings.config_dir, settings.voices_dir, settings.speech_cache)
         self.books_index: library.Index | None = None
         if settings.books_index:
             try:
@@ -208,7 +272,7 @@ class State:
         if self.core is None:
             return {"skipped_no_anki_core": 1}
         async with self.write_lock:
-            return await write_approved(self.con, self.core, self.settings.media_roots)
+            return await write_approved(self.con, self.core, self.settings.media_roots, self.speech)
 
     async def daily(self) -> None:
         """04:15: the only scheduled collection write (invariant 8). Re-read exams from the calendar, write
@@ -220,6 +284,17 @@ class State:
             except Exception as e:  # noqa: BLE001
                 log.warning("exam_sync_failed", error=str(e)[:300])
         await self.write()
+        try:
+            if gained := exams.extend(self.con):   # after the write, so today's lectures are in today's decks
+                log.info("exam_maps_extended", gained={str(k): v for k, v in gained.items()})
+        except Exception as e:  # noqa: BLE001
+            log.warning("exam_extend_failed", error=str(e)[:300])
+        try:
+            # Before the exam decks: decks that yield to a guide let go of its cards, and are rebuilt after it
+            if self.guide_switch("daily"):
+                await self.guide_decks(walks=True)
+        except Exception as e:  # noqa: BLE001 -- a failed build is logged; the exam decks still build
+            log.warning("guide_decks_failed", error=str(e)[:300])
         try:
             await self.exam_decks()
         except Exception as e:  # noqa: BLE001 -- a failed build is logged; yesterday's decks stay as they were
@@ -237,7 +312,7 @@ class State:
         steps: list[tuple[str, Callable[[], Awaitable[Any]]]] = [
             ("leech_finish", self.leech_finish), ("leech_doctor", self.leech_doctor), ("metrics", self.metrics),
             ("learner_snapshot", self.learner_snapshot), ("clip_expiry", self.clip_expiry),
-            ("neighbors_index", self.neighbors_index)]
+            ("neighbors_index", self.neighbors_index), ("metis_inbox", self.metis_cards)]
         if self.today().weekday() == 6:
             steps.append(("weekly_report", self.weekly_report))
         for name, step in steps:
@@ -245,6 +320,49 @@ class State:
                 await step()
             except Exception as e:  # noqa: BLE001 -- each step is independent; a failure is logged, the rest run
                 log.warning(f"{name}_failed", error=str(e)[:300])
+
+    async def metis_cards(self) -> None:
+        """Payloads a session left in metis's cards/inbox/: proposed and held (Ledger drafts, never the collection),
+        a no-op for files already proposed. Nobody is there to fix a card, so unknown tags are held, not refused."""
+        if self.settings.metis_inbox is None:
+            return
+        pipeline = self.pipeline
+
+        async def one(payload: Payload, origin: str) -> dict[str, object]:
+            if pipeline is None:
+                return propose(self.con, self.schema, payload, origin).summary()
+            async with self.poll_lock:
+                return await propose_checked(pipeline, payload, origin, unknown_tags="hold")
+
+        log.info("metis_inbox", **await metis_inbox.propose_all(self.settings.metis_inbox, one))
+
+    def watch_config(self) -> watch.Config:
+        return watch.Config.load(self.settings.config_dir / "watch.yaml")
+
+    async def source_watch(self, dry_run: bool = False, only: str | None = None) -> dict[str, Any]:
+        """05:00: poll the watched sources that are due (watch.py). Reads the web and, for a change, the collection;
+        writes only the Ledger and the new copy (a Paperless version, or a staged file). Never Anki."""
+        calibre = self.settings.calibre_dir
+        catalog = books.load(self.settings.config_dir / "books.yaml")
+
+        def shelf(key: str) -> tuple[books.Book, Path] | None:
+            b = catalog.get(key)
+            if b is None or b.calibre is None or calibre is None:
+                return None
+            pdf = books.pdf_path(calibre, b.calibre)
+            return (b, pdf) if pdf is not None else None
+
+        w = watch.Watch(self.con, self.watch_config(), self.core,
+                        self.pipeline.paperless if self.pipeline is not None else None,
+                        self.settings.sources_dir, catalog, shelf)
+        async with self.watch_lock:
+            return await watch.run(w, self.today(), dry_run, only)
+
+    async def watch_job(self) -> None:
+        try:
+            await self.source_watch()
+        except Exception as e:  # noqa: BLE001 -- a bad run is logged; tomorrow's retries
+            log.warning("source_watch_failed", error=str(e)[:300])
 
     def budget_minutes(self) -> float:
         return governor.Budget.from_yaml(self.budget()).minutes
@@ -318,25 +436,46 @@ class State:
     def today(self) -> date:
         return datetime.now(ZoneInfo(self.settings.tz)).date()
 
+    def guide_switch(self, name: str) -> bool:
+        """budget.yaml `guides.daily` / `guides.release`: off until Aman widens invariant 9's exception to guides."""
+        raw: dict[str, Any] = self.budget().get("guides") or {}
+        return bool(raw.get(name))
+
     def courses(self) -> list[dict[str, Any]]:
         data = yaml.safe_load((self.settings.config_dir / "courses.yaml").read_text(encoding="utf-8"))
         return list(data["courses"])
 
     async def course_document(self, doc: Doc) -> bool:
-        """A lecture, exam, assignment, or syllabus with a course tag: what the exam tools may read. The rest of
-        Paperless (statements, IDs, receipts) is never readable through the propose token."""
+        """A lecture, exam, assignment, syllabus, or guide with a course tag: what the exam tools may read. The rest
+        of Paperless (statements, IDs, receipts) is never readable through the propose token."""
         assert self.pipeline is not None
         t = await tags(self.pipeline)
         syllabus = await self.pipeline.paperless.document_type_id("Syllabus")
-        kinds = {x for x in (t.lecture_type, t.exam_type, t.assignment_type, syllabus) if x is not None}
+        guide = await self.pipeline.paperless.document_type_id(guides.DOC_TYPE)
+        kinds = {x for x in (t.lecture_type, t.exam_type, t.assignment_type, syllabus, guide) if x is not None}
         return doc.document_type in kinds and any(tag in t.courses for tag in doc.tags)
 
-    async def exam_decks(self) -> dict[str, Any]:
+    async def exam_decks(self, run: str = "") -> dict[str, Any]:
         if self.core is None:
             return {"skipped_no_anki_core": 1}
         async with self.write_lock:
+            budget = self.budget()
             return await exam_decks.sync(self.con, self.core, self.today(), self.settings.tz,
-                                         exam_decks.Window.from_budget(self.budget()))
+                                         exam_decks.Window.from_budget(budget),
+                                         exam_decks.Sections.from_budget(budget), run=run,
+                                         now=datetime.now(ZoneInfo(self.settings.tz)))
+
+    async def guide_decks(self, walks: bool, run: str = "") -> dict[str, Any]:
+        """At 04:15 (`walks`: the governor rebuilds walk and focus decks right after), or on demand, when only exam
+        decks let go of a guide's cards, and those are rebuilt here at once."""
+        if self.core is None:
+            return {"skipped_no_anki_core": 1}
+        release = self.guide_switch("release")
+        async with self.write_lock:
+            out = await guides.sync(self.con, self.core, self.today(), self.settings.tz, walks, run, release=release)
+        if not walks and any(n.startswith(exam_decks.PREFIX) for n in out["released"]):
+            out["exam_decks"] = (await self.exam_decks(run))["built"]
+        return out
 
     async def governor(self, apply: bool = True) -> dict[str, Any]:
         if self.core is None:
@@ -358,7 +497,20 @@ class State:
         if any(o.approved for o in outcomes):
             await self.write()
         self.sync_notes()
+        await self.sync_materials()
         return [asdict(o) for o in outcomes]
+
+    async def sync_materials(self) -> dict[str, Any] | None:
+        """The study materials index (materials.py), rebuilt from Paperless; the last one stays if it can't be."""
+        if self.pipeline is None:
+            return None
+        try:
+            courses = cast(dict[str, Any], yaml.safe_load((self.settings.config_dir / "courses.yaml").read_text(encoding="utf-8")) or {})
+            p = self.pipeline.paperless
+            return await materials.sync(self.con, p, courses, p.names)
+        except Exception as e:  # noqa: BLE001 -- a bad pass is logged; the next poll retries
+            log.warning("study_materials_sync_failed", error=str(e)[:300])
+            return None
 
     def sync_notes(self, doc_id: int | None = None) -> None:
         """Questions in the lecture stubs: read back what Aman ticked, rewrite what changed."""
@@ -431,7 +583,7 @@ def create_app(settings: Settings, core: Core | None = None, con: sqlite3.Connec
                schedule: bool = True) -> FastAPI:
     con = con or db.connect(settings.ledger)
     db.migrate(con)
-    schema = Schema.load(settings.notetypes_dir, settings.config_dir / "decks.yaml")
+    schema = Schema.load(settings.notetypes_dir, settings.config_dir / "decks.yaml", settings.config_dir / "topics.yaml")
     if core is None and (token := read_secret(settings.anki_core_token_file)):
         core = CoreClient(settings.anki_core_url, token)
     state = State(settings, con, schema, core)
@@ -453,6 +605,10 @@ def create_app(settings: Settings, core: Core | None = None, con: sqlite3.Connec
             scheduler.add_job(state.daily, "cron", hour=hour, minute=minute, id="daily_write")  # pyright: ignore[reportUnknownMemberType]
             if state.pipeline is not None and settings.poll_minutes > 0:
                 scheduler.add_job(state.poll, "interval", minutes=settings.poll_minutes, id="paperless_poll",  # pyright: ignore[reportUnknownMemberType]
+                                  max_instances=1, coalesce=True)
+            if settings.watch_at:   # the source watch: web reads and the Ledger, never the collection (invariant 8)
+                wh, wm = (int(x) for x in settings.watch_at.split(":"))
+                scheduler.add_job(state.watch_job, "cron", hour=wh, minute=wm, id="source_watch",  # pyright: ignore[reportUnknownMemberType]
                                   max_instances=1, coalesce=True)
             scheduler.start()
         if schedule and state.books_index is not None:
@@ -501,12 +657,17 @@ def create_app(settings: Settings, core: Core | None = None, con: sqlite3.Connec
             if level != "approve":
                 raise HTTPException(403, "checked proposals can auto-approve, so they need the approve token")
             async with state.poll_lock:
-                outcome = await check_and_propose(state.pipeline, body.payload, body.origin, body.payload.source.kind,
-                                                  calibrating=False)
-            log.info("proposed_checked", origin=body.origin, **{k: v for k, v in asdict(outcome).items()})
+                payload, skips = await session_figures(state.pipeline, body.payload)
+                if payload is None:
+                    return {"batch_id": None, "created": 0, "skipped": skips}
+                outcome = await check_and_propose(state.pipeline, payload, body.origin, body.payload.source.kind,
+                                                  calibrating=False, unknown_tags="reject")
+                store.save_skipped(state.con, outcome.batch_id, skips)
+            log.info("proposed_checked", origin=body.origin, figures_skipped=len(skips),
+                     **{k: v for k, v in asdict(outcome).items()})
             if outcome.approved:
                 background.add_task(state.write)
-            return asdict(outcome)
+            return {**asdict(outcome), "skipped": skips}
         if state.pipeline is not None and body.origin not in PREAPPROVED_ORIGINS:
             # Held, with the verify gate and dedupe. The lecture poller can hold the lock for minutes and the MCP
             # tool gives up after 60 s, so past BUSY_WAIT the cards are kept unchecked, with the reason.
@@ -514,7 +675,7 @@ def create_app(settings: Settings, core: Core | None = None, con: sqlite3.Connec
                 await asyncio.wait_for(state.poll_lock.acquire(), BUSY_WAIT)
             except TimeoutError:
                 busy = default_decide(body.origin, unchecked_because("a lecture was being carded"))
-                result = propose(state.con, state.schema, body.payload, body.origin, busy)
+                result = propose(state.con, state.schema, body.payload, body.origin, busy, "reject")
                 log.info("proposed_unchecked_busy", origin=body.origin, batch=result.batch_id, created=result.created)
                 return result.summary()
             try:
@@ -524,7 +685,7 @@ def create_app(settings: Settings, core: Core | None = None, con: sqlite3.Connec
             log.info("proposed", origin=body.origin, checked=True,
                      **{k: v for k, v in summary.items() if k != "invalid"})
             return summary
-        result = propose(state.con, state.schema, body.payload, body.origin)
+        result = propose(state.con, state.schema, body.payload, body.origin, unknown_tags="reject")
         log.info("proposed", origin=body.origin, **{k: v for k, v in result.summary().items() if k != "invalid"},
                  invalid=len(result.invalid))
         if result.status == "approved" and not result.already_proposed:
@@ -599,6 +760,49 @@ def create_app(settings: Settings, core: Core | None = None, con: sqlite3.Connec
 
         background.add_task(after_upload)
         return result
+
+    # ---------- check my work from the iPad (docs/check-plan.md); C0: the spike ----------
+
+    @app.post("/check/spike")
+    async def check_spike(_: Proposer, file: Annotated[UploadFile, File()],
+                          sent_at: Annotated[str | None, Form()] = None,
+                          hold: Annotated[int, Form()] = 0,
+                          route: Annotated[str | None, Form()] = None) -> dict[str, Any]:
+        """The "Check" Shortcut's test target. Keeps the screenshot, optionally holds the reply `hold` seconds (to find
+        when Shortcuts gives up waiting), and with `route` sends the page to that gateway model and times it."""
+        start = datetime.now(UTC)
+        data = await file.read()
+        try:
+            fitted = check.fit(data)
+        except check.CheckError as e:
+            raise HTTPException(400, str(e)) from e
+        kept = check.keep(settings.check_dir, data, fitted.src_format) if settings.check_dir else None
+        upload_s = check.upload_seconds(sent_at, start)
+        read: dict[str, Any] | None = None
+        if route:
+            if state.pipeline is None:
+                raise HTTPException(503, "pipeline not configured")
+            try:
+                read = await check.transcribe(state.pipeline.llm, route.strip(), fitted.jpeg)
+            except check.CheckError as e:
+                raise HTTPException(400, str(e)) from e
+            except LLMError as e:          # rate limit or gateway trouble: say so in the notification
+                raise HTTPException(502, str(e)[:300]) from e
+            if kept is not None:
+                kept.with_name(f"{kept.stem}.{read['route']}.json").write_text(json.dumps(read, indent=1),
+                                                                                encoding="utf-8")
+        held = max(0, min(int(hold), 300))
+        if held:
+            await asyncio.sleep(held)
+        title = check.headline(fitted, upload_s, read, held)
+        log.info("check_spike", bytes=len(data), src=f"{fitted.src_width}x{fitted.src_height}",
+                 fmt=fitted.src_format, upload_s=upload_s, held=held, kept=kept.name if kept else None,
+                 route=read["route"] if read else None, read_s=read["seconds"] if read else None,
+                 lines=read["lines"] if read else None, json_ok=read["json_ok"] if read else None)
+        return {"title": title, "bytes": len(data), "src": [fitted.src_width, fitted.src_height],
+                "sent": [fitted.width, fitted.height], "jpeg_bytes": len(fitted.jpeg), "upload_s": upload_s,
+                "held_s": held, "kept": kept.name if kept else None, "read": read,
+                "total_s": round((datetime.now(UTC) - start).total_seconds(), 2)}
 
     # ---------- readings: textbook sections, from the ebook in Calibre or a scan of Aman's copy ----------
 
@@ -682,15 +886,18 @@ def create_app(settings: Settings, core: Core | None = None, con: sqlite3.Connec
                 index.ensure(pdf, b)
             return index.search(q, [b.key for b, _ in targets], limit)
         hits = await asyncio.to_thread(run)
-        names = {b.key: b.name for b, _ in targets}
-        return {"query": q, "hits": [h | {"cite": f"{names[h['book']]}, p. {h['page']}"} for h in hits]}
+        known = {b.key: b for b, _ in targets}
+        return {"query": q, "hits": [
+            h | {"cite": f"{known[h['book']].name}, p. {h['page']}",
+                 "url": library.link(known[h["book"]], h["pdf_page"], settings.calibre_public_url),
+                 **library.about(known[h["book"]])} for h in hits]}
 
     @app.get("/books/{key}/read")
     async def books_read(key: str, where: str, _: Proposer, images: Literal["auto", "yes", "no"] = "auto") -> dict[str, Any]:
         """A section, chapter, or pages as printed text with a citation; page images when the text can't carry the math."""
         b, pdf = shelved(key)
         try:
-            return await asyncio.to_thread(library.read, pdf, b, where, images)
+            return await asyncio.to_thread(library.read, pdf, b, where, images, settings.calibre_public_url)
         except ValueError as e:
             raise HTTPException(422, str(e)) from e
 
@@ -701,7 +908,7 @@ def create_app(settings: Settings, core: Core | None = None, con: sqlite3.Connec
         b, pdf = shelved(key)
         try:
             return await asyncio.to_thread(library.problems, pdf, b, where, max(0, min(difficulty, 3)),
-                                           max(1, min(limit, 30)), max(0, offset), images)
+                                           max(1, min(limit, 30)), max(0, offset), images, settings.calibre_public_url)
         except ValueError as e:
             raise HTTPException(422, str(e)) from e
 
@@ -750,14 +957,52 @@ def create_app(settings: Settings, core: Core | None = None, con: sqlite3.Connec
     # ---------- the review page: everything waiting for Aman, from any device on the tailnet ----------
 
     @app.get("/media/preview", include_in_schema=False)
-    async def media_preview(note_type: str, key: str, _: Approver) -> FileResponse:
-        """The IPA recording or ASL video a card will get when it's written, for the review page's player."""
-        path = audio.find(settings.media_roots, note_type, key)
+    async def media_preview(note_type: str, key: str, _: Approver, lang: str = "") -> FileResponse:
+        """The IPA recording, ASL video, or spoken sentence a card will get when it's written, for the review page's
+        player. A sentence is rendered here if it hasn't been yet (well under a second)."""
+        path = await asyncio.to_thread(audio.find, settings.media_roots, note_type, key, state.speech, lang)
         if path is None:
             raise HTTPException(404, "no file for that card")
         kind = {".mp3": "audio/mpeg", ".ogg": "audio/ogg", ".wav": "audio/wav", ".mp4": "video/mp4",
                 ".webm": "video/webm"}.get(path.suffix.lower(), "application/octet-stream")
         return FileResponse(path, media_type=kind, headers={"Cache-Control": "private, max-age=86400"})
+
+    @app.get("/figures/{filename}", include_in_schema=False)
+    async def figure_file(filename: str, _: Approver) -> Response:
+        """A figure card's cropped image (figures.py), for the review page to draw its masks over."""
+        data = figures.load(state.con, filename) if re.fullmatch(r"mn_fig_[0-9a-f]+\.(png|jpg)", filename) else None
+        if data is None:
+            raise HTTPException(404, "no such figure")
+        kind = "image/png" if filename.endswith(".png") else "image/jpeg"
+        return Response(data, media_type=kind, headers={"Cache-Control": "private, max-age=86400"})
+
+    @app.post("/figures", include_in_schema=False)
+    async def figure_upload(request: Request, _: Approver, crop: str = "") -> dict[str, Any]:
+        """A photo for cards (docs/figures-plan.md, "Photos"): Aman's own, or a freely licensed one. The body is the
+        image; `crop` is "x0,y0,x1,y1" as fractions (leave a person out). It's re-encoded without EXIF and kept
+        until a card that names it is written. The approve token only: cloud tools can't add pictures (invariant 7)."""
+        data = await request.body()
+        if not data or len(data) > 30_000_000:
+            raise HTTPException(400, "send the image as the request body (at most 30 MB)")
+        try:
+            box = [float(x) for x in crop.split(",")] if crop else None
+            if box is not None and len(box) != 4:
+                raise ValueError("crop needs four fractions")
+            fig = figures.ingest(data, box)
+        except (ValueError, RuntimeError) as e:
+            raise HTTPException(400, f"not an image I can read: {str(e)[:200]}") from e
+        figures.save(state.con, fig, 0, 0, "photo")
+        width, height = figures.size(fig.data)
+        log.info("figure_uploaded", filename=fig.filename, bytes=len(fig.data))
+        return {"filename": fig.filename, "width": width, "height": height, "bytes": len(fig.data)}
+
+    @app.get("/web/{name}", include_in_schema=False)
+    async def web_css(name: str) -> Response:
+        """The pages' stylesheets (WEB_CSS), public like the pages: the same values the site publishes."""
+        if name not in WEB_CSS:
+            raise HTTPException(404)
+        css = PAGE_HTML.with_name(name).read_text(encoding="utf-8")
+        return Response(css, media_type="text/css; charset=utf-8", headers={"Cache-Control": "no-cache"})
 
     @app.get("/review", response_class=HTMLResponse, include_in_schema=False)
     async def review_page() -> HTMLResponse:
@@ -769,6 +1014,131 @@ def create_app(settings: Settings, core: Core | None = None, con: sqlite3.Connec
     @app.get("/watch", response_class=HTMLResponse, include_in_schema=False)
     async def watch_page() -> HTMLResponse:
         return HTMLResponse(WATCH_HTML.read_text(encoding="utf-8"), headers={"Cache-Control": "no-cache"})
+
+    # ---------- /study: the study zone (study.py), same token as /review ----------
+
+    @app.get("/study", response_class=HTMLResponse, include_in_schema=False)
+    async def study_page() -> HTMLResponse:
+        return HTMLResponse(STUDY_HTML.read_text(encoding="utf-8"), headers={"Cache-Control": "no-cache"})
+
+    def courses_yaml() -> dict[str, Any]:
+        return cast(dict[str, Any], yaml.safe_load((settings.config_dir / "courses.yaml").read_text(encoding="utf-8")) or {})
+
+    def paperless_or_503() -> Any:
+        if state.pipeline is None:
+            raise HTTPException(503, "Paperless isn't configured")
+        return state.pipeline.paperless
+
+    def preview(doc_id: int) -> str:
+        return state.pipeline.paperless.preview(doc_id) if state.pipeline is not None else f"#paperless-{doc_id}"
+
+    def exam_titles() -> dict[int, str]:
+        return {int(r[0]): str(r[1]) for r in state.con.execute("SELECT id, title FROM exam")}
+
+    def course_materials(course: str, exam_id: int | None, own: bool) -> dict[str, Any]:
+        if state.pipeline is None:
+            return {"exam_id": exam_id, "sheet": None, "cram": None, "groups": [], "earlier": []}
+        return materials.for_course(state.con, state.pipeline.paperless, course, exam_id, own, exam_titles())
+
+    deck_cache: dict[str, tuple[float, dict[str, int]]] = {}
+
+    @app.get("/study/data")
+    async def study_data(_: Approver, days: int = 9) -> dict[str, Any]:
+        today = state.today()
+        since, until = (today - timedelta(days=1)).isoformat(), (today + timedelta(days=max(1, min(days, 30)))).isoformat()
+        exams_ = study.exams(state.con, today.isoformat())
+        courses = study.courses(study.config(settings.config_dir), courses_yaml(), exams_, preview, course_materials)
+        labels = {int(r[0]): str(r[1]) for r in state.con.execute("SELECT doc_id, label FROM study_material")}
+        blocks = [{**b, "docs": study.block_docs(b["description"], materials.linked_docs(b["description"]), labels,
+                                                 preview)} for b in study.blocks(state.con, since, until)]
+        # The cards waiting in the decks that the next day and a half's blocks end in (live, cached 5 min)
+        clock = datetime.now(UTC)
+        soon = study.soon_decks(blocks, clock)
+        counts = await study.deck_counts(state.core, soon, deck_cache, clock.timestamp()) if state.core and soon else {}
+        for b in blocks:
+            for d in cast(list[dict[str, Any]], cast(dict[str, Any], b["cards"])["decks"]):
+                d["counts"] = counts.get(str(d["deck"]))
+        logged = study.entries(state.con, (today - timedelta(days=14)).isoformat())
+        synced = state.con.execute("SELECT MAX(synced_at) FROM study_material").fetchone()[0]
+        return {"now": datetime.now(ZoneInfo(settings.tz)).isoformat(), "tz": settings.tz, "materials_synced": synced,
+                "blocks": blocks, "exams": exams_, "courses": courses, "log": logged, "totals": study.totals(logged)}
+
+    @app.post("/study/log")
+    async def study_log(body: StudyLogEntry, _: Approver) -> dict[str, Any]:
+        try:
+            got = study.log(state.con, body.kind, body.course, body.block_id, body.started_at, body.minutes,
+                            body.status, body.score, body.note)
+        except ValueError as e:
+            raise HTTPException(400, str(e)) from e
+        log.info("study_logged", kind=body.kind, course=body.course, minutes=round(body.minutes))
+        return {"id": got}
+
+    # ---- study materials (materials.py): Paperless documents by role and exam ----
+
+    @app.get("/study/materials")
+    async def study_materials(_: Proposer, course: str | None = None, exam: str | None = None) -> dict[str, Any]:
+        """What any Claude needs to plan a study session: for each course (or one), the next exam's sheet, cram sheet,
+        and materials by role, each with its PDF link (pages: `url#page=N`), and the rest (other exams', graded
+        work). `exam` ("Final", "Exam II") picks another exam than the next one."""
+        today = state.today().isoformat()
+        cy = courses_yaml()
+        own = materials.own_sheet_courses(cy)
+        listed = cast(list[dict[str, Any]], cy.get("courses") or [])
+        rules = {str(x["code"]): str(cast(dict[str, Any], x.get("exam") or {}).get("sheet") or "") for x in listed}
+        known = materials.exams_by_course(state.con)
+        codes = [course.replace(" ", "").upper()] if course else sorted(
+            {str(r[0]) for r in state.con.execute("SELECT DISTINCT course FROM study_material")}
+            | set(rules))
+        out: dict[str, Any] = {}
+        for c in codes:
+            ahead = [e for e in known.get(c, []) if e.starts_at[:10] >= today]
+            pick = materials.match_exam(known.get(c, []), materials.exam_hint(exam), today) if exam else (ahead or [None])[0]
+            if pick is None and not course and not state.con.execute(
+                    "SELECT 1 FROM study_material WHERE course = ? LIMIT 1", (c,)).fetchone():
+                continue
+            out[c] = {"exam": {"id": pick.id, "title": pick.title, "starts_at": pick.starts_at} if pick else None,
+                      "sheet_rule": rules.get(c, ""),
+                      **course_materials(c, pick.id if pick else None, c in own)}
+        synced = state.con.execute("SELECT MAX(synced_at) FROM study_material").fetchone()[0]
+        return {"synced_at": synced, "roles": list(materials.ROLES), "courses": out}
+
+    @app.post("/study/materials")
+    async def study_materials_file(_: Approver, file: Annotated[UploadFile, File()],
+                                   course: Annotated[str, Form()], role: Annotated[str, Form()],
+                                   title: Annotated[str, Form()], exam: Annotated[str | None, Form()] = None,
+                                   ai: Annotated[bool, Form()] = False, doc_id: Annotated[int | None, Form()] = None,
+                                   new: Annotated[bool, Form()] = False,
+                                   label: Annotated[str | None, Form()] = None,
+                                   semester: Annotated[str | None, Form()] = None) -> dict[str, Any]:
+        """File a study material in Paperless, or add it as a new version of the one it updates (scripts/study_file.py)."""
+        p = paperless_or_503()
+        pdf = await file.read()
+        if not pdf.startswith(b"%PDF"):
+            raise HTTPException(400, "not a PDF")
+        try:
+            out = await materials.file(p, state.con, courses_yaml(), pdf, file.filename or "material.pdf", course=course,
+                                       role=role, title=title, exam=exam, ai=ai, doc_id=doc_id, new=new, label=label,
+                                       semester=semester)
+        except materials.FilingError as e:
+            raise HTTPException(400, str(e)) from e
+        out["sync"] = await sync_materials()
+        return out
+
+    @app.patch("/study/materials/{doc_id}")
+    async def study_materials_mark(doc_id: int, body: MaterialMark, _: Approver) -> dict[str, Any]:
+        """Say what a document already in Paperless is (its Study role) and which exam it's for."""
+        try:
+            await materials.mark(paperless_or_503(), doc_id, body.role, body.exam)
+        except materials.FilingError as e:
+            raise HTTPException(400, str(e)) from e
+        return {"document": doc_id, "sync": await sync_materials()}
+
+    @app.post("/study/sync")
+    async def study_sync(_: Approver) -> dict[str, Any]:
+        return await sync_materials()
+
+    async def sync_materials() -> dict[str, Any]:
+        return await state.sync_materials() or {"error": "Paperless unreachable or not configured"}
 
     def clip_list() -> list[dict[str, Any]]:
         return clips.library(settings.media_roots, state.con, settings.render_queue,
@@ -931,8 +1301,12 @@ def create_app(settings: Settings, core: Core | None = None, con: sqlite3.Connec
             "coverage": review.coverage(store.approved_tags(state.con)),
             "decks": sorted(state.schema.decks),
             "leeches": leech.cases(state.con, "proposed"),
+            "sources": watch.events(state.con, "open"),
             "questions": qstore.listing(state.con, "open"),
             "question_stats": qstore.stats(state.con, state.today() - timedelta(days=7)),
+            # Guides a chat proposed (mnemosyne_guide_submit): filed only when he taps File
+            "guides": [p.view() for p in guide_proposals.listed(state.con, "waiting")]
+            + [p.view() for p in guide_proposals.listed(state.con, "failed", limit=5)],
         }
 
     @app.post("/batches/{batch_id}/cards")
@@ -986,6 +1360,7 @@ def create_app(settings: Settings, core: Core | None = None, con: sqlite3.Connec
         """Holds every new card for Aman (nothing is approved here), so the propose token is enough."""
         if store.review_exists(state.con, body.id):
             raise HTTPException(409, f"review {body.id!r} exists; never overwrite Aman's decisions, use a new id")
+        body, photo_skips = reviews.with_photos(state.con, body)
         try:
             parsed = reviews.parse_cards(body, state.schema)
         except ValueError as e:
@@ -1001,7 +1376,7 @@ def create_app(settings: Settings, core: Core | None = None, con: sqlite3.Connec
             reviews.propose_held(state.con, state.schema, body.source, fresh)
         result = reviews.create(state.con, body, parsed, dropped)
         log.info("review_pushed", **result, new=len(fresh))
-        return {**result, "new": len(fresh), "url": f"/review#r/{body.id}"}
+        return {**result, "new": len(fresh), "url": f"/review#r/{body.id}", "photo_skips": photo_skips}
 
     @app.get("/reviews")
     async def review_list(_: Approver, status: str = "open,reviewed") -> list[dict[str, Any]]:
@@ -1085,16 +1460,22 @@ def create_app(settings: Settings, core: Core | None = None, con: sqlite3.Connec
 
     @app.post("/drafts/{mnemosyne_id}/tags")
     async def draft_tags(mnemosyne_id: str, body: TagAdd, _: Approver) -> dict[str, Any]:
-        """Connect a card to more courses, topics, and principles (canon 22). Tags only add. A card waiting for review
-        gains them in the Ledger; a card in Anki gets them on its next write (an upsert that adds tags)."""
+        """Connect a card to more courses, topics, and principles (canon 22). Tags add. A card waiting for review
+        gains them in the Ledger; a card in Anki gets them on its next write (an upsert that adds tags). `remove`
+        takes a wrong tag off a card that isn't in Anki yet (a path topics.yaml's aliases replace); a card already
+        in Anki changes through /revise, with its reason."""
         draft = store.get_draft(state.con, mnemosyne_id)
         if draft is None:
             raise HTTPException(404, "no such draft")
         if bad := [t for t in body.add if not TAG.match(t)]:
             raise HTTPException(400, f"bad tags: {', '.join(bad)}")
+        if body.remove and draft.status not in ("pending", "approved"):
+            raise HTTPException(409, f"draft is {draft.status}: change a card in Anki through /revise")
         row = state.con.execute("SELECT id FROM card_draft WHERE mnemosyne_id = ?", (mnemosyne_id,)).fetchone()
         if draft.status in ("pending", "approved"):
-            return {"gained": store.add_draft_tags(state.con, int(row["id"]), body.add), "status": draft.status}
+            gained = store.add_draft_tags(state.con, int(row["id"]), body.add, body.remove)
+            removed = {"removed": [t for t in body.remove if t in draft.tags]} if body.remove else {}
+            return {"gained": gained, **removed, "status": draft.status}
         if draft.status in ("written", "error"):
             new = list(dict.fromkeys([*draft.tags, *body.add]))
             if new == draft.tags:
@@ -1124,9 +1505,26 @@ def create_app(settings: Settings, core: Core | None = None, con: sqlite3.Connec
     async def exam_lectures(exam_id: int, body: review.Lectures, _: Approver) -> dict[str, bool]:
         if any(n < 1 or n > 99 for n in body.lectures):
             raise HTTPException(400, "lecture numbers run 1-99")
-        if not exams.set_lectures(state.con, exam_id, body.lectures):
+        if not exams.set_lectures(state.con, exam_id, body.lectures, body.through_end):
             raise HTTPException(404, "no such exam")
         return {"changed": True}
+
+    @app.post("/exams")
+    async def exam_add(body: review.NewExam, _: Approver) -> dict[str, Any]:
+        """Add an exam by hand: the calendar sync is down, or the exam isn't on the calendar. Keyed as the calendar
+        keys it, so the calendar's own copy later lands on this row instead of a second one."""
+        course = body.course.replace(" ", "").upper()
+        if course not in {str(c["code"]) for c in state.courses()}:
+            raise HTTPException(400, f"{course} isn't a course in courses.yaml")
+        try:
+            starts_at = datetime.combine(date.fromisoformat(body.date), time.fromisoformat(body.time),
+                                         exams.CHICAGO).isoformat()
+        except ValueError as e:
+            raise HTTPException(400, str(e)) from e
+        exam_id, outcome = exams.add(state.con, course, body.kind, body.title.strip(), starts_at)
+        log.info("exam_added", exam=exam_id, course=course, title=body.title, starts_at=starts_at, outcome=outcome)
+        return {"id": exam_id, "course": course, "title": body.title.strip(), "starts_at": starts_at,
+                "outcome": outcome}
 
     @app.put("/exams/{exam_id}/date")
     async def exam_date(exam_id: int, body: review.ExamDate, _: Approver) -> dict[str, Any]:
@@ -1160,8 +1558,183 @@ def create_app(settings: Settings, core: Core | None = None, con: sqlite3.Connec
 
     @app.post("/exams/decks")
     async def exam_decks_now(_: Approver) -> dict[str, Any]:
-        """Build exam decks now instead of at 04:15 (e.g. right after confirming a map)."""
-        return await state.exam_decks()
+        """Build exam decks now instead of at 04:15 (e.g. right after confirming a map). Its own run key: today's
+        04:15 keys would replay that build's result instead of building again."""
+        return await state.exam_decks(run=run_suffix())
+
+    # ---- guides (mnemosyne-guide skill): the document in Paperless, and its section decks ----
+
+    def guide_link(doc_id: int | None) -> str | None:
+        base = settings.paperless_public_url or settings.paperless_url
+        return pagelink.preview(base, doc_id, None) if doc_id is not None else None
+
+    def run_suffix() -> str:
+        return datetime.now(ZoneInfo(settings.tz)).strftime("-r%H%M%S")
+
+    @app.get("/guides")
+    async def guides_list(_: Proposer) -> list[dict[str, Any]]:
+        """Every guide: its document, its decks, and the section each card tag files under."""
+        return [guides.view(g, guide_link(g.doc_id)) for g in guides.all_guides(state.con)]
+
+    @app.post("/guides")
+    async def guide_publish(_: Approver, manifest: Annotated[str, Form()],
+                            file: Annotated[UploadFile | None, File()] = None,
+                            decks: Annotated[bool, Form()] = True) -> dict[str, Any]:
+        """File a guide (docs/guides/<slug>/guide.yaml as JSON, and its PDF) and build its section decks now. Sent
+        again with a new PDF, the new copy replaces the old one in Paperless and the cards that link to it follow;
+        sent without one, only its sections and cards change."""
+        try:
+            g = guides.from_manifest(json.loads(manifest), state.today())
+        except (ValueError, TypeError) as e:
+            raise HTTPException(400, str(e)) from e
+        pdf = await file.read() if file is not None else None
+        if pdf is not None and not pdf.lstrip()[:5].startswith(b"%PDF"):
+            raise HTTPException(400, "send the guide as a PDF")
+        return await publish_guide(g, pdf, decks)
+
+    async def publish_guide(g: guides.Guide, pdf: bytes | None, decks: bool) -> dict[str, Any]:
+        """POST /guides and a chat's proposal filed from /review: file the PDF (replacing an earlier copy), save the
+        guide, point its waiting cards at it, and build its decks."""
+        existing = guides.load(state.con, g.slug)
+        doc_id = existing.doc_id if existing else None
+        filed: dict[str, Any] = {}
+        if pdf is not None:
+            if state.pipeline is None:
+                raise HTTPException(503, "pipeline not configured")
+            async with state.poll_lock:
+                try:
+                    filed = await guides.file(state.pipeline, replace(g, doc_id=doc_id), pdf)
+                except guides.GuideError as e:
+                    raise HTTPException(502, str(e)) from e
+            doc_id = filed.get("document") or doc_id
+        g = replace(g, doc_id=doc_id)
+        guides.save(state.con, g)
+        link = guide_link(doc_id)
+        out: dict[str, Any] = {**guides.view(g, link), "filed": filed,
+                               "linked_cards": guide_proposals.link_drafts(state.con, g.slug, link) if link else 0}
+        if decks:   # so he can start at once (Aman, 2026-11-16): a guide's own decks, or an exam set's exam decks
+            out["decks"] = (await state.guide_decks(walks=False, run=run_suffix()) if g.builds
+                            else await state.exam_decks(run=run_suffix()))
+        log.info("guide_published", slug=g.slug, document=doc_id, filed=filed, linked_cards=out["linked_cards"])
+        return out
+
+    def guide_inbox() -> Path:
+        if settings.guide_inbox is None:
+            raise HTTPException(503, "no guide inbox (MNEMOSYNE_GUIDE_INBOX)")
+        return settings.guide_inbox
+
+    @app.post("/guides/proposals")
+    async def guide_propose(body: GuideProposalIn, _: Proposer) -> dict[str, Any]:
+        """Hold a guide written in a chat for Aman: nothing is filed or built until he taps File on /review."""
+        inbox = guide_inbox()
+        if state.core is None:
+            raise HTTPException(503, "anki-core isn't configured")
+        wanted = guide_proposals.note_ids(body.manifest)
+        try:
+            found = await guides.existing_notes(state.core, wanted)
+            if missing := sorted(set(wanted) - found):
+                raise guide_proposals.ProposalError(f"no Anki note {', '.join(map(str, missing))}: pick existing "
+                                                    "notes for the sections (mnemosyne_search_cards gives note_id)")
+            p, new = guide_proposals.propose(state.con, inbox, body.manifest, body.pdf, body.note, state.today())
+        except (ValueError, TypeError) as e:          # ProposalError and GuideError are ValueErrors
+            raise HTTPException(400, str(e)) from e
+        log.info("guide_proposed", id=p.id, slug=p.slug, new=new)
+        page = f"{settings.public_url.rstrip('/')}/review#guides" if settings.public_url else "/review#guides"
+        return {**p.view(), "new": new, "review": page,
+                "next": "Waiting for Aman to tap File on /review. Propose the guide's cards with "
+                        "mnemosyne_propose_cards (tag src::guide::<slug>::s<n>, SourceLink \"{doc}\"); filing links them."}
+
+    @app.get("/guides/proposals")
+    async def guide_proposals_list(_: Approver, status: str = "waiting") -> list[dict[str, Any]]:
+        return [p.view() for p in guide_proposals.listed(state.con, None if status == "all" else status)]
+
+    @app.get("/guides/proposals/{pid}/pdf")
+    async def guide_proposal_pdf(pid: str, _: Approver) -> FileResponse:
+        p = guide_proposals.get(state.con, pid)
+        if p is None or p.status != "waiting":
+            raise HTTPException(404, "no such waiting guide")
+        try:
+            path = guide_proposals.inbox_file(guide_inbox(), p.pdf)
+        except guide_proposals.ProposalError as e:
+            raise HTTPException(404, str(e)) from e
+        return FileResponse(path, media_type="application/pdf", headers={"Cache-Control": "private, no-store"})
+
+    @app.post("/guides/proposals/{pid}/decision")
+    async def guide_proposal_decision(pid: str, body: GuideDecision, _: Approver) -> dict[str, Any]:
+        """File: the same as `scripts/guide.py publish`, with the PDF he was shown. Reject: drop it, file nothing."""
+        p = guide_proposals.get(state.con, pid)
+        if p is None:
+            raise HTTPException(404, "no such guide proposal")
+        if p.status not in ("waiting", "failed"):
+            raise HTTPException(409, f"already {p.status}")
+        if body.action == "reject":
+            guide_proposals.decide(state.con, pid, "rejected", body.by, body.note)
+            log.info("guide_proposal_rejected", id=pid, slug=p.slug)
+            return {"status": "rejected"}
+        inbox = guide_inbox()
+        try:
+            g = guides.from_manifest(p.manifest, state.today())
+            pdf = guide_proposals.take(inbox, p)
+            out = await publish_guide(g, pdf, decks=True)
+        except (ValueError, HTTPException) as e:
+            error = str(e.detail) if isinstance(e, HTTPException) else str(e)
+            guide_proposals.decide(state.con, pid, "failed", body.by, body.note, error=error[:1000])
+            raise HTTPException(409 if isinstance(e, ValueError) else e.status_code, error) from e
+        guide_proposals.decide(state.con, pid, "filed", body.by, body.note, doc_id=out.get("doc_id"))
+        out["pdf"] = guide_proposals.file_away(inbox, p)
+        log.info("guide_proposal_filed", id=pid, slug=p.slug, document=out.get("doc_id"))
+        return {"status": "filed", **out}
+
+    @app.get("/guides/{slug}/status")
+    async def guide_status(slug: str, _: Proposer) -> dict[str, Any]:
+        """How the guide's decks look: per section, the cards it can hold (new, seen, weak) and the cards proposed
+        for it that wait for Aman. Read-only."""
+        g = guides.load(state.con, slug)
+        if g is None:
+            raise HTTPException(404, f"no guide {slug!r}")
+        if state.core is None:
+            raise HTTPException(503, "anki-core isn't configured")
+        try:
+            cov = await guides.coverage(state.core, state.con, g, exam_decks.Sections.from_budget(state.budget()))
+        except guides.GuideError as e:
+            raise HTTPException(409, str(e)) from e
+        return guides.status(g, cov, guide_proposals.pending_cards(state.con, g.slug), guide_link(g.doc_id))
+
+    @app.get("/topics")
+    async def topics_vocabulary(_: Proposer) -> dict[str, Any]:
+        """Every topic:: and principle:: tag a card may carry (config/topics.yaml, canon 22), and the aliases that
+        replace old paths. A tag not listed here is refused."""
+        raw: dict[str, Any] = yaml.safe_load((settings.config_dir / "topics.yaml").read_text(encoding="utf-8")) or {}
+        vocab = sorted(state.schema.vocab or ())
+        return {"topic": [t for t in vocab if t.startswith("topic::")],
+                "principle": [t for t in vocab if t.startswith("principle::")],
+                "aliases": raw.get("aliases") or {},
+                "rule": "A card's first topic:: tag is its home domain; the deepest node that fits; a new branch is "
+                        "Aman's call (config/topics.yaml header)."}
+
+    @app.get("/guides/{slug}/coverage")
+    async def guide_coverage(slug: str, _: Proposer) -> list[dict[str, Any]]:
+        """Every card each of the guide's section decks can hold (an exam set: the exam's sections, its hooks, and
+        Other), one per note: what the document must teach, section by section. Read-only."""
+        g = guides.load(state.con, slug)
+        if g is None:
+            raise HTTPException(404, f"no guide {slug!r}")
+        if state.core is None:
+            raise HTTPException(503, "anki-core isn't configured")
+        try:
+            return await guides.coverage(state.core, state.con, g, exam_decks.Sections.from_budget(state.budget()))
+        except guides.GuideError as e:
+            raise HTTPException(409, str(e)) from e
+
+    @app.post("/guides/{slug}/decks")
+    async def guide_decks_now(slug: str, _: Approver) -> dict[str, Any]:
+        """Build every live guide's section decks now instead of at 04:15 (an exam set: its exam's decks)."""
+        g = guides.load(state.con, slug)
+        if g is None:
+            raise HTTPException(404, f"no guide {slug!r}")
+        if not g.builds:
+            return await state.exam_decks(run=run_suffix())
+        return await state.guide_decks(walks=False, run=run_suffix())
 
     @app.post("/schedule/run")
     async def schedule_now(_: Approver, dry_run: bool = False) -> dict[str, Any]:
@@ -1235,8 +1808,58 @@ def create_app(settings: Settings, core: Core | None = None, con: sqlite3.Connec
             end = date.fromisoformat(last) if last else today - timedelta(days=1)
         except ValueError:
             raise HTTPException(422, "last must be a date, YYYY-MM-DD") from None
-        return await weekly.week(state.core, state.con, settings.tz, end, today, state.budget_minutes(),
+        out = await weekly.week(state.core, state.con, settings.tz, end, today, state.budget_minutes(),
                                 max(1, min(days, 28)))
+        out["sources"] = watch.weekly(state.con, state.watch_config(), str(out["window"]["first"]))
+        return out
+
+    # ---- the source watch (watch.py): sources and facts his cards rest on ----
+
+    @app.get("/sources")
+    async def watch_list(_: Approver, status: str = "open") -> dict[str, Any]:
+        cfg = state.watch_config()
+        rows = {str(r["key"]): dict(r) for r in state.con.execute("SELECT * FROM watch_state")}
+        return {"events": watch.events(state.con, status or None),
+                "sources": [{"key": s.key, "name": s.name, "detector": s.detector, "every": s.every,
+                             **{k: v for k, v in rows.get(s.key, {}).items() if k != "key"}} for s in cfg.sources]
+                + [{"key": f.key, "name": f.claim, "detector": "fact", "every": f.every,
+                    **{k: v for k, v in rows.get(f.key, {}).items() if k != "key"}} for f in cfg.facts]}
+
+    @app.post("/sources/run")
+    async def watch_run(_: Approver, dry_run: bool = False, only: str | None = None) -> dict[str, Any]:
+        """Poll now instead of at 05:00: every due source, or `only` one (polled even if not due). `dry_run` polls
+        and reports what would happen, and writes nothing."""
+        if only and state.watch_config().source(only) is None and state.watch_config().fact(only) is None:
+            raise HTTPException(404, f"{only} isn't in watch.yaml")
+        return await state.source_watch(dry_run, only)
+
+    @app.post("/sources/reviews/{review_id}/decision")
+    async def watch_decision(review_id: int, body: WatchDecision, _: Approver) -> dict[str, Any]:
+        if state.core is None:
+            raise HTTPException(503, "anki-core isn't configured")
+        try:
+            async with state.write_lock:
+                out = await watch.decide(state.con, state.core, state.schema, review_id, body.verdict, body.by,
+                                         body.note, body.fields)
+        except LookupError as e:
+            raise HTTPException(404, str(e)) from e
+        except ValueError as e:
+            raise HTTPException(400, str(e)) from e
+        if body.verdict == "edit" and out.get("rewrite") == "ledger":
+            out["written"] = await state.write()
+        return out
+
+    @app.post("/sources/{key}/rechecked")
+    async def watch_rechecked(key: str, _: Approver, by: str = "review-page") -> dict[str, Any]:
+        """A reminder or fact checked by hand: it closes, and comes due again after its interval."""
+        if not watch.rechecked(state.con, key, by):
+            raise HTTPException(404, f"nothing is due for {key}")
+        return {"ok": True}
+
+    @app.post("/sources/test")
+    async def watch_test(_: Approver) -> dict[str, Any]:
+        """Queue one test message for Telegram (the bot sends it within a minute)."""
+        return {"event": watch.test_notice(state.con)}
 
     # ---- the leech doctor ----
 
@@ -1383,7 +2006,13 @@ def create_app(settings: Settings, core: Core | None = None, con: sqlite3.Connec
         if found is None:
             raise HTTPException(404, f"no {exam or 'upcoming'} exam for {course} in the calendar")
         rules = next((c.get("exam") for c in state.courses() if c["code"] == found["course"]), None)
-        return await prep.pack(state.core, state.con, found, rules, state.today())
+        out = await prep.pack(state.core, state.con, found, rules, state.today())
+        base = settings.paperless_public_url or settings.paperless_url
+        for lec in out["lectures"]:
+            for d in lec["docs"]:
+                d["url"] = pagelink.preview(base, int(d["doc_id"]), None)
+        out["exam"]["lecturer"] = lecturer(state.courses(), str(found["course"]))
+        return out
 
     @app.get("/documents/{doc_id}/read")
     async def document_read(doc_id: int, _: Proposer, pages: str = "", images: bool = True) -> dict[str, Any]:
@@ -1398,9 +2027,13 @@ def create_app(settings: Settings, core: Core | None = None, con: sqlite3.Connec
         try:
             first, last = prep.page_range(pages)
             pdf = await pipeline.paperless.download(doc_id)
-            return await asyncio.to_thread(prep.read_pdf, pdf, doc_id, doc.title, first, last, images)
+            out = await asyncio.to_thread(prep.read_pdf, pdf, doc_id, doc.title, first, last, images,
+                                          settings.paperless_public_url or settings.paperless_url)
         except ValueError as e:
             raise HTTPException(422, str(e)) from e
+        course = course_for(doc, (await tags(pipeline)).courses, course_in_title(doc.title))
+        # the lecturer from config/courses.yaml, never Paperless's correspondent (MATH 309's PDE notes, doc 467)
+        return {**out, "course": course, "lecturer": lecturer(state.courses(), course)}
 
     @app.post("/probes")
     async def probe_add(body: prep.ProbeIn, _: Proposer) -> dict[str, Any]:
@@ -1431,6 +2064,22 @@ def create_app(settings: Settings, core: Core | None = None, con: sqlite3.Connec
     async def question_list(_: Approver, status: str = "open") -> dict[str, Any]:
         return {"questions": qstore.listing(state.con, status),
                 "stats": qstore.stats(state.con, state.today() - timedelta(days=7))}
+
+    @app.get("/questions/search")
+    async def question_search(q: str, _: Proposer, course: str | None = None, status: str = "open",
+                              limit: int = 20) -> dict[str, Any]:
+        """His questions on a topic, across every course (or one): read-only, so the propose token may search. Each
+        lecture question carries `url`, its slide in Paperless."""
+        if status not in (*qstore.STATUSES, "all"):
+            raise HTTPException(422, f"status: one of {', '.join(qstore.STATUSES)}, or all")
+        base = settings.paperless_public_url or settings.paperless_url
+        found = qstore.search(state.con, q, course, status, limit)
+        keep = ("id", "course", "lecture", "lecture_title", "page", "asked", "sharper", "about", "kind", "answer",
+                "status", "beyond_course", "origin", "doc_id", "matched")
+        return {"query": q, "terms": qstore.terms(q), "questions": [
+            {k: x.get(k) for k in keep}
+            | {"url": pagelink.preview(base, int(x["doc_id"]), x.get("page")) if x.get("doc_id") else None}
+            for x in found]}
 
     @app.post("/questions")
     async def question_add(body: qstore.QuestionIn, _: Proposer) -> dict[str, Any]:
@@ -1577,6 +2226,18 @@ def create_app(settings: Settings, core: Core | None = None, con: sqlite3.Connec
         except PipelineError as e:
             raise HTTPException(409, str(e)) from e
 
+    @app.post("/pipeline/document/{doc_id}/clear")
+    async def pipeline_clear(doc_id: int, body: ClearIn, _: Approver) -> dict[str, Any]:
+        """"Nothing to card" on the review page: a failed document Aman doesn't need cards from (already carded, a
+        duplicate, not worth it) leaves the stuck list, with his reason kept on its job. Approver only: it skips work."""
+        if state.pipeline is None:
+            raise HTTPException(503, "pipeline not configured")
+        try:
+            async with state.poll_lock:
+                return await clear(state.pipeline, doc_id, body.job, body.note.strip())
+        except PipelineError as e:
+            raise HTTPException(409, str(e)) from e
+
     @app.post("/write")
     async def write_now(_: Approver) -> dict[str, int]:
         return await state.write()
@@ -1614,6 +2275,7 @@ def create_app(settings: Settings, core: Core | None = None, con: sqlite3.Connec
         for f in due:
             out.append({"batch_id": failure_key(int(f["doc_id"])),
                         "text": failure_text(f, f"{settings.public_url or ''}/review#waiting"), "keyboard": []})
+        out += watch.outbox(state.con, f"{settings.public_url or ''}/review#sources")
         return out
 
     @app.post("/telegram/sent")
@@ -1622,6 +2284,8 @@ def create_app(settings: Settings, core: Core | None = None, con: sqlite3.Connec
             exams.mark_map_notified(state.con, body.batch_id.removeprefix("map:"), body.message_ref)
         elif body.batch_id.startswith("report:"):
             report.mark_sent(state.con, body.batch_id.removeprefix("report:"), body.message_ref)
+        elif body.batch_id.startswith("watch:"):
+            watch.mark_sent(state.con, body.batch_id, body.message_ref)
         elif body.batch_id.startswith(("stuck:", "failed:")):
             mark_notice(state.con, body.batch_id, body.message_ref)
         else:

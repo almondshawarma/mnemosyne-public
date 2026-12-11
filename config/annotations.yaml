@@ -10,14 +10,19 @@ must_card:
   color: red                 # his existing habit: a red star next to what matters
   symbol: "★"                # also the words "card", "card idea", "card:" next to something
   meaning: this must become a card
-# Everything else he writes, in any color, is still emphasis: the strongest signal for what to card (canon 16).
+# Everything else he writes, in any color, is still emphasis: the strongest signal for which printed content to card
+# (canon 16). What he writes is his, never the lecture's: questions or beyond-course cards (canon, "Printed and ink").
+# A page or passage he labels as his own ("my own scribbling", "just me rooting around") is all his.
 
 graded:
   # Paper he marks himself against the answer key (read off PHYS 207 Exam I, 2026-10-06). Gradescope and Canvas
   # returns come with the grader's rubric and comments instead.
-  his_answer: circled in pencil, the way he answered on the exam
-  key_answer: circled in red = the right answer, from the key
-  points: red "(1 pt)" or "(2 pts)" next to a question = the partial credit he got; no mark = full credit
+  his_answer: circled in pencil, the way he answered on the exam; when it's wrong, red strikes through it
+  key_answer: circled in red = the right answer, from the key. Only a red circle marks the key
+  points: >-
+    red "(1 pt)" or "2 pts" = the partial credit he got, written next to the question or right beside the option he
+    picked; no mark = full credit. The option with the points is HIS answer, never the key's (PHYS 207 Exam III,
+    2026-12-02: "(F) ... 2 pts" was read as the key; the red-circled (D) was)
   correction: red writing = the key's working and his own diagnosis ("Don't drop sheet 1!!!"), the strongest evidence
   online_returns: for Canvas or Gradescope, his diagnosis is a Paperless note on the document, one line per miss
 

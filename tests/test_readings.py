@@ -97,6 +97,13 @@ def test_bookmarks_a_page_early_are_shifted(library: Path) -> None:
     assert books.outline(pdf, (9, 1))[0][-1][2] == 10 and books.outline(pdf, (1, 5))[0][-1][2] == 10, "never past the end"
 
 
+def test_bookmark_titles_padded_with_nuls_read_clean() -> None:
+    assert books.clean_title("Chapter 1: The Birth of Modern Physics" + "\0" * 17) == "Chapter 1: The Birth of Modern Physics"
+    assert books.clean_title("1.1:  Classical\nPhysics\0 \0") == "1.1: Classical Physics"
+    toc = [(1, books.clean_title("Chapter 1: Birth\0\0"), 1), (2, books.clean_title("1.1: Classical\0"), 2)]
+    assert books.locate("1.1", toc, 3).label == "1.1: Classical"
+
+
 def test_printed_pages_map_into_the_pdf(tmp_path: Path) -> None:
     labeled: Any = pymupdf.open()  # pyright: ignore[reportUnknownMemberType]
     for _ in range(6):
@@ -113,6 +120,37 @@ def test_printed_pages_map_into_the_pdf(tmp_path: Path) -> None:
     assert books.to_pdf(tmp_path / "plain.pdf", 5, None) == 5
     w = books.locate("p 4-6", [], 30, lambda n: n + 15)
     assert (w.first, w.last, w.label, w.tag) == (19, 21, "pp. 4-6", "p4-6"), "the label and tag keep the printed numbers"
+
+
+def test_an_offset_can_change_partway_and_bad_labels_can_be_ignored(tmp_path: Path) -> None:
+    """Boyce's scan lost p. 85 (+12 before, +11 after); Schey's page labels are only its PDF page numbers."""
+    (tmp_path / "books.yaml").write_text(
+        "books:\n"
+        "  boyce: {name: Boyce, calibre: 1, offset: {1: 12, 86: 11}}\n"
+        "  schey: {name: Schey, calibre: 2, offset: 11, page_labels: false}\n"
+        "  chen: {name: Chen, calibre: 3, offset: 4}\n", encoding="utf-8")
+    cat = books.load(tmp_path / "books.yaml")
+    boyce, schey, chen = cat["boyce"], cat["schey"], cat["chen"]
+    assert (boyce.offset, boyce.offsets) == (None, ((1, 12), (86, 11)))
+    assert [boyce.offset_at(p) for p in (1, 84, 86, 400)] == [12, 12, 11, 11]
+    assert [boyce.printed_at(p) for p in (12, 13, 96, 97, 412)] == [None, 1, 84, 86, 401], "no PDF page is p. 85"
+    assert (chen.offsets, chen.offset_at(9), chen.printed_at(4), chen.printed_at(5)) == ((), 4, None, 1)
+    fake: Any = pymupdf.open()  # pyright: ignore[reportUnknownMemberType]
+    for _ in range(30):
+        fake.new_page()
+    fake.set_page_labels([{"startpage": 0, "prefix": "", "style": "D", "firstpagenum": 1}])
+    fake.save(tmp_path / "fake.pdf")
+    assert cat["schey"].page_labels is False and chen.page_labels is True
+    assert schey.pdf_page(tmp_path / "fake.pdf")(2) == 13, "the offset, not the labels"
+    assert books.to_pdf(tmp_path / "fake.pdf", 2, 11) == 2, "labels win by default"
+    plain: Any = pymupdf.open()  # pyright: ignore[reportUnknownMemberType]
+    for _ in range(120):
+        plain.new_page()
+    plain.save(tmp_path / "plain.pdf")
+    assert [boyce.pdf_page(tmp_path / "plain.pdf")(p) for p in (1, 84, 86)] == [13, 96, 97]
+    assert books.chapter_of([(1, "Lesson 12. Miscellaneous Methods", 113)], 0) == 12, "Tenenbaum's lessons are chapters"
+    assert books.chapter_of([(1, "LESSON 5 Separation of Variables", 46)], 0) == 5, "and Farlow's"
+    assert books.chapter_of([(1, "LESSONS 6,7,8,9", 403)], 0) is None
 
 
 def test_zero_padded_chapters_from_a_split_pdf() -> None:
@@ -204,6 +242,58 @@ def test_one_pdf_holding_two_books_numbered_from_1(tmp_path: Path) -> None:
     assert (w.first, w.last, w.chapter) == (9, 10, 12)
 
 
+DEMI_OUTLINE = """# [level, PDF page, title]
+- [1, 1, "Preface"]
+- [1, 2, "1 Introduction to Analysis"]
+- [2, 2, "1.1 Functions"]
+- [2, 5, "1.2 Limits"]
+- [1, 8, "2 Differentiation"]
+- [2, 8, "2.1 Directly"]
+- [1, 10, "Answers"]
+"""
+DEMI_BOOKS = """books:
+  demi:
+    calibre: 28
+    outline: outlines/demi.yaml
+  chen:
+    calibre: 28
+"""
+BACKWARDS = """- [1, 5, "a"]
+- [1, 2, "b"]
+"""
+
+
+def test_lessons_numbered_straight_through_are_chapters() -> None:
+    """Farlow's bookmarks: unnumbered parts over "LESSON n"; "ch 2" is Lesson 2, not Part 2."""
+    toc = [(1, "PART 1 Introduction", 1), (2, "LESSON 1 Introduction to Partial Differential Equations", 3),
+           (3, "PROBLEMS", 4), (1, "PART 2 Diffusion-Type Problems", 5), (2, "LESSON 2 Diffusion-Type Problems", 6),
+           (2, "LESSON 3 Boundary Conditions", 9), (1, "Index", 12)]
+    w = books.locate("ch 2", toc, 12)
+    assert (w.first, w.last, w.chapter) == (6, 9, 2)
+    assert [s["where"] for s in books.sections(toc)] == ["ch 1", "ch 2", "ch 3"]
+    assert books.chapter_holding(toc, 10) == 3
+
+
+def test_an_outline_file_stands_in_for_the_pdfs_bookmarks(library: Path, tmp_path: Path) -> None:
+    """Strang's PDF has no bookmarks and Demidovich's say "Sec. 1.": config/outlines/<key>.yaml gives the outline."""
+    pdf = books.pdf_path(library, 28)
+    assert pdf is not None
+    (tmp_path / "outlines").mkdir()
+    (tmp_path / "outlines" / "demi.yaml").write_text(DEMI_OUTLINE, encoding="utf-8")
+    (tmp_path / "books.yaml").write_text(DEMI_BOOKS, encoding="utf-8")
+    cat = books.load(tmp_path / "books.yaml")
+    toc, n = books.book_outline(pdf, cat["demi"])
+    assert toc[1] == (1, "1 Introduction to Analysis", 2) and n == 10
+    w = books.locate("1.2", toc, n)
+    assert (w.label, w.first, w.last, w.chapter) == ("1.2 Limits", 5, 8, 1)
+    assert (books.locate("ch 2", toc, n).first, books.locate("ch 2", toc, n).last) == (8, 10)
+    assert [s["where"] for s in books.sections(toc)] == ["ch 1", "1.1", "1.2", "ch 2", "2.1"]
+    assert books.book_outline(pdf, cat["chen"])[0][0] == (1, "Chapter 1: Introduction", 1), "no file: the PDF's own"
+    (tmp_path / "outlines" / "demi.yaml").write_text(BACKWARDS, encoding="utf-8")
+    with pytest.raises(ValueError, match="backwards"):
+        books.load(tmp_path / "books.yaml")
+
+
 def test_the_book_ends_at_its_last_page(library: Path) -> None:
     pdf = books.pdf_path(library, 28)
     assert pdf is not None
@@ -257,7 +347,7 @@ class ScanPaperless(UploadPaperless):
     async def document(self, doc_id: int) -> Doc:
         return self.scan
 
-    async def download(self, doc_id: int) -> bytes:
+    async def download(self, doc_id: int, original: bool = True) -> bytes:
         doc: Any = pymupdf.open()  # pyright: ignore[reportUnknownMemberType]
         for _ in range(3):
             page: Any = doc.new_page()
@@ -337,7 +427,7 @@ def test_a_tagged_scan_titled_with_a_section_is_carded_by_the_poller(con: sqlite
     assert "a scan of Aman's own copy of Chen" in sent and "strongest priority signals" in sent
     assert "the ebook's printed text" in sent and "Printed page 6" in sent, "the ebook's text rides along"
     draft = store.batch_drafts(con, out[0].batch_id or "")[0]
-    assert draft.fields["SourceLink"] == "http://paperless/documents/512/details"
+    assert draft.fields["SourceLink"].startswith("http://paperless/api/documents/512/preview/")
     assert ("tag", 512, 90) in paperless.events, "tagged done in Paperless"
     assert job_attempts(con, "paperless:512", "reading")[0] == "done"
 

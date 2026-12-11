@@ -1,0 +1,22 @@
+{
+  "name": "M-Occlusion",
+  "kind": "image-occlusion",
+  "css": ["shared.css", "M-Occlusion/occlusion.css"],
+  "fields": [
+    "Occlusion",
+    "Image",
+    "Header",
+    "Back Extra",
+    "Comments",
+    "Source",
+    "SourceLink",
+    "MnemosyneID"
+  ],
+  "templates": [
+    {
+      "name": "Image Occlusion",
+      "front": "M-Occlusion/occlusion.front.html",
+      "back": "M-Occlusion/occlusion.back.html"
+    }
+  ]
+}

@@ -81,6 +81,7 @@ def author(artist_html: str, user: str | None) -> str:
     a = re.sub(r"^No machine-readable author provided\.\s*", "", a)
     a = re.sub(r"\s*assumed \(based on copyright claims\)\.?", "", a)
     a = re.sub(r"^Recorded by\s*", "", a).strip(" .")
+    a = re.sub(r"^Speaker:\s*(.+?)\s+Recorder:.*$", r"\1", a, flags=re.DOTALL)   # Lingua Libre credits its speaker
     if a and a.lower() != "unknown":
         return a
     return f"uploaded by {user}" if user else "unknown"

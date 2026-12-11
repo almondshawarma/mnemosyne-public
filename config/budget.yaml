@@ -3,14 +3,16 @@
 # backlog is through and reviews are keeping pace with the lectures.
 walk_minutes: 60          # the whole walking hour is Anki for now
 desk_minutes: 40
+# Languages (Aman, 2026-10-31): ASL, French, and the IPA French needs, nothing else for now. French is for Paris and
+# ITER in May 2027; its share came out of Now, Core, and IPA.
 priority_weights:         # share of governed new cards; a deck with none left passes its share on
-  Now: 0.45
-  Core: 0.25
-  Lang::IPA: 0.15         # desk limit (not a walk home); added 2026-10-07: without a weight its cards never came in
+  Now: 0.40               # was 0.45
+  Core: 0.20              # was 0.25
+  Lang::French: 0.15      # was paused (0) from 2026-10-07; a walk home, so its audio cards come in on walks
+  Lang::IPA: 0.10         # was 0.15; desk limit (not a walk home); added 2026-10-07: without a weight its cards never came in
   Lang::ASL: 0.15         # desk only (M-Sign is visual); added 2026-10-05
-  Lang::Spanish: 0        # paused 2026-10-07 (was 0.45)
-  Lang::Hindi: 0          # paused 2026-10-07 (was 0.05)
-  Lang::French: 0         # paused 2026-10-07 (was 0.05)
+  Lang::Spanish: 0        # paused 2026-10-07 (was 0.45); out of the plan as of 2026-10-31
+  Lang::Hindi: 0          # paused 2026-10-07 (was 0.05); out of the plan as of 2026-10-31
 backlog_clear:            # one-time, first ~10 days after migration
   until: 2026-10-04       # P1 migration ran 2026-09-24; +10 days
   zero_new_in: [Core, Now, Lang::Hindi, Lang::French]
@@ -19,7 +21,29 @@ governor:                 # PLAN §5.3: new cards a day from the week's projecte
   new_card_reviews: 5     # answers a day that one sustained new card a day costs early on (learning steps included)
   max_new_per_day: 40     # ceiling on all governed new cards together, walk and desk (was 25)
   seconds_per_review: 8   # used until the last 14 days hold at least 50 timed reviews
+  # Outside the governor altogether (Aman, 2026-11-07): the lab-floor cards, done whenever he has time. Their reviews
+  # aren't load, their time isn't measured, and no deck's share takes them; they live in ~Focus::Lab below.
+  ignore: "tag:topic::nuclear::tamutrap"
 focus:                    # ~Focus::<name>::New and ::Due, rebuilt at 04:15 (schedule/focus.py; Aman, 2026-10-05)
+  # Lab (Aman, 2026-11-07): the Cyclotron Institute lab floor, all of it, on his own
+  # time: new and due lab cards wait here, out of the governed total and out of Core's reviews. Three decks so they
+  # come in his order (connectors and safety, then NIM, scope and detectors, then the rest); each takes what the one
+  # before left. First in the list, so a new lab card lands here rather than in Fresh.
+  - name: Lab1
+    search: "tag:topic::nuclear::tamutrap (tag:topic::instrumentation::connectors* OR tag:topic::lab::safety* OR tag:topic::instrumentation::transmission-lines*)"
+    new_per_day: all
+    recall_below: 0.90
+    due_limit: 400
+  - name: Lab2
+    search: "tag:topic::nuclear::tamutrap (tag:topic::instrumentation::nim* OR tag:topic::instrumentation::pulse-processing* OR tag:topic::instrumentation::oscilloscope* OR tag:topic::instrumentation::controls* OR tag:topic::instrumentation::grounding* OR tag:topic::nuclear::detection*)"
+    new_per_day: all
+    recall_below: 0.90
+    due_limit: 400
+  - name: Lab3
+    search: "tag:topic::nuclear::tamutrap"
+    new_per_day: all
+    recall_below: 0.90
+    due_limit: 400
   # Fresh (Aman, 2026-10-20): cards added in the last 3 days, while the lecture is still in his head, so they don't
   # sink into the new-card backlog. First, so a recent card lands here before another focus (Plasma) takes it.
   - name: Fresh
@@ -27,6 +51,15 @@ focus:                    # ~Focus::<name>::New and ::Due, rebuilt at 04:15 (sch
     new_per_day: all        # no cap (Aman, 2026-10-20): burn through them when there's time; not out of the total
     recall_below: 0.90
     due_limit: 60
+  # Figures (Aman, 2026-11-03): occlusion cards are extras, never taken from the lecture cards' pool
+  # (docs/figures-plan.md). On top of the total like Fresh, but capped; the focuses below never count a figure card
+  # as one of their new cards. New ones sit at the back of their home deck's queue, so Now's share doesn't reach them.
+  - name: Figures
+    search: "note:M-Occlusion"
+    new_per_day: 5
+    on_top: true            # not out of the total
+    recall_below: 0.90
+    due_limit: 40
   # Circuits (Aman, 2026-10-27): PHYS 207's capacitor and circuit basics (L07–L09), mostly never studied, which cost
   # him Exam II. Starts after the MEEN 221 exam (Oct 30); ahead of Plasma and Metis, so it gets its share first.
   # Done when ::New stops building; take it out then.
@@ -36,12 +69,21 @@ focus:                    # ~Focus::<name>::New and ::Due, rebuilt at 04:15 (sch
     recall_below: 0.90
     due_limit: 60
     starts: 2026-10-31
+  # Spring27 (Aman, 2026-12-08): the notes his six Spring 2027 courses lean on, tagged with each course
+  # (docs/runs/2026-12-08-s27-course-tags.md), reviewed over the break so he walks in with them fresh. Starts the day
+  # after his last final; the weak ones (recall under 0.90) come first. Take it out when the courses start.
+  - name: Spring27
+    search: "tag:course::nuen315 OR tag:course::phys331 OR tag:course::ecen215 OR tag:course::nuen302 OR tag:course::phys309 OR tag:course::nuen265"
+    new_per_day: 5          # out of the day's governed total; mostly it's for the seen ones that slipped
+    recall_below: 0.90
+    due_limit: 150
+    starts: 2026-12-10
   - name: Plasma
     search: "tag:topic::plasma* OR tag:src::book::chen* OR tag:topic::nuclear::fusion*"
     new_per_day: 5          # out of the day's governed total (max_new_per_day), not on top of it
     recall_below: 0.90      # seen cards come in when due, or once recall drops below this
     due_limit: 60
-  # Metis (Aman, 2026-10-21): his computational apprenticeship's cards (mnemosyne-unpack). They sit in Core behind
+  # Metis (Aman, 2026-10-21): his computational apprenticeship's cards (metis:unpack). They sit in Core behind
   # ~1000 new cards, so none had come up. Only course::metis, not topic::computing, which MATH 309's least-squares
   # cards also carry as a connection.
   - name: Metis
@@ -51,5 +93,24 @@ focus:                    # ~Focus::<name>::New and ::Due, rebuilt at 04:15 (sch
     due_limit: 40
 exam_window:
   days_before: 10
+  # Finals (Aman, 2026-11-13): every final's deck open from mid-November so he can grind them
+  # until finals week. A midterm still in its own window keeps its lectures' cards first (exam_decks.sync).
+  finals_days_before: 30
   r_threshold_start: 0.85
   r_threshold_end: 0.95
+# Guides' section decks, ~Guide::<deck>::<n> <name> (guides.py; Aman asked for a deck with every guide, 2026-11-15).
+# Guide decks are in invariant 9's standing exception (CLAUDE.md, Aman 2026-11-15):
+# `daily` rebuilds live guides' decks at 04:15, and `release` lets walk, focus, and
+# exam decks whose exam is more than 7 days away give up a guide's cards (they're rebuilt right after).
+guides:
+  daily: true      # Aman, 2026-11-15
+  release: true    # Aman, 2026-11-15
+
+# Exam sections (Aman, 2026-11-13): an exam's deck built as filtered subdecks, one per section of its review guide,
+# so each can be read and then recalled on its own (schedule/exam_decks.py `Sections`). The exam's own deck becomes a
+# normal parent: tapping it is the general session, each child a targeted one. A card goes to the first section that
+# matches; whatever none match lands in "<n> Other". `uncap` lifts the parent's limits for the day (the parent has a preset
+# of its own, Reservoir here: 0 new / 40 reviews), and needs Aman's OK per exam (invariant 9).
+# Fall 2026's sections (seven exams, all over) were cleared on 2026-12-10; they're worked examples in git:
+# `git show a7f6f40:config/budget.yaml`.
+exam_sections: {}

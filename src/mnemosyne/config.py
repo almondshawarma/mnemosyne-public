@@ -1,6 +1,8 @@
 """Service settings from MNEMOSYNE_* environment variables. Secrets come from files, never the environment."""
 
+from collections.abc import Iterable, Mapping
 from pathlib import Path
+from typing import Any
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -10,6 +12,13 @@ def read_secret(path: Path | None) -> str | None:
         return None
     value = path.read_text(encoding="utf-8").strip()
     return value or None
+
+
+def lecturer(courses: Iterable[Mapping[str, Any]], code: str | None) -> str | None:
+    """Who teaches a course, from config/courses.yaml (`lecturer:`). Documents and cards name the lecturer this way,
+    never by Paperless's correspondent: MATH 309's PDE notes were filed under the wrong person."""
+    want = (code or "").replace(" ", "").upper()
+    return next((str(c["lecturer"]) for c in courses if c.get("code") == want and c.get("lecturer")), None)
 
 
 class Settings(BaseSettings):
@@ -28,6 +37,7 @@ class Settings(BaseSettings):
     poll_minutes: int = 5                          # Paperless poller; 0 turns it off
     tz: str = "America/Chicago"
     daily_write_at: str = "04:15"                  # invariant 8: the only scheduled collection write
+    watch_at: str = "05:00"                        # the source watch (watch.py): web and Ledger only; "" turns it off
     influx_url: str = "http://influxdb:8086"       # Helios InfluxDB on helios_default (PLAN §9 metrics)
     influx_org: str = "helios"
     influx_bucket: str = "mnemosyne"
@@ -39,10 +49,16 @@ class Settings(BaseSettings):
     calibre_public_url: str | None = None          # Calibre-Web, for links from cards back to a book
     books_index: Path | None = None                # library.Index: full text of the books (a cache, not state)
     media_dir: Path | None = None                  # pipeline media too big for git (ASL videos); see audio.py
+    voices_dir: Path | None = None                 # Piper voice files (speak/tts.py); unset = no spoken audio
+    speech_cache: Path | None = None               # rendered speech, kept for the review page and re-writes
     watch_queue: Path | None = None                # requests for the watcher (videos.py); unset = no new videos
     render_queue: Path | None = None               # clips for the render runner (clips.py); unset = none
+    check_dir: Path | None = None                  # screenshots sent to /check (check.py); unset = not kept
     public_url: str | None = None                  # this api on the tailnet, for /watch links in tool results
     scenes_dir: Path | None = None                 # the repo's scenes/ (mn_style, brand tokens), read-only
+    metis_inbox: Path | None = None                # metis's cards/inbox/, read-only: proposed at 04:15 (metis_inbox.py)
+    guide_inbox: Path | None = None                # the vault's Sources/.inbox: guide PDFs a chat proposes (guide_proposals.py)
+    sources_dir: Path | None = None                # new copies of watched sources, staged for Calibre (watch.py)
     amanim_dir: Path | None = None                 # Aman's amanim checkout, read-only: the clip toolkit
 
     @property

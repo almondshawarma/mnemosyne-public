@@ -50,6 +50,9 @@ DOCS = {
     "solutions": ("solutions.md", "Solutions", False, False),
     "cram": ("cram.md", "Cram_Sheet", False, True),
     "formula": ("formula.md", "Formula_Sheet_Explained", False, False),
+    "starred": ("starred.md", "Starred", False, True),  # the priority list only, for the last pass
+    "primer": ("primer.md", "Primer", True, True),  # the theory end to end, for a first-timer
+    "chart": ("chart.md", "Formula_Chart", False, True),  # the sheet lines the priority list uses
 }
 
 # fitMath() shrinks display and inline math that would overflow its box, so nothing scrolls sideways at 360-400px.
@@ -155,6 +158,42 @@ def clean(h: str) -> str:
     return h
 
 
+SKIP_IN = ("a", "script", "style", "title", "nav", "h1", "h2", "h3", "h4")
+SECTION_REF = re.compile(r"§(\d+(?:\.\d+)*)")
+
+
+def link_sections(h: str) -> str:
+    """Every "§3" or "§4.2" in a numbered page's text becomes a link to that section (Aman, 2026-11-16: every
+    mention of a section links there). Text already inside a link, a heading, the contents, or a script is left
+    alone, and so is a number no heading carries ("Young §27.2")."""
+    ids: dict[str, str] = {}
+    for m in re.finditer(r"<h[1-6]\b([^>]*)>", h):
+        num, hid = re.search(r'data-number="([\d.]+)"', m[1]), re.search(r'\bid="([^"]+)"', m[1])
+        if num and hid:
+            ids[num[1]] = hid[1]
+    if not ids:
+        return h
+    start = h.index("<body")
+    parts = re.split(r"(<[^>]+>)", h[start:])
+    open_: list[str] = []
+    for i, part in enumerate(parts):
+        if part.startswith("<"):
+            tag = re.match(r"</?\s*([a-zA-Z0-9]+)", part)
+            name = tag[1].lower() if tag else ""
+            if name in SKIP_IN and not part.endswith("/>"):
+                if part.startswith("</"):
+                    if name in open_:
+                        open_.remove(name)
+                else:
+                    open_.append(name)
+            continue
+        if open_ or "§" not in part:
+            continue
+        parts[i] = SECTION_REF.sub(
+            lambda m: f'<a class="xref" href="#{ids[m[1]]}">{m[0]}</a>' if m[1] in ids else m[0], part)
+    return h[:start] + "".join(parts)
+
+
 def embed(h: str, src: Path) -> str:
     def one(m: re.Match[str]) -> str:
         p = src / m.group(1)
@@ -191,6 +230,8 @@ def build(name: str, src: Path, out: Path, prefix: str, pandoc: str, head: Path,
             args.append("--number-sections")
         subprocess.run(args, check=True)
     h = embed(clean(read(dest)), src)
+    if numbered:
+        h = link_sections(h)
     write(dest, h)
     print(dest, dest.stat().st_size)
     if art:

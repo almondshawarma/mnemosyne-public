@@ -44,6 +44,7 @@ class Budget:
     backlog_zero: frozenset[str] = frozenset()
     backlog_walk_new: int = 0
     focus: tuple[focus_decks.Focus, ...] = ()
+    ignore: str = ""                                # cards outside the governor altogether (governor.ignore)
 
     @classmethod
     def from_yaml(cls, b: dict[str, Any]) -> "Budget":
@@ -62,10 +63,16 @@ class Budget:
             backlog_zero=frozenset(str(d) for d in zero),
             backlog_walk_new=int(bc.get("walk_new", 0)),
             focus=tuple(focus_decks.from_budget(b)),
+            ignore=str(g.get("ignore") or "").strip(),
         )
 
     def in_backlog(self, today: date) -> bool:
         return self.backlog_until is not None and today <= self.backlog_until
+
+    def without_ignored(self, query: str) -> str:
+        """`query` minus the cards the governor leaves alone (Aman, 2026-11-07: the lab-floor cards, done whenever he
+        has time). Their reviews don't count as load, their time isn't measured, and no deck's share draws on them."""
+        return f"{query} -({self.ignore})" if self.ignore else query
 
 
 @dataclass(frozen=True)
@@ -140,7 +147,8 @@ def split(n: int, audio: int, available: int) -> int:
     (graphs, long derivations) aren't starved while a long audio run like the multiplication facts lasts."""
     if not available or not n:
         return 0
-    return max(n - (available - audio), min(audio, round(n * audio / available)))
+    audio = min(audio, available)     # a stale or mismatched count must never send a negative desk limit
+    return min(n, max(n - (available - audio), min(audio, round(n * audio / available))))
 
 
 def plan(b: Budget, m: Measure, available: dict[str, int], audio: dict[str, int], today: date,
@@ -178,23 +186,31 @@ async def measure(core: Core, b: Budget, today: date) -> Measure:
     """From anki-core's review stats. If the review log is too big to read, fall back and say so."""
     daily: list[dict[str, Any]] = []
     try:
-        done = await core.call("anki_review_stats", {"query": f"rated:{MEASURE_DAYS + 1}", "days": 30})
+        done = await core.call("anki_review_stats", {"query": b.without_ignored(f"rated:{MEASURE_DAYS + 1}"),
+                                                     "days": 30})
         daily = dig(done, "summary", "daily") or []
     except AnkiCoreError as e:
         log.warning("governor_measure_failed", error=str(e)[:300])
-    ahead = await core.call("anki_review_stats", {"query": f"(is:due OR prop:due<{HORIZON}) -is:suspended",
+    ahead = await core.call("anki_review_stats", {"query": b.without_ignored(f"(is:due OR prop:due<{HORIZON}) -is:suspended"),
                                                   "days": 30, "include_sections": ["future_due"]})
     fd: dict[str, Any] = dig(ahead, "sections", "future_due", "future_due") or {}
     return Measure(seconds_per_review(daily, b.default_seconds), projected(fd), day_minutes(daily, today))
 
 
-async def availability(core: Core, decks: list[str]) -> tuple[dict[str, int], dict[str, int]]:
+async def availability(core: Core, decks: list[str], b: Budget | None = None) -> tuple[dict[str, int], dict[str, int]]:
+    def keep(query: str) -> str:
+        return b.without_ignored(query) if b is not None else query
+
+    # Both counts leave out the cards exam and focus decks hold: `deck:` also matches a card by its home deck
+    # while it sits in a filtered deck, and ~Walk::New can't take a card another filtered deck has. Counted
+    # with them, audio outgrew available once the finals' decks opened (2026-11-14) and split() went past n.
+    held = '-"deck:~Exam*" -"deck:~Focus*"'
     available: dict[str, int] = {}
     audio: dict[str, int] = {}
     for d in decks:
-        available[d] = await count(core, f'"deck:{d}" is:new -is:suspended -"deck:~Exam*" -"deck:~Focus*"')
+        available[d] = await count(core, keep(f'"deck:{d}" is:new -is:suspended {held}'))
         if d in walk.WALK_HOMES:
-            audio[d] = await count(core, walk.walk_new_search(d))
+            audio[d] = await count(core, keep(f"{walk.walk_new_search(d)} {held}"))
     return available, audio
 
 
@@ -219,14 +235,14 @@ async def run(con: sqlite3.Connection, core: Core, b: Budget, today: date, apply
     m = await measure(core, b, today)
     if not apply:
         reserved = min(new_total(b, m), focus_decks.reserved(focus_decks.live(list(b.focus), today)))
-        available, audio = await availability(core, governed)
+        available, audio = await availability(core, governed, b)
         p = plan(b, m, available, audio, today, reserved)
         return {"measure": asdict(m), "available": available, "audio": audio, "plan": asdict(p),
                 "focus_new": reserved, "applied": None}
     # Focus decks first: their new cards come out of today's total, and their due cards stay off walks
     focused = (await focus_decks.sync(core, today, focus_decks.live(list(b.focus), today), new_total(b, m))
                if b.focus else None)
-    available, audio = await availability(core, governed)
+    available, audio = await availability(core, governed, b)
     p = plan(b, m, available, audio, today, int(focused["new"]) if focused else 0)
     applied: dict[str, Any] = {"focus": focused, "walk": await walk.sync(core, today, p.walk_new), "limits": {}}
     for d, n in sorted(p.home.items()):

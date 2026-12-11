@@ -38,8 +38,11 @@ domains:
                decays-and-cross-sections, qed, qcd, weak, neutrinos, gauge-theory]
     optics: [geometric, wave]
     constants: []
-  nuclear: [structure, mass-energy, decay, fission, fusion, reactor-physics, cross-sections, dosimetry, detection]
-  plasma: [fundamentals, magnetic-confinement, fusion, units, waves, diagnostics]   # waves, diagnostics: the Faraday clip (2026-10-24)
+  nuclear: [structure, mass-energy, decay, fission, fusion, reactor-physics, cross-sections, dosimetry, detection,
+            tamutrap,   # tamutrap: his Cyclotron Institute work, as a connection tag (on 19 notes before it was listed; 2026-11-07)
+            regulation, radiation-protection]   # 10 CFR and Texas's 25 TAC 289: licensing, limits, ALARA (Aman, 2026-12-04)
+  plasma: [fundamentals, magnetic-confinement, fusion, units, waves, diagnostics,   # waves, diagnostics: the Faraday clip (2026-10-24)
+           heating, stability, exhaust]   # FUSN 101 (2026-12-04): heating was already on three ECRH notes; stability: MHD limits, disruptions, Greenwald; exhaust: divertor, first wall
   mechanics:               # engineering mechanics: the MEEN framing (FBDs, supports, trusses)
     statics: [equilibrium, supports, moments, trusses, frames, friction, distributed-loads, centroids]
     dynamics: []
@@ -47,7 +50,19 @@ domains:
   chemistry: [moles, gas-laws, bonding, vsepr, colligative-properties, polyatomic-ions, fundamentals, atomic-structure,
               periodic-trends]   # atomic-structure, periodic-trends: CHEM 107's legacy cards (2026-10-21 legacy audit)
   metrology: [si-units, si-symbols-and-prefixes, unit-conversions, fps-and-engineering-units, orders-of-magnitude,
-              temperature, energy]
+              temperature, energy, pressure]   # pressure: psig, torr (the lab-floor cards, 2026-11-07)
+  # The lab floor (Aman, 2026-11-07): what an experimental physicist handles at the Cyclotron Institute
+  instrumentation: [connectors, nim, oscilloscope, pulse-processing, controls, transmission-lines, grounding]
+  lab: [tools, fasteners, wiring, gas-handling, vacuum, safety]
+  # Engineering design (T14, metis D-024; Aman, 2026-12-04): how engineers build things that must work, from the NASA SE
+  # Handbook, NPR 7123.1, MIT 16.842, ITER's PCDH, NFPA 70E, NQA-1, the NSPE Code and the Texas rules. Instrument control
+  # design stays instrumentation::controls; lab-floor safety stays lab::safety (tag both where they meet).
+  engineering:
+    systems: [lifecycle, stakeholders, requirements, architecture, trade-studies, error-budgets, interfaces,
+              configuration, reviews, verification, validation, transition, risk]
+    safety: [hazard-analysis, fmea, interlocks, risk-controls, electrical]   # electrical: NFPA 70E
+    quality: [nuclear-qa, software-qa]   # 10 CFR 50 App. B, NQA-1 (Subpart 2.7: software)
+    practice: [ethics, licensure, standards]
   computing:               # metis, his computational apprenticeship (approved 2026-10-02, metis D-002)
     shell: [filesystem, permissions, pipes, text-processing, processes, ssh, scripting]
     git: [commits, branches, merging, rebase, history, collaboration]
@@ -91,7 +106,10 @@ foundations:
   - nuclear
   - plasma
   - mechanics
+  - instrumentation
   - metrology
+  - lab
+  - engineering
   - computing
 
 # What's underneath: tag every card whose idea rests on one of these, whatever its domain. They're the threads that
@@ -119,6 +137,25 @@ principles:
   - equipartition
   - dimensional-analysis
   - limits-and-approximation   # small-angle, binomial, first order, asymptotes (canon 17)
+  # System structure (Meadows, Thinking in Systems; 2026-12-04): the same loop in a controller, a plasma, an organization
+  - negative-feedback          # a loop that opposes change: control loops, restoring forces, Lenz, Le Chatelier, AGC
+  - positive-feedback          # a loop that amplifies change: instabilities, runaway, avalanche gain, compound growth
+  - stocks-and-flows           # a stock changes only through its flows: charge on a capacitor, inventory, particle balance
+  - feedback-delay             # a lag inside a loop: overshoot, ringing, phase margin, transport delay
+
+# Conventions an answer depends on (canon 22; Aman, 2026-12-08). Courses state some ideas under rival conventions, and
+# each course's way may be its own card, saying its convention in the prompt and tagged here: the group is the choice,
+# the members its sides (convention::work::by-system). A card is tagged only when its answer changes with the choice.
+# Dedupe never drops or merges a card into one under another convention (dedupe.keep_apart): Aman sees the pair. The
+# bridge between two sides (how to convert) is its own card, tagged with both.
+conventions:
+  work: [by-system, on-system]        # Q = ΔU + W with W done by the system (physics; Çengel's W_out) vs ΔU = q + w (chemistry)
+  phasor: [e-jwt, e-minus-iwt]        # circuits' e^{jωt} with j (ECEN) vs physics waves' e^{i(kx−ωt)} (PHYS 309, optics)
+  power-sign: [passive, active]       # power absorbed positive with current into the + terminal (passive sign convention) vs delivered positive
+  fourier: [angular, ordinary, unitary]   # where the 2π goes: ω with 1/2π on the inverse; f with 2π in the exponent; √(2π) split
+  spherical: [physics, math]          # θ polar and φ azimuthal (physics, ISO 80000; Boas) vs φ polar and θ azimuthal (Stewart's Calc III)
+  metric: [mostly-minus, mostly-plus] # (+,−,−,−) particle physics vs (−,+,+,+) relativists
+  units: [si, gaussian]               # Coulomb's law with 1/4πε₀ vs without
 
 # Old path → the one that wins. Applied to new cards by the prompt; existing notes by a reviewed retag.
 aliases:
@@ -142,3 +179,22 @@ aliases:
   chemistry::chemical-bonding-and-molecular-structure: chemistry::bonding
   chemistry::chemical-bonding-and-molecular-structure::vsepr-theory: chemistry::vsepr
   physics::classical-mechanics::motion-in-two-or-three-dimensions: physics::classical-mechanics::kinematics
+  # The lab-floor batch 8229b9 (2026-11-07), proposed before these branches existed
+  nuclear::detectors: nuclear::detection
+  nuclear::beta-decay: nuclear::decay
+  em::electrostatics: physics::em::electrostatics
+  particle::ckm: physics::particle::weak
+  circuits::transmission-lines: instrumentation::transmission-lines
+  circuits::grounding: instrumentation::grounding
+  circuits::filters: instrumentation::pulse-processing
+  circuits::measurement: instrumentation
+  circuits::op-amps: physics::em::circuits
+  electronics::digital-logic: instrumentation::nim
+  mechanical::tools: lab::tools
+  mechanical::fasteners: lab::fasteners
+  mechanical::wiring: lab::wiring
+  mechanical::gas-handling: lab::gas-handling
+  vacuum::hardware: lab::vacuum
+  lab-safety: lab::safety
+  # principle:: tags (the key and value are whole tags here)
+  principle::gauss-law: principle::flux-and-divergence

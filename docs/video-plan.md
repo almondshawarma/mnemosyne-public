@@ -51,7 +51,7 @@ Status (2026-10-13):
 Aman's answers (2026-10-13):
 - Start with **MATH 309 and PHYS 207**.
 - The **tailnet `/watch` page** is enough for now, so V4 waits.
-- Generated scenes **double as material to learn from**, through `mnemosyne-unpack`.
+- Generated scenes **double as material to learn from**, through `metis:unpack`.
 - **Videos are never saved.** Only transcripts and the frames that matter are kept, which is option (a) below. The goal
   is for the tutor to understand a video, not to archive it.
 - The engine is **ManimCE for now.**
@@ -255,7 +255,7 @@ A scene isn't shown to Aman until its stills pass that check.
 Every scene is also a worked example of Manim for him (`computing::manim`):
 - Its code carries comments on the *moves*: why this mobject, why this order, how the layout was kept clear.
 - The `/watch` page shows the code beside the clip.
-- When a scene teaches a technique he hasn't seen, `mnemosyne-unpack` turns it into a write-up and a drill in his metis
+- When a scene teaches a technique he hasn't seen, `metis:unpack` turns it into a write-up and a drill in his metis
   curriculum, with cards through the canon. Not every scene does this; only the ones with a new move.
 
 ### Steps

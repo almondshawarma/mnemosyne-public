@@ -21,6 +21,8 @@ stuck lectures", or Telegram's ⏳ nudge), card them here, on his own Claude acc
      `{"payload": …, "origin": "session", "checks": true}` and the approve token, run on the Obelisk over ssh
      (the token stays there; see the obelisk-access notes). That is the pipeline's own gate: the number checks,
      dedupe, and the approval policy, so slides auto-approve and anything doubtful waits on the review page.
+   - **Figure cards (canon 24)** go in the same payload, with `figure` and no `Image` or `Occlusion`. The api reads
+     the slide from the Paperless document in `source.link` and finds the labels there, as the pipeline does.
    - **Include the lecture's cards he already has**, with their exact prompts (find them with
      `mnemosyne_search_cards`). Dedupe drops them and gives the existing notes this lecture's tag, which is what
      puts them in the exam deck.

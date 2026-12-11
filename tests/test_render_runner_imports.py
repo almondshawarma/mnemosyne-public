@@ -1,7 +1,7 @@
 """The render runner runs from Aman's crontab under the Obelisk's bare /usr/bin/python3: the standard library and
 nothing else. Whatever it imports (render.py's docker_args, helios_jobs) must import there too. On 2026-10-28 a
 top-level `from cues import write_kit` in render.py pulled in numpy, and every run died on import with the chat's
-clips sitting in the queue. The queue's Telegram check (render_queue_check.py) runs there too."""
+clips sitting in the queue. The queue's alert check (render_queue_check.py) runs there too."""
 
 import subprocess
 import sys

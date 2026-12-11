@@ -20,9 +20,24 @@ from scipy import constants as sc  # pyright: ignore[reportMissingTypeStubs]
 Status = Literal["pass", "fail", "skip"]
 UREG = pint.UnitRegistry()
 NUMBER = r"\d+(?:\.\d+)?(?:[eE][+-]?\d+)?"
-UNIT = r"[A-Za-z_ΩμÅ°][A-Za-z_0-9ΩμÅ°]*(?:\^-?\d+)?"
-# "12 V / 9.6585e-3 ohm" means (12 V) / (9.6585e-3 ohm); pint alone reads it left to right.
+UNIT = r"[A-Za-z_ΩμÅ°][A-Za-z_0-9ΩμÅ°]*(?:(?:\^|\*\*)-?\d+)?"
+# "12 V / 9.6585e-3 ohm" means (12 V) / (9.6585e-3 ohm); pint alone reads it left to right. The unit keeps its
+# exponent: "1e20 m**-3" is (1e20 m**-3), never (1e20 m)**-3 (2026-11-20: a correct 2.99 rad checked as 3e-80).
 TERM = re.compile(rf"(?<![\w.^])(?<!\^-)({NUMBER})\s+({UNIT}(?:[ *]{UNIT})*)")
+SQRT = re.compile(r"\bsqrt\(")
+
+
+def roots(expr: str) -> str:
+    """pint has no functions: "sqrt(x)" becomes "((x)**0.5)", innermost last, parentheses balanced."""
+    while m := SQRT.search(expr):
+        depth, i = 1, m.end()
+        while i < len(expr) and depth:
+            depth += {"(": 1, ")": -1}.get(expr[i], 0)
+            i += 1
+        if depth:
+            raise ValueError(f"unbalanced sqrt( in {expr!r}")
+        expr = f"{expr[:m.start()]}(({expr[m.end():i - 1]})**0.5){expr[i:]}"
+    return expr
 
 
 @dataclass(frozen=True)
@@ -63,7 +78,7 @@ def evaluate(expr: str, anchor_file: Path) -> Any:  # a pint Quantity; pint is l
             start = low.index(name)
             text = text[:start] + f"({value})" + text[start + len(name):]
             low = text.lower()
-    q: Any = UREG.parse_expression(group_terms(text))
+    q: Any = UREG.parse_expression(group_terms(roots(text)))
     return q if hasattr(q, "dimensionality") else UREG.Quantity(float(q))
 
 

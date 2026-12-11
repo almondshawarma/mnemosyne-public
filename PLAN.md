@@ -6,10 +6,12 @@ Mnemosyne is a Helios module that turns Anki into a dumb, excellent review surfa
 
 Budget: **~1 hour/day, fragmented, mostly walking** (iPhone + AirPods + 8BitDo Micro).
 
-Language priorities:
-- **Spanish:** heavy.
-- **Hindi, French:** light.
-- **Arabic, Mandarin:** parked.
+Language priorities (Aman, 2026-10-31):
+- **French:** for a trip to Paris and ITER in 2027. Survival-to-A2 French by then, plus the IPA it needs.
+- **ASL:** steady.
+- **IPA:** French's sounds first.
+- **Spanish, Hindi, Arabic, Mandarin:** parked. (Spanish was heavy and Hindi and French light until the 2026-10-07
+  catch-up paused them.)
 
 ---
 
@@ -407,6 +409,9 @@ Starting 10 days before each exam, mnemosyne builds or refreshes `~Exam::<COURSE
 - **Which exams:** exams whose map Aman confirmed on the review page with at least one lecture. An exam inside the window with no lectures is reported as unmapped.
 - **Search** (decided 2026-09-26): `(tag:course::<c>::lNN* OR …) -is:suspended (is:new OR prop:r<θ)`. It works per lecture, because that's how cards are tagged and exams are mapped. Unseen cards come in so they get seen, and seen cards stay only while their recall is below θ. This replaces the earlier plan of unit tags plus repositioning unseen cards, which could never surface while new/day is 0.
 - **Threshold:** θ ramps linearly from 0.85 at T−10 to 0.95 at T−1, and stays at 0.95 on exam day.
+- **Finals** (2026-11-13): `exam_window.finals_days_before` gives exams titled "Final" their own window (30 days),
+  and θ ramps over it. When a final shares lectures with a midterm that's also open, the final's deck is emptied
+  first and rebuilt after the midterm's, so the nearer exam gets the shared cards.
 - **Order:** retrievability ascending. Relative overdueness fails on tag searches in Anki 26.09.3.
 - **Rescheduling:** "Reschedule cards based on my answers" is **on**. FSRS handles early reviews correctly, so nothing needs undoing afterwards.
 
@@ -427,14 +432,18 @@ The day after the exam, the deck is removed: its cards go home with their histor
 - **Size:** new cards today = (budget − projected load) ÷ cost per new card, clamped to 0…`governor.max_new_per_day` (25; 40 during the catch-up).
 - **Allocation:** new/day is distributed across decks by priority weights, only among decks with new cards outside exam decks. A deck without any (no Spanish deck yet, say) passes its share on. Each deck's share is split between `~Walk::New` and the desk in proportion to its audio cards, so desk-only cards aren't starved during a long audio run like the multiplication facts. The desk part is its today-only limit:
 
-| Deck | Weight | Catch-up (2026-10-07) |
-|---|---|---|
-| Spanish | 0.45 | 0 |
-| Now | 0.30 | 0.45 |
-| Core | 0.15 | 0.25 |
-| Hindi + French | 0.10 | 0 |
-| IPA | — | 0.15 |
-| ASL (from 2026-10-05) | 0.05 | 0.15 |
+| Deck | Weight | Catch-up (2026-10-07) | France (2026-10-31) |
+|---|---|---|---|
+| Spanish | 0.45 | 0 | 0 |
+| Now | 0.30 | 0.45 | 0.40 |
+| Core | 0.15 | 0.25 | 0.20 |
+| Hindi | 0.05 | 0 | 0 |
+| French | 0.05 | 0 | 0.15 |
+| IPA | — | 0.15 | 0.10 |
+| ASL (from 2026-10-05) | 0.05 | 0.15 | 0.15 |
+
+The France column is the current one: French gets a share for the 2027 trip, and Spanish and Hindi are out of
+the plan for now.
 
 IPA had no weight until 2026-10-07, so its cards never came in. A deck needs a weight to be governed at all, because presets keep new/day at 0. IPA's share is a desk limit: `Lang::IPA` isn't one of the walk homes, and its cards reach walks once they're due.
 
@@ -502,8 +511,22 @@ Held with A pointing up and the ring and pointer fingers on L/R. The final map w
 - **Hindi:**
   - Script is mostly done. Move to high-frequency vocabulary plus short sentences with Devanagari, IPA, and audio at 3–5/day.
   - The existing consonant cards become M-IPA-style, with sound audio.
-- **French:** 3–5/day, same pipeline.
+- **French** (first priority from 2026-10-31, for Paris and ITER in 2027): standard metropolitan French.
+  - **Goal by then:** read any word aloud correctly from its spelling, get by in shops, trains, and
+    restaurants, and give a 60-second introduction to himself and fusion in French.
+  - **Sound first** (Nov–Dec): spelling-to-sound rules (silent endings, liaison, *oi* /wa/, the nasal vowels) and
+    minimal pairs: tu/tout, dessus/dessous, vin/vent/vont.
+  - **Then vocabulary:** the most frequent ~500 words, travel phrases, and the nuclear words he'll use at ITER
+    (*sûreté* is safety, *sécurité* is security). Sentence mining with `/fr` once it's live.
+  - Anki is one part. The free audio course *Language Transfer: Complete French* runs on walks, then RFI's
+    *Journal en français facile* from March, and one conversation a week.
+  - **Audio** (2026-10-31): every French card's Target is read aloud by Piper, a local neural voice on the api's CPU
+    (`config/speech.yaml`, `speak/tts.py`; free, about 0.05 s a phrase). It's rendered into `TargetAudio` when the
+    card is first written, and the review page plays it before approval. That turns on the Listen card, and
+    `Lang::French` is a walk home, so audio cards come in on walks. Read cards stay at the desk.
 - **IPA** (built 2026-10-05): 93 M-IPA notes covering the pulmonic consonants, the 28 vowels, the common affricates, w, ʍ, and dark l (`data/ipa.yaml`).
+  - **French's sounds** (added 2026-10-31): the nasal vowels ɑ̃ ɔ̃ ɛ̃ œ̃ (Peter Roach's recordings; œ̃ is the word
+    *un*) and ɥ (Lingua Libre), tagged `ipa::nasality::nasalized` for the vowels. That's 98 sounds.
   - Each sound is the Wikimedia Commons recording from its Wikipedia article, or a pinned file where the article's was wrong. `scripts/ipa_audio.py` fetched them, converted them to mp3, and committed them to `data/audio/ipa/`.
   - Author and license go in the Source field.
   - Tags: place/manner/voicing (or height/backness/rounding).

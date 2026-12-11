@@ -86,6 +86,21 @@ def test_a_failure_is_announced_once(client: TestClient) -> None:
     assert [o["batch_id"] for o in failures()] == ["failed:620"], "a new failure gets its own notice"
 
 
+def test_nothing_to_card_needs_approve_and_a_reason(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    calls: list[tuple[int, str, str]] = []
+
+    async def clear(svc: object, doc_id: int, job: str, note: str) -> dict[str, Any]:
+        calls.append((doc_id, job, note))
+        return {"doc_id": doc_id, "cleared": True}
+
+    monkeypatch.setattr(api_module, "clear", clear)
+    url = "/pipeline/document/506/clear"
+    assert client.post(url, json={"note": "x"}, headers=bearer(PROPOSE)).status_code == 401, "clearing skips work"
+    assert client.post(url, json={"note": ""}, headers=bearer(APPROVE)).status_code == 422, "a reason is required"
+    ok = client.post(url, json={"job": "paperless", "note": " already carded "}, headers=bearer(APPROVE))
+    assert ok.json()["cleared"] and calls == [(506, "paperless", "already carded")]
+
+
 def test_try_again_runs_the_failed_job_and_says_how_it_went(client: TestClient,
                                                             monkeypatch: pytest.MonkeyPatch) -> None:
     calls: list[tuple[int, str | None]] = []

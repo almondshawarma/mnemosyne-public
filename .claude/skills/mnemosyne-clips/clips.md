@@ -30,6 +30,63 @@ video file; the code is the clip, and it's kept so the clip can be rendered agai
 6. **Give him the `/watch` link,** say what to watch for, and ask the retrieval question afterwards. Watching is not
    studying.
 
+## From a Desmos graph (2026-10-31)
+
+Aman prototypes ideas in Desmos: sliders, a surface, a grid that deforms. That graph is the clip's math and its
+intent, already worked out. It is not the clip's look or its story. `amanim.desmos` carries the math over exactly;
+the scene adds what Desmos can't: an order, a camera, verification, and the glow.
+
+1. **Get the state.** His link is enough: `python -m amanim.desmos <link> --save scenes/<course>/<name>.desmos.json`
+   fetches the saved graph and keeps its state beside the scene as provenance. For unsaved edits, run
+   `copy(JSON.stringify(Calc.getState()))` in the Desmos console and save that; the quoted string the console
+   prints works as is. `--history` lists the graphs it was forked from (his forks are drafts of one idea).
+2. **Read the brief:** `uv run --no-project --python 3.12 --with manim==0.21.0 --with scipy python -m amanim.desmos
+   <link or file>`, run from `Projects/amanim`. It lists:
+   - his notes in the graph, which are what he wanted seen, and the questions he asked in them;
+   - the sliders, which are the motion: each one he dragged is a candidate section;
+   - what's drawn, with domains, folders, and live labels;
+   - his camera as `phi`/`theta`;
+   - the **storyboard**: his folders in order as sections (a hidden folder is an optional layer), and the moves
+     the graph makes (morph, reveal, clock, cases, drag, readout, anchor, sound), each with its Manim and web
+     equivalent;
+   - typed constants that are near but not the real value (`1.6·10^-19` for e): compute those in the scene;
+   - parameters the graph itself calls arbitrary or display-only;
+   - anything it couldn't translate, written out rather than dropped. That is usually something Desmos errors on
+     too (a Σ that reaches only its first term), so tell him.
+3. **Paste the math:** `--code` prints a block (parameters on `p`, a function per definition). Paste it unedited
+   between `# ── from Desmos` and `# ── end of the Desmos block ──`, so a re-export can replace it. The sandbox
+   renders one file, so the block lives in the scene. `p.name = ValueTracker(...)` makes a slider live.
+4. **Choreograph** (the half that matters):
+
+   | In his graph | In the clip |
+   |---|---|
+   | A slider he dragged or animated | A ValueTracker on `p`, swept in its own section, or driven by `self.clock()` if it's time |
+   | A selector over a list of cases | One section per case, `Transform` between them, so the grid lines keep their identity |
+   | A 0→1 "animation" slider lerping `(1−s)A + sB` | `Transform(A, B)`: the lerp was Desmos's way to animate |
+   | A folder | A section, or a group shown together |
+   | A text note | A caption, or `watch_for` |
+   | A parametric or `z = f(x, y)` surface | `wireframe` / `height_wireframe` (never `Surface` while the camera moves) |
+   | `vector(…)` | `vec3` in 3D, `Arrow` in 2D |
+   | A list broadcast into a family of curves | One curve per list element (`fn(t)` returns shape (2 or 3, n)) |
+   | `worldRotation3D` | `desmos_view(...)`: his own angle, or a start for a computed view |
+   | Desmos colours | Role names. His Desmos hexes never reach a scene |
+   | Numbers "scaled for user experience" | Compute them, or call them typical values in the credits |
+
+5. **Verify against something the graph doesn't state.** The graph claims a physics. Check that claim: solve the
+   ODE and transform it numerically, find poles from F itself by Newton, check that light's directions are
+   eigenvectors. The worked example is `scenes/math308/laplace_landscape.py`, with poles from Newton on 1/F and F₉
+   held to an RK4 solve of the oscillator.
+6. Then draft, check the stills, and publish as usual.
+
+Call the functions with numpy numbers or arrays. Python's `complex` raises on 1/0, where Desmos and numpy give ∞.
+Translated as Desmos reads them: Σ and Π (one product term), ∫ (ends at `dx`), `f'`, comprehensions (`for`, the
+first variable fastest), chained inequalities, `P.x`, `×`/`·` on points, `tone`. Not translated: regressions,
+`random`, `with`, actions, and tickers. Write those by hand. A notebook reads cell by cell, sharing the sliders
+he connected to it.
+
+**In a chat** without Claude Code, he pastes the state. Translate it by hand with the same mapping, or suggest a
+Claude Code session, which can run the translator and check it.
+
 ## The environment
 
 - **ManimCE 0.21.0** (`from manim import *` works).

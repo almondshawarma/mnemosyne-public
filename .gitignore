@@ -27,3 +27,16 @@ mnemosyne-cards.zip
 
 # Aman's design tokens, generated from helios_tokens.yaml (generate_tokens.py); never committed
 /scenes/brand.py
+
+# a guide's built PDF and LaTeX build dir: the filed copy lives in Paperless
+docs/guides/*/guide.pdf
+docs/guides/*/build/
+docs/guides/*/*-flat.tex
+
+# LaTeX build products (exam-prep and guide PDFs are built from .tex)
+*.aux
+*.log
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+*.out

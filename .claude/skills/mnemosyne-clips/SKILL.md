@@ -1,6 +1,6 @@
 ---
 name: mnemosyne-clips
-description: Make an animated clip for Aman's /watch page. Use whenever he asks for an animation, a video, a clip, a Manim scene, a visualization, or a picture that moves of anything he studies ("make a video showing the four subspaces", "animate the Compton shift", "show me this in 3D", "visualize the field", "draw how A moves the plane"), or when an idea is motion and a weak card needs another angle. Also for dissecting an animation he admires ("study this 3b1b span", "why does this look so good", "break down the motion here"): the study-mode loop. Writes a ManimCE scene in his house style (mn_style, his amanim library, his design tokens) and publishes it through mnemosyne_clip_submit, which renders it on the Obelisk; a video rendered in Claude's own sandbox never reaches him.
+description: Make an animated clip for Aman's /watch page. Use whenever he asks for an animation, a video, a clip, a Manim scene, a visualization, or a picture that moves of anything he studies ("make a video showing the four subspaces", "animate the Compton shift", "show me this in 3D", "visualize the field", "draw how A moves the plane"), or when an idea is motion and a weak card needs another angle. Also when he shares a Desmos graph (its JSON state) to turn into a clip. Also for dissecting an animation he admires ("study this 3b1b span", "why does this look so good", "break down the motion here"): the study-mode loop. Writes a ManimCE scene in his house style (mn_style, his amanim library, his design tokens) and publishes it through mnemosyne_clip_submit, which renders it on the Obelisk; a video rendered in Claude's own sandbox never reaches him.
 ---
 
 # mnemosyne-clips
@@ -25,6 +25,8 @@ yourself, use it for drafts only; the clip he sees is the one `mnemosyne_clip_su
     frame to `.render/<slug>/stills/`. `--amanim ../amanim` sends your working copy of amanim with it.
   - Read every still. Fix overlaps, cramped labels, wrong signs, and any `MN-LAYOUT` line before he sees it. Then
     render with `--final`, which publishes it.
+  - **From a Desmos graph** he made: `amanim.desmos` translates its math exactly, and the scene adds the story
+    ([clips.md](clips.md), "From a Desmos graph").
   - amanim is `~/OneDrive/Documents/Projects/amanim` here (`~/helios/amanim` on the Obelisk, pulled nightly).
     Improve it when a scene needs something reusable, with tests, and push.
 
@@ -62,7 +64,7 @@ Anything 3D: read [3d.md](3d.md) first (computed views, render cost, what 3D can
   - **What it costs.**
 
   New methods go into amanim with tests against physics invariants. When something clever happens, offer
-  `mnemosyne-unpack`. The look matters too, as what makes the computed picture readable, but it's never the point.
+  `metis:unpack` (the metis plugin). The look matters too, as what makes the computed picture readable, but it's never the point.
 - **The idea is motion,** or it has a shape: a matrix moving the plane, field lines crossing a surface, a mesh walk
   becoming a row of `[A | b]`, a subspace and its complement in 3D.
 - **Check what exists first:** `mnemosyne_clips`, or `scenes/<course>/*.py` in the repo.
@@ -72,7 +74,7 @@ Anything 3D: read [3d.md](3d.md) first (computed views, render cost, what 3D can
   scene's inputs; never type one in.
 - **Comment the moves.** He learns Manim from these: say why this mobject, why this order, how the layout stays
   clear. When a scene uses a technique worth learning (an updater, `always_redraw` vs. a snapshot, a ValueTracker),
-  offer `mnemosyne-unpack`.
+  offer `metis:unpack`.
 
 ## Dissecting a video
 

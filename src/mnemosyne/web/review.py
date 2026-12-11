@@ -8,7 +8,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
-from mnemosyne.cards import PIPELINE_OWNED, CardIn, Schema
+from mnemosyne.cards import PIPELINE_OWNED, CardIn, Schema, safe_math
 from mnemosyne.ledger.store import CardDecision, Draft
 
 PAGE = "review.html"
@@ -50,6 +50,17 @@ class MapDecision(BaseModel):
 
 class Lectures(BaseModel):
     lectures: list[int] = Field(max_length=60)
+    through_end: bool = False      # it also covers every lecture carded later (a cumulative final)
+
+
+class NewExam(BaseModel):
+    """An exam added by hand. `title` as the calendar would name it after the course ("Final Exam", "Exam III");
+    `time` is Chicago time."""
+    course: str = Field(pattern=r"^[A-Za-z]{4} ?\d{3}$")
+    title: str = Field(min_length=1, max_length=60)
+    date: str = Field(pattern=r"^\d{4}-\d{2}-\d{2}$")
+    time: str = Field(pattern=r"^\d{2}:\d{2}$")
+    kind: Literal["exam", "quiz"] = "exam"
 
 
 class ExamDate(BaseModel):
@@ -68,7 +79,7 @@ def resolve(draft: Draft, action: CardAction, schema: Schema) -> CardDecision | 
     An edited card must still pass the same structural checks as a proposed one."""
     if action.action != "edit":
         return CardDecision(draft.mnemosyne_id, approve=action.action == "approve", note=action.note)
-    edits = action.fields or {}
+    edits = {k: safe_math(v) for k, v in (action.fields or {}).items()}   # stored as Anki gets it (cards.safe_math)
     if bad := sorted(k for k in edits if k not in draft.fields or k in PIPELINE_OWNED):
         return [f"can't edit {', '.join(bad)}"]
     fields = {**draft.fields, **edits}

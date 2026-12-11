@@ -9,9 +9,11 @@ from typing import Any
 
 import structlog
 
-from mnemosyne import audio
+from mnemosyne import audio, figures
 from mnemosyne.anki.core_client import Core, describe
+from mnemosyne.cards import OCCLUSION
 from mnemosyne.ledger import store
+from mnemosyne.speak.tts import Speech
 
 log = structlog.get_logger()
 CHUNK = 50  # anki-core's ANKI_MAX_BATCH_SIZE default
@@ -55,15 +57,44 @@ async def write_part(con: sqlite3.Connection, core: Core, part: list[store.Draft
         summary["sync_pending"] += len(part)
 
 
-async def write_approved(con: sqlite3.Connection, core: Core, media: list[Path] | None = None) -> dict[str, int]:
-    drafts = store.approved_unwritten(con)
-    if media and any(d.note_type in audio.ATTACH for d in drafts):
+async def store_figures(con: sqlite3.Connection, core: Core, drafts: list[store.Draft],
+                        summary: Counter[str]) -> list[store.Draft]:
+    """Each figure card's image goes into the collection's media first (once). A card whose image can't be stored
+    waits for the next write rather than reaching Anki with a broken picture."""
+    out: list[store.Draft] = []
+    for d in drafts:
+        names = figures.filenames_in(d.fields)
+        if d.note_type != OCCLUSION and not names:
+            out.append(d)
+            continue
         try:
-            drafts = await audio.attach(con, core, drafts, media)
+            if not names:
+                raise LookupError(f"no figure file for {d.mnemosyne_id}")
+            for name in names:
+                data = figures.load(con, name)
+                if data is None:
+                    raise LookupError(f"no figure file {name} for {d.mnemosyne_id}")
+                await audio.store_bytes(con, core, name, data)
+        except Exception as exc:  # noqa: BLE001 -- this card waits; the others go now
+            summary["figure_waiting"] += 1
+            log.warning("figure_store_failed", draft=d.mnemosyne_id, error=str(exc)[:300])
+            continue
+        out.append(d)
+    return out
+
+
+async def write_approved(con: sqlite3.Connection, core: Core, media: list[Path] | None = None,
+                         speech: Speech | None = None) -> dict[str, int]:
+    drafts = store.approved_unwritten(con)
+    if (media or speech) and any(d.note_type in audio.MEDIA_TYPES for d in drafts):
+        try:
+            drafts = await audio.attach(con, core, drafts, media or [], speech)
         except Exception as exc:  # noqa: BLE001 -- cards needing audio wait for the next write; the rest go now
             log.warning("audio_attach_failed", error=str(exc)[:300])
-            drafts = [d for d in drafts if d.note_type not in audio.ATTACH]
+            drafts = [d for d in drafts if d.note_type not in audio.MEDIA_TYPES]
     summary: Counter[str] = Counter()
+    if any(d.note_type == OCCLUSION or figures.filenames_in(d.fields) for d in drafts):
+        drafts = await store_figures(con, core, drafts, summary)
     for start in range(0, len(drafts), CHUNK):
         await write_part(con, core, drafts[start:start + CHUNK], summary)
     out = {"drafts": len(drafts), **summary}

@@ -12,6 +12,7 @@ from typing import Any
 import numpy as np
 import pymupdf  # pyright: ignore[reportMissingTypeStubs]
 import pytest
+import yaml
 
 from mnemosyne.cards import CardIn, Schema
 from mnemosyne.extract import pages, parse_title, slug
@@ -19,11 +20,13 @@ from mnemosyne.generate.llm import Content
 from mnemosyne.generate.propose import Lecture, generate, golden_reference, parse
 from mnemosyne.ingest.paperless import Doc
 from mnemosyne.ledger import db, store
-from mnemosyne.pipeline import Services, policy, process
+from mnemosyne.pipeline import Services, policy, problem, process
 from mnemosyne.verify import dedupe
 from mnemosyne.verify.quantities import check, verify_card
 
 ROOT = Path(__file__).resolve().parent.parent
+# The current semester's Paperless tag, read from the live config, so the fakes follow a semester change.
+SEMESTER = str(yaml.safe_load((ROOT / "config" / "courses.yaml").read_text(encoding="utf-8"))["paperless_semester_tag"])
 ANCHORS = ROOT / "data" / "anchors.yaml"
 GOLDEN = ROOT / ".claude" / "skills" / "mnemosyne-cards" / "golden"
 TAG = "course::nuen201::l08-nuclear-binding-energy"
@@ -85,6 +88,14 @@ def test_every_golden_check_passes() -> None:
     ({"quantity": "the vibe of the lecture", "value": "12 MeV", "tolerance": "1%"}, "skip"),
     ({"quantity": "17.589 MeV * alpha particle mass/(alpha particle mass + neutron mass)", "value": "14.05 MeV",
       "tolerance": "0.1%"}, "pass"),  # a name used twice is substituted both times
+    # the unit keeps its exponent (r_e lambda n_e L, the CO2 interferometer phase: was 3e-80)
+    ({"quantity": "elementary_charge**2/(4*pi*vacuum_permittivity*electron_mass*speed_of_light**2) * 10.6 um"
+                  " * 1e20 m**-3 * 1 m", "value": "2.99", "tolerance": "3%"}, "pass"),
+    ({"quantity": "1/sqrt(2.25)", "value": "0.667", "tolerance": "2%"}, "pass"),
+    ({"quantity": "5 T / sqrt(vacuum_permeability * 1e20 m**-3 * deuteron mass)", "value": "7.7e6 m/s",
+      "tolerance": "5%"}, "pass"),  # sqrt with a nested group and a CODATA name inside
+    ({"quantity": "sqrt(sqrt(16))", "value": "2", "tolerance": "0.1%"}, "pass"),
+    ({"quantity": "sqrt(2", "value": "1.41", "tolerance": "1%"}, "skip"),
 ])
 def test_checks(entry: dict[str, str], status: str) -> None:
     assert check(entry, ANCHORS).status == status
@@ -142,7 +153,7 @@ def card(front: str, **over: Any) -> dict[str, Any]:
     base: dict[str, Any] = {"note_type": "M-Basic", "deck": "Now", "mode": "audio",
                             "fields": {"Front": front, "Back": "b", "SpeakFront": front, "SpeakBack": "b",
                                        "Source": "NUEN201 L08 slide 3"},
-                            "tags": [TAG, "topic::nuclear::binding", "type::result", "src::slides"]}
+                            "tags": [TAG, "topic::nuclear::structure", "type::result", "src::slides"]}
     base.update(over)
     return base
 
@@ -181,7 +192,7 @@ def test_parse_takes_the_fenced_block() -> None:
 
 
 def test_generate_retries_once_with_the_problems(schema: Schema) -> None:
-    bad = card("no tag", tags=["topic::nuclear::binding", "type::result"])
+    bad = card("no tag", tags=["topic::nuclear::structure", "type::result"])
     llm = ScriptedLLM(fenced([card("good"), bad]), fenced([card("good"), card("fixed")], [{"what": "x", "why": "y"}]))
     got = asyncio.run(generate(llm, "lecture", "CANON", "", lecture(), schema))
     assert got.payload is not None and [c.fields["Front"] for c in got.payload.cards] == ["good", "fixed"]
@@ -234,7 +245,7 @@ class FakePaperless:
     def __init__(self) -> None:
         self.tagged: list[tuple[int, int]] = []
 
-    async def download(self, doc_id: int) -> bytes:
+    async def download(self, doc_id: int, original: bool = True) -> bytes:
         return make_pdf("Binding energy per nucleon peaks near iron-56")
 
     async def notes(self, doc_id: int) -> list[str]:
@@ -314,7 +325,9 @@ def test_lecture_end_to_end(con: sqlite3.Connection, schema: Schema) -> None:
     assert first.duplicates == 1 and first.created == 3
     assert first.approved == 0 and first.reasons.get("calibration") == 3, "first lecture per course: all reviewed"
     drafts = store.batch_drafts(con, first.batch_id or "")
-    assert all(d.fields["SourceLink"] == "http://paperless/documents/9/details" for d in drafts)
+    links = {d.fields.get("Source"): d.fields["SourceLink"] for d in drafts}
+    assert links["NUEN201 L08 slide 3"] == "http://paperless/api/documents/9/preview/#page=3", "opens at its slide"
+    assert all(v.startswith("http://paperless/api/documents/9/preview/") for v in links.values())
     assert all("status::probation" not in d.tags for d in drafts)
 
     doc2 = Doc(10, "NUEN 201 L09 - Fission", frozenset({3}), 1, "2026-09-27")
@@ -336,7 +349,7 @@ class UploadPaperless(FakePaperless):
     def __init__(self) -> None:
         super().__init__()
         self.uploads: list[dict[str, Any]] = []
-        self.ids = {"NUEN-201": 40, "Fall-26": 45, "mnemosyne-done": 90, "mnemosyne-error": 91, "mnemosyne-skip": 92,
+        self.ids = {"NUEN-201": 40, SEMESTER: 45, "mnemosyne-done": 90, "mnemosyne-error": 91, "mnemosyne-skip": 92,
                     "mnemosyne": 93, "graded": 94}
 
     async def tag_id(self, name: str, create: bool = False) -> int | None:
@@ -497,6 +510,38 @@ def test_held_batches_keep_suspected_duplicates_for_aman(con: sqlite3.Connection
     assert reasons[0].startswith("dedupe_duplicate (")
 
 
+def test_keep_apart_holds_a_match_across_conventions() -> None:
+    m = dedupe.Match("duplicate", 0.97, 7, "First law of thermodynamics")
+    assert dedupe.keep_apart(m, ["convention::work::by-system"], ["topic::x", "convention::work::by-system"]) is m
+    assert dedupe.keep_apart(m, ["topic::physics::thermo"], ["topic::physics::thermo"]) is m, "no conventions: as before"
+    v = dedupe.keep_apart(m, ["convention::work::by-system"], ["convention::work::on-system"])
+    assert (v.kind, v.variant, v.note_id, v.score) == ("flag", True, 7, 0.97)
+    assert v.text == "convention variant (work::by-system vs work::on-system) of: First law of thermodynamics"
+    untagged = dedupe.keep_apart(m, [], ["convention::work::on-system"])
+    assert untagged.variant and "(no convention tag vs work::on-system)" in untagged.text, "either side may lack one"
+    new = dedupe.Match("new", 0.2, 7, "x")
+    assert dedupe.keep_apart(new, ["convention::work::by-system"], []) is new
+
+
+def test_a_card_under_another_convention_is_held_not_dropped_or_merged(con: sqlite3.Connection,
+                                                                      schema: Schema) -> None:
+    """Canon 22, rival conventions (2026-12-08): the same idea in a second course's convention is its own card."""
+    from mnemosyne.cards import Payload
+    from mnemosyne.pipeline import check_and_propose
+
+    svc = services(con, schema, ScriptedLLM(""), {7: "Energy equivalent of 1 u"})
+    svc.core.notes[7] = {"tags": ["topic::math", "convention::units::gaussian"]}  # type: ignore[attr-defined]
+    c = estimate("Energy equivalent of 1 u", "931.5 MeV")
+    c["tags"] = [*c["tags"], "convention::units::si"]
+    out = asyncio.run(check_and_propose(svc, Payload.model_validate(
+        {"source": {"kind": "slides", "course": "NUEN201", "lecture": 6}, "cards": [c]}), "claude", "slides", False))
+    assert (out.duplicates, out.created, out.approved, out.dropped, out.adopted) == (0, 1, 0, {}, {})
+    row = con.execute("SELECT review_reason, merge_into, merge_up FROM card_draft").fetchone()
+    assert "convention variant (units::si vs units::gaussian) of: " in row["review_reason"]
+    assert row["merge_into"] is None and not row["merge_up"], "nothing offers to merge it into the other convention"
+    assert not svc.core.tagged, "the Gaussian note doesn't adopt its tags"  # type: ignore[attr-defined]
+
+
 def test_a_card_waiting_for_review_absorbs_its_duplicate_from_another_course(con: sqlite3.Connection,
                                                                            schema: Schema) -> None:
     """PHYS 207 L07 and PHYS 217 L06 both carded capacitors a day apart (2026-09-28/29): the second must not queue
@@ -580,7 +625,7 @@ def test_after_a_lasting_rate_limit_the_router_waits_instead_of_asking(tmp_path:
 
 
 class LongDeckPaperless(TaggingPaperless):
-    async def download(self, doc_id: int) -> bytes:
+    async def download(self, doc_id: int, original: bool = True) -> bytes:
         return make_pdf(*[f"Slide {i}: Kirchhoff's rules, part {i}" for i in range(1, 31)])
 
     async def document(self, doc_id: int) -> Doc:
@@ -588,7 +633,7 @@ class LongDeckPaperless(TaggingPaperless):
 
     async def tag_id(self, name: str, create: bool = False) -> int | None:
         from mnemosyne.ingest.paperless import DONE, ERROR
-        return {"NUEN-201": 3, "Fall-26": 1, DONE: 90, ERROR: 91}.get(name, 70)
+        return {"NUEN-201": 3, SEMESTER: 1, DONE: 90, ERROR: 91}.get(name, 70)
 
     async def document_type_id(self, name: str) -> int | None:
         return {"Lecture": 2, "Exam": 4, "Assignment": 5, "Paper": 6}.get(name)
@@ -625,6 +670,65 @@ def test_a_long_deck_is_carded_in_parts_then_a_session_can_settle_one(con: sqlit
     assert (471, 90) in svc.paperless.tagged  # type: ignore[attr-defined]
 
 
+def test_a_part_with_nothing_to_card_doesnt_fail_the_deck(con: sqlite3.Connection, schema: Schema) -> None:
+    from mnemosyne.pipeline import PipelineError
+    doc = Doc(542, "NUEN 201 L08 - Nuclear Binding Energy", frozenset({3}), 2, "2026-11-03")
+    llm = ScriptedLLM(fenced([card("Where does binding energy per nucleon peak?")]),
+                      fenced([], [{"what": "Questions? slide", "why": "nothing to card"}]))
+    svc = services(con, schema, llm, {})
+    svc.paperless = LongDeckPaperless()  # type: ignore[assignment]
+    out = asyncio.run(process(svc, doc, {3: "NUEN201"}))
+    assert len(llm.prompts) == 2 and out.created == 1, "the last part's empty reply isn't retried or fatal"
+    # Every part empty: still a failure, not an empty batch
+    svc.llm = ScriptedLLM(fenced([]), fenced([]))  # type: ignore[assignment]
+    with pytest.raises(PipelineError, match="no valid cards"):
+        asyncio.run(process(svc, Doc(543, doc.title, doc.tags, 2, "2026-11-03"), {3: "NUEN201"}))
+
+
+class CardedCore(FakeCore):
+    """The lecture is already in Anki: its tag search finds its cards."""
+
+    async def call(self, tool: str, arguments: dict[str, Any]) -> dict[str, Any]:
+        if tool == "anki_notes_search" and arguments["query"].startswith("tag:course::nuen201::l08"):
+            return {"items": [{"id": 1, "first_field": "Where does binding energy per nucleon peak?"}],
+                    "has_more": False, "total": 1}
+        return await super().call(tool, arguments)
+
+
+def test_an_already_carded_lecture_with_nothing_new_is_done_not_failed(con: sqlite3.Connection,
+                                                                        schema: Schema) -> None:
+    # MEEN 221 L34 (2026-12-02): a re-send whose cards were all in Anki; the model wrote none, and that failed 4 times
+    from mnemosyne.pipeline import job_attempts, run_one, stuck, tags
+    doc = Doc(544, "NUEN 201 L08 - Nuclear Binding Energy", frozenset({3}), 2, "2026-11-30")
+    llm = ScriptedLLM(fenced([]), fenced([]))
+    svc = services(con, schema, llm, {})
+    svc.core = CardedCore({})  # type: ignore[assignment]
+    svc.paperless = LongDeckPaperless()  # type: ignore[assignment]
+    out = asyncio.run(run_one(svc, doc, asyncio.run(tags(svc))))
+    assert out is not None and out.created == 0 and len(llm.prompts) == 2
+    assert job_attempts(con, 544)[0] == "done" and stuck(con) == []
+    assert "where does binding energy per nucleon peak" in llm.prompts[0][1][0]["text"], \
+        "the model was shown what's already carded"  # type: ignore[index]
+
+
+def test_nothing_to_card_clears_a_failed_document_with_his_reason(con: sqlite3.Connection, schema: Schema) -> None:
+    from mnemosyne.pipeline import PipelineError, clear, job_attempts, record_job, stuck
+    svc = services(con, schema, ScriptedLLM(), {})
+    svc.paperless = LongDeckPaperless()  # type: ignore[assignment]
+    record_job(con, 616, "error", 4, "no valid cards: []")
+    record_job(con, 610, "error", 0, "lecture via gateway: HTTP 400: Rate Limit Reached")
+    with pytest.raises(PipelineError, match="by itself"):
+        asyncio.run(clear(svc, 610, "paperless", "already carded"))   # waiting on the allowance runs by itself
+    got = asyncio.run(clear(svc, 616, "paperless", "already carded under doc 584"))
+    assert got["cleared"] and job_attempts(con, 616) == ("done", 4)
+    assert [s["doc_id"] for s in stuck(con)] == [610]
+    assert con.execute("SELECT error FROM ingest_job WHERE ref = '616'").fetchone()[0] == \
+        "cleared by Aman: already carded under doc 584", "his reason stays on the job"
+    assert con.execute("SELECT COUNT(*) FROM deck_page WHERE doc_id = 616").fetchone()[0] == 30, "a re-send cards only what's new"
+    assert (616, 90) in svc.paperless.tagged  # type: ignore[attr-defined]
+    assert asyncio.run(clear(svc, 616, "paperless", "again"))["cleared"] is False
+
+
 class CutOnceLLM(ScriptedLLM):
     """The first reply hits max_tokens (a dense 24-slide part); everything after fits."""
 
@@ -648,9 +752,43 @@ def test_a_part_whose_reply_is_cut_off_is_carded_in_halves(con: sqlite3.Connecti
     assert "pages 1-12 of 30" in texts[1] and "pages 13-24 of 30" in texts[2] and "pages 25-30 of 30" in texts[3], labels
 
 
+class FilterPageLLM(ScriptedLLM):
+    """The gateway's content filter stops every reply whose request holds page 3 (NUEN 201 L16, 2026-11-10)."""
+
+    async def complete(self, route: str, system: str, content: Content) -> str:
+        from mnemosyne.generate.llm import Filtered
+        if any(c["type"] == "text" and c["text"].startswith("--- page 3 ---") for c in content):
+            self.prompts.append((system, content))
+            raise Filtered("lecture via gateway: the gateway's content filter stopped the reply after 2213 characters")
+        return await super().complete(route, system, content)
+
+
+def test_a_filtered_page_is_left_out_and_the_rest_carded(con: sqlite3.Connection, schema: Schema) -> None:
+    doc = Doc(561, "NUEN 201 L08 - Nuclear Binding Energy", frozenset({3}), 2, "2026-11-10")
+    fronts = ["Liquid drop model terms", "Pairing term sign for odd-odd nuclei", "Coulomb term scaling with Z",
+              "Surface term origin", "Asymmetry term meaning", "Volume term coefficient"]
+    llm = FilterPageLLM(*[fenced([card(f)]) for f in fronts])
+    svc = services(con, schema, llm, {})
+    svc.paperless = LongDeckPaperless()  # type: ignore[assignment]
+    out = asyncio.run(process(svc, doc, {3: "NUEN201"}))
+    # 1-24 → 1-12 → 1-6 → 1, 2-3 → 2, 3 (alone: skipped); then 4-6, 7-12, 13-24, 25-30 card normally
+    assert out.created == 6 and not llm.replies, "every part but page 3 was carded"
+    skipped = json.loads(con.execute("SELECT skipped_json FROM card_batch WHERE id = ?", (out.batch_id,)).fetchone()[0])
+    assert {"what": "page 3", "why": skipped[0]["why"]} in skipped and "content filter" in skipped[0]["why"]
+    assert problem("lecture via gateway: the gateway's content filter stopped the reply").startswith("The TAMU gateway's content filter")
+
+
 def test_a_streamed_reply_cut_by_max_tokens_is_seen() -> None:
     from mnemosyne.generate.llm import stream_reply
     lines = ['data: {"choices": [{"delta": {"content": "1, 2,"}}]}',
              'data: {"choices": [{"delta": {"content": ""}, "finish_reason": "length"}]}',
              'data: {"choices": [{"delta": {}, "finish_reason": "stop"}]}', "data: [DONE]"]
     assert stream_reply(lines) == ("1, 2,", {"length", "stop"}), "the gateway closes with stop even after a cut"
+
+
+def test_the_prompt_names_the_lecturer_from_config() -> None:
+    from mnemosyne.generate.propose import user_content
+
+    head = user_content(lecture(lecturer="Dr. Farheen Naqvi"))[0]
+    assert "Taught by Dr. Farheen Naqvi" in str(head)
+    assert "Taught by" not in str(user_content(lecture())[0])

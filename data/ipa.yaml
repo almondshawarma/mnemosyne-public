@@ -125,6 +125,8 @@ consonants:
      examples: []}
   - {symbol: w, article: Voiced labial–velar approximant, voicing: voiced, place: labial-velar, manner: approximant,
      examples: ["English <i>we</i> [wi]", "Spanish <i>huevo</i> [ˈweβo]"]}
+  - {symbol: ɥ, commons: "LL-Q150 (fra)-WikiLucas00-IPA ɥ.wav", article: Voiced labial–palatal approximant, voicing: voiced, place: labial-palatal,
+     manner: approximant, examples: ["French <i>huit</i> [ɥit]", "French <i>nuit</i> [nɥi]"]}
   - {symbol: ʍ, article: Voiceless labial–velar fricative, voicing: voiceless, place: labial-velar, manner: fricative,
      examples: ["Scottish English <i>which</i> [ʍɪtʃ]"]}
   - {symbol: ɫ, commons: "Velarized alveolar lateral approximant.ogg", article: Velarized alveolar lateral approximant, voicing: voiced, place: alveolar,
@@ -192,3 +194,17 @@ vowels:
      examples: ["American English <i>father</i> [ˈfɑðɚ]"]}
   - {symbol: ɒ, article: Open back rounded vowel, height: open, backness: back, rounding: rounded,
      examples: ["British English <i>lot</i> [lɒt]"]}
+  # French's nasal vowels (2026-10-31). No IPA-chart recordings exist, so `commons:` names isolated ones; œ̃ has
+  # none, so its recording is the word un, which is that vowel alone.
+  - {symbol: ɑ̃, commons: "PR-open back unrounded nasalized vowel.ogg", article: Nasalized open back unrounded vowel,
+     height: open, backness: back, rounding: unrounded, nasal: true,
+     examples: ["French <i>vent</i> [vɑ̃]", "French <i>temps</i> [tɑ̃]"]}
+  - {symbol: ɔ̃, commons: "PR-open-mid back rounded nasalized vowel.ogg", article: Nasalized open-mid back rounded vowel,
+     height: open-mid, backness: back, rounding: rounded, nasal: true,
+     examples: ["French <i>vont</i> [vɔ̃]", "French <i>bon</i> [bɔ̃]"]}
+  - {symbol: ɛ̃, commons: "PR-open-mid front unrounded nasalized vowel.ogg", article: Nasalized open-mid front unrounded vowel,
+     height: open-mid, backness: front, rounding: unrounded, nasal: true,
+     examples: ["French <i>vin</i> [vɛ̃]", "French <i>pain</i> [pɛ̃]"]}
+  - {symbol: œ̃, commons: "Fr-un.ogg", article: Nasalized open-mid front rounded vowel,
+     height: open-mid, backness: front, rounding: rounded, nasal: true,
+     examples: ["French <i>un</i> [œ̃]", "French <i>brun</i> [bʁœ̃] (many Parisians say [ɛ̃])"]}
