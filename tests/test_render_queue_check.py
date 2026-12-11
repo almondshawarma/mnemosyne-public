@@ -10,7 +10,7 @@ import pytest
 import render_queue_check as check
 
 CRASH = """Traceback (most recent call last):
-  File "/home/amans/helios/mnemosyne/scripts/render_runner.py", line 33, in <module>
+  File "/home/you/helios/mnemosyne/scripts/render_runner.py", line 33, in <module>
     from render import docker_args
 ModuleNotFoundError: No module named 'numpy'
 """

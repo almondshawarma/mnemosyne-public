@@ -1,5 +1,8 @@
 # CLAUDE.md — mnemosyne
 
+> **Working for anyone but Aman? Read [SETUP.md](SETUP.md) instead.** Everything below is about Aman's own server, cards,
+> and habits. Don't follow it for someone else.
+
 Mnemosyne is Aman's memory system. It is a **Helios module** that generates, verifies, schedules, and surfaces Anki cards. Anki (AnkiMobile on iPhone and iPad, Desktop on the ThinkPad) is only the review surface. This repo holds everything else.
 
 Read before any non-trivial change:
@@ -119,6 +122,9 @@ desktop/         notetypes/ (M-* fields, templates, CSS; created on Desktop via 
 docs/            audit-*.md (collection state) desktop-sessions/ runs/ weekly/ (the weekly audits' records)
                  guides/<slug>/ (each guide's source: guide.tex, guide.yaml, cards.json; scripts/guide.py publishes)
                  curricula/<slug>/ (self-paced courses: checks.py, build_vault.py writes the Obsidian hub and units)
+                 public/ (the public repo's README; scripts/public_cut.py swaps it in)
+SETUP.md         how a stranger's Claude sets mnemosyne up (the public repo), with compose.solo.yaml, services/anki-sync/,
+                 and scripts/cards_to_anki.py. Aman's own deployment is compose.yaml and docs/deploy.md
 drafts/          legacy: batches reviewed in the old claude.ai viewer before P2 (reviews now live in the Ledger)
 .claude-plugin/  private plugin marketplace; the plugin root is .claude/ (the skill ships from there)
 ```
@@ -128,7 +134,7 @@ drafts/          legacy: batches reviewed in the old claude.ai viewer before P2 
 - **The look (2026-12-02):** mnemosyne wears Aman's Helios design system, the one his site and notes garden use, with
   his Obsidian's depth (Encore Blackout: the black void and film grain) and his homepage's habits
   (`Meta/Dashboards/home/view.css`: hairlines over boxes, faint tracked section labels, the sun for "now").
-  - The source of truth is the vault's `C:\Helios\Meta\Reference\tokens\helios_tokens.yaml`. Its
+  - The source of truth is the vault's `<vault>\Meta\Reference\tokens\helios_tokens.yaml`. Its
     `generate_tokens.py` writes `src/mnemosyne/web/helios_tokens.css` (`distribute_css:`, the same file as the
     site's). Never hand-edit it, and never change a token value here.
   - `web/helios.css` maps the tokens onto the pages' roles. Every colour is a token or a mix of tokens: approve is
@@ -161,7 +167,7 @@ drafts/          legacy: batches reviewed in the old claude.ai viewer before P2 
     per clip from the page. Its code, stills, and metadata stay, and the page's "Render it again" queues the
     clip's own `scene.py` for the same runner.
   - Aman's style layers go into every render, read-only beside the scene:
-    - **amanim:** his technique library (`~/OneDrive/Documents/Projects/amanim`; on the Obelisk `~/helios/amanim`,
+    - **amanim:** his technique library (`https://github.com/almondshawarma/amanim`; on the Obelisk `~/helios/amanim`,
       pulled nightly). Its commit is recorded in render.json. Improve it freely, with tests (`tests/test_physics.py`),
       and push.
     - **`scenes/brand.py`:** his design tokens, generated from `helios_tokens.yaml` and gitignored. mn_style maps
@@ -191,7 +197,7 @@ drafts/          legacy: batches reviewed in the old claude.ai viewer before P2 
     demo's code and stills), and the read-only `clip_toolkit` (amanim's API, the house style, the gallery, and
     harvest candidates, read live). The `mnemosyne-clips` skill is how a chat uses them.
   - And the guide tools (2026-11-20): `guide_submit` holds a guide a chat wrote. Its PDF goes into the laptop's
-    `C:\Helios\Sources\.inbox` (Syncthing → `/vault-sources/.inbox`), and Aman files it with File on /review
+    `<vault>\Sources\.inbox` (Syncthing → `/vault-sources/.inbox`), and Aman files it with File on /review
     (`docs/security/guide-submit.md`). Also the read-only `guides` (a guide's section decks and waiting cards) and
     `topics` (the tag vocabulary). `search_cards` returns each card's tags.
   - `mcp-local` additionally gets `pending_batches` and `approve_batch`.

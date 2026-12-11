@@ -16,7 +16,7 @@ chat proposes, and he files with one tap on /review.**
 - The api reads `/vault-sources/.inbox`, the vault's `Sources/.inbox` (`MNEMOSYNE_GUIDE_INBOX`).
 
 **How a guide travels:**
-1. The chat writes the PDF into the laptop's `C:\Helios\Sources\.inbox` through the desktop app's connected folder
+1. The chat writes the PDF into the laptop's `<vault>\Sources\.inbox` through the desktop app's connected folder
    (`device_commit_files`). Syncthing's `helios-sources` folder carries it to `/mnt/data/helios/vault/Sources/.inbox`
    on the Obelisk. Obsidian hides dot-folders, so it never shows up in the vault.
 2. The chat calls `mnemosyne_guide_submit` with the manifest and the file's **name**. The api checks both and stores

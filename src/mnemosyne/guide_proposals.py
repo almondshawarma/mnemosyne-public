@@ -1,5 +1,5 @@
 """Guides proposed from a chat (Aman, 2026-11-20): a claude.ai session can write a guide but can't reach the
-tailnet, so it files nothing itself. It writes the PDF into the laptop's `C:\\Helios\\Sources\\.inbox` (connected in
+tailnet, so it files nothing itself. It writes the PDF into the laptop's `<vault>\\Sources\\.inbox` (connected in
 the desktop app; Syncthing carries it to the vault's Sources/ on the Obelisk in seconds) and proposes the guide's
 manifest through `mnemosyne_guide_submit`. The proposal waits on /review with the PDF and its sections; File files it
 in Paperless and builds its decks exactly as `scripts/guide.py publish` does, and Reject drops it. Nothing changes

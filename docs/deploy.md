@@ -172,7 +172,7 @@ Both run from a Claude Code session over ssh; nothing is scheduled.
   - **The render runner** renders chats' scenes and cleared clips. Run `mkdir -p media/render media/render-queue`
     once, then add a line to Aman's crontab (back it up first):
     ```
-    * * * * * flock -n /tmp/mn-render.lock /usr/bin/python3 /home/amans/helios/mnemosyne/scripts/render_runner.py >> /home/amans/helios/mnemosyne/media/render-queue/runner.log 2>&1 # mnemosyne-render-runner
+    * * * * * flock -n /tmp/mn-render.lock /usr/bin/python3 /home/you/helios/mnemosyne/scripts/render_runner.py >> /home/you/helios/mnemosyne/media/render-queue/runner.log 2>&1 # mnemosyne-render-runner
     ```
     Each render runs in its own container from the pinned ManimCE image in `scripts/render.py`
     (`docs/security/clip-submit.md`).

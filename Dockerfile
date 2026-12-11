@@ -26,8 +26,9 @@ COPY data ./data
 # The pipeline's prompt imports the canon and the golden set from the skill (CLAUDE.md: never duplicated).
 COPY .claude/skills/mnemosyne-cards ./.claude/skills/mnemosyne-cards
 RUN uv sync --frozen --no-dev --no-cache
-# /cache holds the books' full-text index (a named volume, which takes this owner when Docker creates it).
-RUN mkdir -p /cache && chown 1000:1000 /cache
+# /cache holds the books' full-text index, and /ledger the database in compose.solo.yaml (named volumes, which take
+# this owner when Docker creates them).
+RUN mkdir -p /cache /ledger && chown 1000:1000 /cache /ledger
 # 1000:1000 owns the Helios Ledger on the Obelisk.
 USER 1000:1000
 EXPOSE 8110

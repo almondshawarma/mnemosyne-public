@@ -231,7 +231,7 @@ def clip_toolkit():
 
 def guide_submit(manifest, pdf, note=""):
     """Only the manifest and the PDF's name go up; the PDF itself reaches the Obelisk through the synced inbox
-    (C:/Helios/Sources/.inbox on the laptop). Holds the guide for Aman, so the propose token is enough
+    (<vault>/Sources/.inbox on the laptop). Holds the guide for Aman, so the propose token is enough
     (docs/security/guide-submit.md in mnemosyne)."""
     if isinstance(manifest, str):
         try:

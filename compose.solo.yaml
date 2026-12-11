@@ -1,0 +1,78 @@
+# mnemosyne on one computer, without Helios: a personal Anki sync server, anki-core, and the review page. SETUP.md
+# walks through it. (compose.yaml is Aman's own deployment, which joins the rest of his home server.)
+#
+#   docker compose -f compose.solo.yaml up -d --build
+#
+# Settings in ./.env:    ANKI_SYNC_USERNAME (any name), BIND_IP (default 127.0.0.1: this computer only), TZ
+# Secrets in ./secrets/: anki_sync_password, anki_core_token, propose_token, approve_token
+#
+# Nothing here may face the open internet: the sync server and the page speak plain HTTP. For a phone, set BIND_IP to
+# this computer's Tailscale address.
+name: mnemosyne-solo
+
+services:
+  anki-sync:                       # Anki's own sync server (https://docs.ankiweb.net/sync-server.html)
+    build: services/anki-sync
+    restart: unless-stopped
+    environment:
+      ANKI_SYNC_USERNAME: ${ANKI_SYNC_USERNAME:?set in .env}
+    secrets: [anki_sync_password]
+    volumes: [anki_sync:/data]
+    ports: ["${BIND_IP:-127.0.0.1}:27701:8080"]
+
+  anki-core:                       # one more Anki client, with its own copy of the collection: the only one that writes
+    build: services/anki-core
+    restart: unless-stopped
+    environment:
+      MCP_HOST: "0.0.0.0"
+      MCP_PORT: "8000"
+      MCP_AUTH_TOKEN_FILE: /run/secrets/anki_core_token
+      MCP_ALLOWED_HOSTS: "anki-core,anki-core:*,localhost,localhost:*,127.0.0.1,127.0.0.1:*"
+      MCP_SCOPES: "read,write"     # no admin: cards are added and edited, decks and daily limits are left alone
+      ANKI_COLLECTION_PATH: /data/collection.anki2
+      ANKI_SYNC_HOST: "http://anki-sync:8080/"
+      ANKI_SYNC_INSECURE_HOSTS: "anki-sync"
+      ANKI_SYNC_USERNAME: ${ANKI_SYNC_USERNAME:?set in .env}
+      ANKI_SYNC_PASSWORD_FILE: /run/secrets/anki_sync_password
+      ANKI_SYNC_ON_WRITE: "true"
+      ANKI_ALLOW_DESTRUCTIVE: "false"
+      ANKI_ALLOW_FULL_SYNC: "false"
+      ANKI_ALLOW_SCHEMA_CHANGES: "false"
+      ANKI_ALLOW_REVIEW_ANSWERS: "false"
+      # download_if_empty only for the very first start (SETUP.md); it refuses a collection that already has cards
+      ANKI_BOOTSTRAP_MODE: ${ANKI_BOOTSTRAP_MODE:-disabled}
+    secrets: [anki_core_token, anki_sync_password]
+    volumes: [anki_core:/data]
+    depends_on: [anki-sync]
+
+  api:                             # the review page and the approvals; everything that needs Helios stays off
+    build: {context: ., target: app}
+    restart: unless-stopped
+    environment:
+      MNEMOSYNE_LEDGER: /ledger/mnemosyne.db
+      MNEMOSYNE_ANKI_CORE_URL: http://anki-core:8000/mcp
+      MNEMOSYNE_ANKI_CORE_TOKEN_FILE: /run/secrets/anki_core_token
+      MNEMOSYNE_PROPOSE_TOKEN_FILE: /run/secrets/propose_token
+      MNEMOSYNE_APPROVE_TOKEN_FILE: /run/secrets/approve_token
+      MNEMOSYNE_VOICES_DIR: /opt/voices
+      MNEMOSYNE_SPEECH_CACHE: /cache/speech
+      MNEMOSYNE_TZ: ${TZ:-America/Chicago}
+      MNEMOSYNE_WATCH_AT: ""       # the source watch polls what Aman's cards rest on
+    secrets: [anki_core_token, propose_token, approve_token]
+    volumes:
+      - ledger:/ledger
+      - cache:/cache
+    ports: ["${BIND_IP:-127.0.0.1}:8110:8110"]
+    depends_on: [anki-core]
+
+secrets:
+  anki_core_token: {file: ./secrets/anki_core_token}
+  propose_token: {file: ./secrets/propose_token}
+  approve_token: {file: ./secrets/approve_token}
+  anki_sync_password: {file: ./secrets/anki_sync_password}
+
+volumes:
+  anki_sync:
+  anki_core:
+  ledger:
+  cache:

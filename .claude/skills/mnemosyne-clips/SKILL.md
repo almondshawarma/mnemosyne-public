@@ -27,7 +27,7 @@ yourself, use it for drafts only; the clip he sees is the one `mnemosyne_clip_su
     render with `--final`, which publishes it.
   - **From a Desmos graph** he made: `amanim.desmos` translates its math exactly, and the scene adds the story
     ([clips.md](clips.md), "From a Desmos graph").
-  - amanim is `~/OneDrive/Documents/Projects/amanim` here (`~/helios/amanim` on the Obelisk, pulled nightly).
+  - amanim is `https://github.com/almondshawarma/amanim` here (`~/helios/amanim` on the Obelisk, pulled nightly).
     Improve it when a scene needs something reusable, with tests, and push.
 
 ## Pattern-match first: the gallery

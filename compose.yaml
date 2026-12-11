@@ -58,7 +58,7 @@ services:
       MNEMOSYNE_SCENES_DIR: /scenes                           # mn_style + brand tokens, for the clip toolkit
       MNEMOSYNE_AMANIM_DIR: /amanim                           # Aman's technique library (pulled nightly)
       MNEMOSYNE_METIS_INBOX: /metis/cards/inbox               # unpack payloads, proposed at 04:15 (metis_inbox.py)
-      MNEMOSYNE_GUIDE_INBOX: /vault-sources/.inbox             # guide PDFs a chat proposes (laptop C:\Helios\Sources\.inbox)
+      MNEMOSYNE_GUIDE_INBOX: /vault-sources/.inbox             # guide PDFs a chat proposes (laptop <vault>\Sources\.inbox)
       MNEMOSYNE_SOURCES_DIR: /sources                         # the source watch's new copies of Calibre-held sources (watch.py)
     secrets: [anki_core_token, propose_token, approve_token, paperless_token, tamu_api_key, tamu_base_url, influx_token]
     volumes:

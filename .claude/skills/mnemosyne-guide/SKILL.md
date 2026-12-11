@@ -168,9 +168,9 @@ taps File (invariant 7), so steps 4–5 become:
 
 1. Build and check the PDF as well as the sandbox allows (`latexmk -pdf`, then look at the pages), and send it to
    him (`SendUserFile` or the chat's file output).
-2. Write it into his connected folder `C:\Helios\Sources\.inbox` with `device_commit_files`, as `<slug>.pdf`.
+2. Write it into his connected folder `<vault>\Sources\.inbox` with `device_commit_files`, as `<slug>.pdf`.
    Syncthing carries it to the Obelisk within seconds. If that folder isn't connected, say so in one line ("connect
-   `C:\Helios\Sources\.inbox` in the desktop app: + → Add folder") and stop at delivery.
+   `<vault>\Sources\.inbox` in the desktop app: + → Add folder") and stop at delivery.
 3. `mnemosyne_guide_submit(manifest=<guide.yaml as JSON>, pdf="<slug>.pdf", note=<one line: what it is, what it
    asked>)`. It checks the manifest and that every note id exists, and the guide waits on /review with its PDF and
    sections. If it says the file isn't there yet, wait a minute and retry.
