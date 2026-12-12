@@ -1,6 +1,6 @@
 # mnemosyne
 
-> (NOTE: This cut is almost entirely AI-maintained and updated)
+> (NOTE: This cut is almost entirely AI-maintained and updated, automatically taking cuts from what I actually work on)
 
 **Claude turns what I'm studying into flashcards, and [Anki](https://apps.ankiweb.net) brings each one back about when I'd start to forget it.**
 
