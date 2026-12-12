@@ -136,7 +136,7 @@ its kind, the trap, the fix, and the why. The profile's `graded.open_mistakes` a
 
 When he shares a lecture or a 3b1b video, or a weak card would gain from a good one, watch it before you teach from
 it. Claude reads images, not video, so watching means reading the captions and looking at the frames that matter. The
-watcher on the Obelisk keeps:
+watcher on the homelab keeps:
 - the captions (human ones first, else automatic);
 - one frame per 30 s, chosen for the most visible writing;
 - contact sheets of 12 labeled frames each.

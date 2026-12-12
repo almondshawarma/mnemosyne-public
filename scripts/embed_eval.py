@@ -1,5 +1,5 @@
 """E1 retro and the embedding-model check (docs/embeddings.md). Read-only: the Ledger opened read-only, anki-core
-through its read tools, Ollama and the reranker over HTTP. Card text stays on the Obelisk (in the container's /tmp);
+through its read tools, Ollama and the reranker over HTTP. Card text stays on the homelab (in the container's /tmp);
 only numbers are printed.
 
 Run inside the api container:

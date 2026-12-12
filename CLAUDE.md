@@ -3,7 +3,7 @@
 > **Working for anyone but Aman? Read [SETUP.md](SETUP.md) instead.** Everything below is about Aman's own server, cards,
 > and habits. Don't follow it for someone else.
 
-Mnemosyne is Aman's memory system. It is a **Helios module** that generates, verifies, schedules, and surfaces Anki cards. Anki (AnkiMobile on iPhone and iPad, Desktop on the ThinkPad) is only the review surface. This repo holds everything else.
+Mnemosyne is Aman's memory system. It is a **Helios module** that generates, verifies, schedules, and surfaces Anki cards. Anki (AnkiMobile on iPhone and iPad, Desktop on the laptop) is only the review surface. This repo holds everything else.
 
 Read before any non-trivial change:
 1. `PLAN.md` for the architecture, phases, and acceptance criteria.
@@ -34,7 +34,7 @@ Work phase by phase (P0→P6). Don't start a phase until the previous one's acce
 
 ## Development against Anki
 
-- Integration tests use the **`mnemosyne-test` user on the self-hosted sync server** (`docker compose --profile test`, `scripts/integration_p2.py`) and fixture collections built from `tests/fixtures/`. Never use Aman's sync user in tests. Devices and anki-core all sync to `helios-anki-sync` on the Obelisk; AnkiWeb isn't used.
+- Integration tests use the **`mnemosyne-test` user on the self-hosted sync server** (`docker compose --profile test`, `scripts/integration_p2.py`) and fixture collections built from `tests/fixtures/`. Never use Aman's sync user in tests. Devices and anki-core all sync to `helios-anki-sync` on the homelab; AnkiWeb isn't used.
 - `scripts/audit.py` is read-only and safe on any `.colpkg`. Use it before and after migrations and commit the JSON diff.
 - Until anki-core exists (P2), bulk edits to the real collection are generated as a diff in `docs/runs/` and applied from Anki Desktop's debug console with `scripts/anki_apply.py`. That code runs inside Anki's own process and touches only notes whose current state matches the diff's `before`. Test apply code against fixture collections (`anki` is a dev dependency), never the real profile.
 - Verify rendering on **AnkiMobile** before closing any template or audio task. Desktop rendering is not evidence. Test with the 8BitDo Micro in Keyboard mode:
@@ -116,7 +116,7 @@ scenes/          Manim scenes, by course, on mn_style.py (house style + layout c
                  bench/ (render-cost benchmarks), tests/ (`uv run --with manim==0.21.0 pytest scenes/tests`)
 config/          courses.yaml approval.yaml budget.yaml decks.yaml llm.yaml topics.yaml (tag vocabulary) annotations.yaml (Aman's slide marks) books.yaml (textbooks) clips.yaml (how long a clip keeps its video) speech.yaml (each language's voice)
 data/            anchors.yaml (curated constants, NNDC-sourced nuclear data)
-scripts/         study_file.py (file, version, mark, list study materials from the laptop) audit.py check_tex.py (a guide's LaTeX: flatten, latexmk, fail on errors/overfull/undefined refs, contact sheets) guide.py (publish a guide or exam set, propose its cards) combine_pdfs.py (an exam set's PDFs as the one filed) retag.py migrate.py speakify.py anki_apply.py (runs inside Anki Desktop) calibre_tags.py calibre_org.py (both on the Obelisk) render.py (renders a scene in the Obelisk's sandbox; --publish adds cues.py's Resolve sound kit: marker EDL + tone WAVs) render_runner.py (the host's render queue: chats' scenes, re-renders) watch.py (watches a lecture video there; --study dissects a span, here by default)
+scripts/         study_file.py (file, version, mark, list study materials from the laptop) audit.py check_tex.py (a guide's LaTeX: flatten, latexmk, fail on errors/overfull/undefined refs, contact sheets) guide.py (publish a guide or exam set, propose its cards) combine_pdfs.py (an exam set's PDFs as the one filed) retag.py migrate.py speakify.py anki_apply.py (runs inside Anki Desktop) calibre_tags.py calibre_org.py (both on the homelab) render.py (renders a scene in the homelab's sandbox; --publish adds cues.py's Resolve sound kit: marker EDL + tone WAVs) render_runner.py (the host's render queue: chats' scenes, re-renders) watch.py (watches a lecture video there; --study dissects a span, here by default)
 desktop/         notetypes/ (M-* fields, templates, CSS; created on Desktop via anki_apply.notetypes; CSS changes reach
                  existing types via anki_apply.restyle, from before/ to now, with fonts/ into media)
 docs/            audit-*.md (collection state) desktop-sessions/ runs/ weekly/ (the weekly audits' records)
@@ -143,14 +143,14 @@ drafts/          legacy: batches reviewed in the old claude.ai viewer before P2 
   - New page CSS uses the roles (`--accent`, `--face`, `--radius`, …), never raw hex. Pages link `helios.css` after
     their own `<style>`.
   - Cards carry the same tokens as hex in `desktop/notetypes/shared.css`, with the fonts as `_`-prefixed media.
-- Deploy with Docker Compose on the Obelisk. Target later: an LXC on the Proxmox host.
+- Deploy with Docker Compose on the homelab. Target later: an LXC on the Proxmox host.
 - Private access is via Tailscale; nothing is public. Exposing anything (e.g. MCP for claude.ai) needs its own security review first.
-- mnemosyne runs as its own compose project from `~/helios/mnemosyne` on the `helios_default` network (`docs/deploy.md`). Hooks in the homelab stack (telegram bot, MCP `mnemo.py`) are edited on the Obelisk with `.bak-mnemosyne` copies; Aman commits homelab himself. Copies of the hook code live in `ops/helios-hooks/`.
+- mnemosyne runs as its own compose project from `~/helios/mnemosyne` on the `helios_default` network (`docs/deploy.md`). Hooks in the homelab stack (telegram bot, MCP `mnemo.py`) are edited on the homelab with `.bak-mnemosyne` copies; Aman commits homelab himself. Copies of the hook code live in `ops/helios-hooks/`.
 - Secrets are Docker secret files in `~/helios/mnemosyne/secrets/` (gitignored), created by Aman with `scripts/obelisk_secrets.sh`. Claude never handles credentials. Never commit `.env` or tokens.
 - Backups: `ops/anki-backup.sh` runs from Aman's crontab at 07:30 UTC. The Helios stack bundle runs at 08:00 UTC. Nothing on the host may stop `helios-anki-sync` between 04:00 and 04:45 Chicago time, because the 04:15 job needs it. The previous crontab is at `~/helios/crontab.bak-mnemosyne-20260926`.
 - State lives in Ledger tables (`card_draft`, `card_source`, `course`, `exam`, `exam_material`, `ingest_job`, `paper`, `probe`, …). Add migrations; don't hand-edit.
-- Dedupe embeds with Helios's Ollama (`helios-ollama`, GPU). If it's unreachable, dedupe falls back to exact matching and every card waits for review ("similarity check unavailable"). When that shows up, check `nvidia-smi` on the Obelisk. A "Driver/library version mismatch" means the host needs a reboot, which is Aman's call.
-- Media: IPA audio is committed (`data/audio/ipa/`). ASL videos live in `~/helios/mnemosyne/media/` on the Obelisk (gitignored, mounted read-only at `/media`). Each folder has a `manifest.json` with attribution, and the writer stores files through `anki_media_store` once (`media_file`). Fetch scripts: `scripts/ipa_audio.py`, `scripts/asl_videos.py`; card builders: `scripts/ipa_cards.py`, `scripts/asl_cards.py`.
+- Dedupe embeds with Helios's Ollama (`helios-ollama`, GPU). If it's unreachable, dedupe falls back to exact matching and every card waits for review ("similarity check unavailable"). When that shows up, check `nvidia-smi` on the homelab. A "Driver/library version mismatch" means the host needs a reboot, which is Aman's call.
+- Media: IPA audio is committed (`data/audio/ipa/`). ASL videos live in `~/helios/mnemosyne/media/` on the homelab (gitignored, mounted read-only at `/media`). Each folder has a `manifest.json` with attribution, and the writer stores files through `anki_media_store` once (`media_file`). Fetch scripts: `scripts/ipa_audio.py`, `scripts/asl_videos.py`; card builders: `scripts/ipa_cards.py`, `scripts/asl_cards.py`.
 - Textbooks: the api mounts Calibre's library (`helios_cwa-library`) read-only. `config/books.yaml` lists the books; adding one is in `docs/deploy.md` ("Readings").
   - Every Calibre book carries `ai:*` status tags (born digital or scanned, whether its text can be quoted, what its outline offers) and `mnemosyne:<key>` when it's in books.yaml. `scripts/calibre_tags.py` writes them through `calibredb`; only those tags are ever touched.
   - The library's organization (2026-12-04, `docs/design/calibre-organization.md`): `kind:`, `subject:` (topics.yaml's
@@ -158,7 +158,7 @@ drafts/          legacy: batches reviewed in the old claude.ai viewer before P2 
     and Calibre-Web shelves as rules over those tags, add-only. `config/calibre.yaml` holds it; `scripts/calibre_org.py`
     applies it (dry run, then `--apply`). A new book gets an entry there, or the dry run lists it as unclassified.
 - Animations: scenes are model-written Python, so they render only in the sandbox `scripts/render.py` starts on the
-  Obelisk (no network, read-only root, no capabilities, capped CPU, memory, processes, and time). Finals land in
+  homelab (no network, read-only root, no capabilities, capped CPU, memory, processes, and time). Finals land in
   `media/render/<slug>/` and play on `/watch`; drafts stay in `.drafts/`. Read every draft's stills before publishing.
   - Any chat can submit a scene as code (`mnemosyne_clip_submit`). `scripts/render_runner.py` (Aman's crontab, every
     minute) renders each one in its own throwaway sandbox container and checks the output before publishing.
@@ -167,7 +167,7 @@ drafts/          legacy: batches reviewed in the old claude.ai viewer before P2 
     per clip from the page. Its code, stills, and metadata stay, and the page's "Render it again" queues the
     clip's own `scene.py` for the same runner.
   - Aman's style layers go into every render, read-only beside the scene:
-    - **amanim:** his technique library (`https://github.com/almondshawarma/amanim`; on the Obelisk `~/helios/amanim`,
+    - **amanim:** his technique library (`https://github.com/almondshawarma/amanim`; on the homelab `~/helios/amanim`,
       pulled nightly). Its commit is recorded in render.json. Improve it freely, with tests (`tests/test_physics.py`),
       and push.
     - **`scenes/brand.py`:** his design tokens, generated from `helios_tokens.yaml` and gitignored. mn_style maps

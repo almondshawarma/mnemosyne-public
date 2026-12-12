@@ -1,13 +1,13 @@
 # Making an animated clip for Aman's /watch page
 
 Any Claude chat with the Helios tools can publish a clip. Send the scene's code with `mnemosyne_clip_submit`. The
-Obelisk renders it in a throwaway sandbox and puts it on `/watch`, where he watches on his phone. You can't upload a
+homelab renders it in a throwaway sandbox and puts it on `/watch`, where he watches on his phone. You can't upload a
 video file; the code is the clip, and it's kept so the clip can be rendered again later.
 
 ## The loop
 
 1. **Check `mnemosyne_clips`** for one that already exists.
-1. **Read `mnemosyne_clip_toolkit`.** It returns Aman's own style, read live from the Obelisk:
+1. **Read `mnemosyne_clip_toolkit`.** It returns Aman's own style, read live from the homelab:
    - amanim, his technique library: computed fields, `lorentz_path`, Feynman lines, `sine_path`, 3D views and shapes
      (`amanim.threed`), circuits, plots (`plot_axes`, `live_graph`, `rk4`, `phase_portrait`, the Mathieu
      diagram), each with its signature and doc;
@@ -19,7 +19,7 @@ video file; the code is the clip, and it's kept so the clip can be rendered agai
 2. **Write the scene,** using the house style below. Use his course's notation; search his cards for it first.
    Compute every number from the scene's own inputs; never type a result in.
 3. **Draft it locally if you can.** If your own sandbox can run Manim, render it at `-ql` first and look at the
-   frames. That's a draft only: the clip he sees is the one the Obelisk renders from your submission.
+   frames. That's a draft only: the clip he sees is the one the homelab renders from your submission.
 4. **Submit:** `mnemosyne_clip_submit(code, title, courses="phys207, math309", topics=..., watch_for=...)`.
    `watch_for` is one or two sentences on what to notice.
 5. **Check the status:** `mnemosyne_clip_status(slug)`. A clip renders in roughly as long as it runs, so a 3-minute

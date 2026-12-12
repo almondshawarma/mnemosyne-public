@@ -29,7 +29,7 @@ RUN uv sync --frozen --no-dev --no-cache
 # /cache holds the books' full-text index, and /ledger the database in compose.solo.yaml (named volumes, which take
 # this owner when Docker creates them).
 RUN mkdir -p /cache /ledger && chown 1000:1000 /cache /ledger
-# 1000:1000 owns the Helios Ledger on the Obelisk.
+# 1000:1000 owns the Helios Ledger on the homelab.
 USER 1000:1000
 EXPOSE 8110
 HEALTHCHECK --interval=60s --timeout=5s --retries=3 \

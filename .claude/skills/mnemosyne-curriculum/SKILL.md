@@ -198,7 +198,7 @@ Against the acceptance check's *setup*: the outcome is months away.
 - The guide is filed, its decks are built (`guide.py decks`), and its cards are on /review.
 - Commit `docs/curricula/<slug>/`, the guide's folder, and any config you touched (only your files: another
   session may have work in the tree), then push. Deploy only if `src/` or `config/` changed, and tell him what
-  changed on the Obelisk.
+  changed on the homelab.
 
 ## Gotchas
 

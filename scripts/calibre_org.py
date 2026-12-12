@@ -1,4 +1,4 @@
-"""Organize his Calibre library from config/calibre.yaml: run on the Obelisk from ~/helios/mnemosyne.
+"""Organize his Calibre library from config/calibre.yaml: run on the homelab from ~/helios/mnemosyne.
 
     python3 scripts/calibre_org.py                       # dry run: every change, and books not yet classified
     python3 scripts/calibre_org.py --diff docs/runs/x.json   # also write the plan (and the snapshot it came from)

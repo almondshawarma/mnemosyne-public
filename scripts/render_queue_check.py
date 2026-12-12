@@ -1,5 +1,5 @@
 """Tells Aman (Discord/Telegram, via the stack's notify.py) when the render queue (media/render-queue, drained by scripts/render_runner.py) stops
-draining. Runs on the Obelisk every 5 minutes from his crontab, under the same bare python3 as the runner:
+draining. Runs on the homelab every 5 minutes from his crontab, under the same bare python3 as the runner:
 
     */5 * * * * /usr/bin/python3 ~/helios/mnemosyne/scripts/render_queue_check.py >> ... # mnemosyne-render-check
 

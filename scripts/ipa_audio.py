@@ -4,7 +4,7 @@ Each sound is the recording on its Wikipedia article (or the `commons:` file nam
 loudness-normalized mono mp3, which AnkiMobile plays (it doesn't reliably play Ogg). The author, license, and file
 page go in data/audio/ipa/manifest.json, and from there into each card's Source field.
 
-Needs Python 3.10+, PyYAML, ffmpeg, and the network; the Obelisk has all of them:
+Needs Python 3.10+, PyYAML, ffmpeg, and the network; the homelab has all of them:
     python3 scripts/ipa_audio.py            # everything missing (a rerun continues where the last one stopped)
     python3 scripts/ipa_audio.py ʈ ɖ        # just these symbols (refetch)
 Commit the mp3 files and manifest.json afterwards. The card writer attaches them (mnemosyne/audio.py).

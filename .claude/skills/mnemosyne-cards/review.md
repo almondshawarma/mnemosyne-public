@@ -1,6 +1,6 @@
 # Reviewing a batch on the review page
 
-Aman reviews card batches on mnemosyne's review page: **http://<obelisk>:8110/review**, on the tailnet, from his phone, iPad, or ThinkPad. He approves, edits, or rejects each card with a reason, adds notes for the batch, and marks left-out items that should have been cards. Batches you push appear in its "From Claude" tab.
+Aman reviews card batches on mnemosyne's review page: **http://<obelisk>:8110/review**, on the tailnet, from his phone, iPad, or laptop. He approves, edits, or rejects each card with a reason, adds notes for the batch, and marks left-out items that should have been cards. Batches you push appear in its "From Claude" tab.
 
 Everything lives in mnemosyne's Ledger (`review_set`, `review_item`, and the card drafts):
 - Your new cards become drafts held for him. The verify gate and dedupe still run, and their findings show on each card.
@@ -9,7 +9,7 @@ Everything lives in mnemosyne's Ledger (`review_set`, `review_item`, and the car
 - Rejecting a card that is already in Anki changes nothing there. The export lists it so you can ask him what to do.
 - Telegram never announces these batches.
 
-`review.py` sits next to this file. It needs only Python 3.12: run it with `uv run review.py …`, or with `python` directly. The API is reached from the Obelisk (`ssh obelisk`), where the tokens live in `~/helios/mnemosyne/secrets/`. Never print a token.
+`review.py` sits next to this file. It needs only Python 3.12: run it with `uv run review.py …`, or with `python` directly. The API is reached from the homelab (`ssh obelisk`), where the tokens live in `~/helios/mnemosyne/secrets/`. Never print a token.
 
 ## Push a batch
 

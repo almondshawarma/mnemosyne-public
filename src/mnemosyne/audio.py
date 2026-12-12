@@ -2,13 +2,13 @@
 
 - **IPA recordings** in data/audio/ipa/ (Wikimedia Commons, scripts/ipa_audio.py): an M-IPA card's `SoundAudio`,
   found by its Symbol. They're small, so they're committed.
-- **ASL sign videos** in video/asl/ under the media folder on the Obelisk (ASL Signbank, scripts/asl_videos.py): an
+- **ASL sign videos** in video/asl/ under the media folder on the homelab (ASL Signbank, scripts/asl_videos.py): an
   M-Sign card's `Video`, found by its Gloss. They're too big for git.
 - **Spoken language** (speak/tts.py): an M-Lang card's `TargetAudio`, its Target read aloud by the voice for its Lang,
   rendered when the card is first written.
 
 Each folder has a manifest.json mapping a key to its file and attribution. Media roots are searched in order (the
-Obelisk's media folder, then the repo's data/). A file is stored in the collection through anki-core once, and again
+homelab's media folder, then the repo's data/). A file is stored in the collection through anki-core once, and again
 only if it changes (`media_file`). Card payloads never carry these fields (`PIPELINE_OWNED`). A card with no file is
 written without one, and the card that needs it (sound → symbol, sign → meaning) then simply doesn't exist.
 """

@@ -1,4 +1,4 @@
-"""Animated clips for /watch: Manim scenes rendered on the Obelisk (scripts/render.py), one folder each.
+"""Animated clips for /watch: Manim scenes rendered on the homelab (scripts/render.py), one folder each.
 
 A clip's folder is media/render/<slug>/ under the media root: clip.mp4, stills/, render.json (its metadata), and
 scene.py, the source, which the page shows beside the clip because Aman learns Manim from it too. Drafts live in
@@ -442,7 +442,7 @@ def gallery_entry(scenes: Path, slug: str, stills: int = 8) -> dict[str, Any]:
 
 
 def toolkit(scenes: Path | None, amanim: Path | None, roots: list[Path]) -> dict[str, Any]:
-    """Everything a chat needs to write a scene in Aman's style, read from the live copies on the Obelisk: amanim's
+    """Everything a chat needs to write a scene in Aman's style, read from the live copies on the homelab: amanim's
     API (and its commit), mn_style's helpers and palette roles, and the harvest candidates."""
     out: dict[str, Any] = {"render": "ManimCE 0.21.0, Python 3.14, numpy, scipy, matplotlib; no network; 720p30",
                            "imports": ["from mn_style import *   # all of manim, plus the house style",

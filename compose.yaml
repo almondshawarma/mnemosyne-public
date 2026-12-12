@@ -1,4 +1,4 @@
-# mnemosyne on the Obelisk: its own compose project, joined to the Helios network so it can reach
+# mnemosyne on the homelab: its own compose project, joined to the Helios network so it can reach
 # helios-anki-sync, and reachable by helios-telegram / helios-mcp. See docs/deploy.md.
 #
 # Secrets live in ./secrets/ (gitignored, mode 600). Settings in ./.env (gitignored):

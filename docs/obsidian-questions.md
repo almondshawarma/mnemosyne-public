@@ -5,7 +5,7 @@ Questions you wrote on a lecture's slides live in **that lecture's Paperless stu
 - Your own notes under `## Notes` are never touched.
 - The stub already links the day the lecture was taught (`day: "[[Sep 28, 2026]]"`), so it shows in that daily note's backlinks. It also links the course.
 
-Each question is a task with a short answer and a sharper way to ask it. Tick it when you've got it; mnemosyne reads the tick back within 5 minutes, and the review page's Questions tab does the same from your phone.
+Each question is a task with a short answer and a sharper way to ask it. Tick it when you've got it. mnemosyne reads the tick back within 5 minutes, and the review page's Questions tab does the same from your phone.
 
 A brand-new lecture's stub appears with the homelab's 05:15 UTC run. Its questions join it on the next poll after that, and until then they're on the review page.
 
@@ -35,7 +35,7 @@ SORT completed ASC
 
 These build on what you already do. Change them in `config/annotations.yaml`.
 
-- **A question:** write it as a question, ending in "?". No special color is needed: on PHYS 207 L07 and PHYS 217 L06 it found 17 questions just from how you wrote them. Star a question you especially want answered.
+- **A question:** write it as a question, ending in "?". You don't need a special color: on PHYS 207 L07 and PHYS 217 L06, it found 17 questions just from how you wrote them. Star a question you especially want answered.
 - **Must-card:** your red ★, which you already use. Writing "card" or "card idea" next to something works too, the way you wrote "card ideas: what is conserved when X happens?".
 - **Anything else you write** is still read as emphasis, and it's the strongest signal for what gets carded.
 

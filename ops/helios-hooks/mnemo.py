@@ -203,14 +203,14 @@ def video_study(video, start, end, fps=6, look=""):
                  {"video": video, "start": str(start), "end": str(end), "fps": float(fps), "look": look})
 
 
-# ---- animated clips (2026-10-13): a chat's Manim scene, rendered in a sandbox on the Obelisk and shown on /watch ----
+# ---- animated clips (2026-10-13): a chat's Manim scene, rendered in a sandbox on the homelab and shown on /watch ----
 
 def clips():
     return _read("/clips")
 
 
 def clip_submit(code, title, courses="", topics="", watch_for="", replace=""):
-    """Only the scene's text goes up; the Obelisk renders it in a throwaway sandbox. Adds a render, so the propose
+    """Only the scene's text goes up; the homelab renders it in a throwaway sandbox. Adds a render, so the propose
     token is enough (docs/security/clip-submit.md in mnemosyne)."""
     split = lambda s: [x.strip() for x in s.split(",") if x.strip()] if isinstance(s, str) else list(s or [])  # noqa: E731
     body = {"code": code, "title": title, "courses": split(courses), "topics": split(topics), "watch_for": watch_for,
@@ -230,7 +230,7 @@ def clip_toolkit():
 # ---- guides (2026-11-20): a guide written in a chat, filed only when Aman taps File on /review ----
 
 def guide_submit(manifest, pdf, note=""):
-    """Only the manifest and the PDF's name go up; the PDF itself reaches the Obelisk through the synced inbox
+    """Only the manifest and the PDF's name go up; the PDF itself reaches the homelab through the synced inbox
     (<vault>/Sources/.inbox on the laptop). Holds the guide for Aman, so the propose token is enough
     (docs/security/guide-submit.md in mnemosyne)."""
     if isinstance(manifest, str):

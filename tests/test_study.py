@@ -35,7 +35,7 @@ def test_blocks_once_per_event_with_course_and_minutes(con: sqlite3.Connection) 
         add(con, acct, "abc", "PHYS 207 · Final Push 1–2", "2026-12-02T11:30:00-06:00", "2026-12-02T12:55:00-06:00",
             description="Drill A timed.\n(Claude study block: move or change freely.)")
     add(con, "personal", "lunch", "Lunch + PHYS 221 cram", "2026-12-09T12:45:00-06:00", "2026-12-09T15:00:00-06:00")
-    add(con, "personal", "obel", "Obelisk: delete old Docker copy", "2026-12-08T19:00:00-06:00", "2026-12-08T19:15:00-06:00")
+    add(con, "personal", "obel", "homelab: delete old Docker copy", "2026-12-08T19:00:00-06:00", "2026-12-08T19:15:00-06:00")
     add(con, "personal", "x", "Class", "2026-12-02T09:10:00-06:00", "2026-12-02T10:00:00-06:00", calendar="Classes")
     add(con, "personal", "gone", "MEEN 221 · old", "2026-12-03T09:00:00-06:00", "2026-12-03T10:00:00-06:00",
         status="cancelled")

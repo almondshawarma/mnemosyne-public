@@ -6,7 +6,7 @@
 
 Pulled 2026-12-04 for Aman: how fusion machines are designed, and how their systems work, from the organizations
 that build them (ITER, CFS/MIT, General Atomics' DIII-D, PPPL, ORNL, Helion, W7-X, JT-60SA, Type One, NIF) and the
-safety frameworks they answer to (IAEA, DOE, NRC). Free official copies only; nothing bought, nothing from mirrors.
+safety frameworks they answer to (IAEA, DOE, NRC). These are only free official copies: nothing bought, and nothing from mirrors.
 
 **Where things are**
 
@@ -15,7 +15,7 @@ safety frameworks they answer to (IAEA, DOE, NRC). Free official copies only; no
   - `mnemosyne_book_read iter-ebh-1 "7.3"`;
   - `mnemosyne_book_read sparc-physics-basis "ch 2"`;
   - `mnemosyne_book_search "shattered pellet"`.
-- **Paperless** holds the short documents (type Reference) and the papers (type Paper). They are filed without
+- **Paperless** holds the short documents (type Reference) and the papers (type Paper). They're filed without
   the `mnemosyne` tag. Add the tag to a paper when you start it, and the 04:15 job cards it
   (`papers.py`: its prerequisites are checked against your cards and books first).
 - **Watches** (`config/watch.yaml`) flag new versions:
@@ -31,7 +31,7 @@ for the math, so quote the equations from those images, never from the text.
 
 ## The tracks, in order
 
-Work down a track; the tracks themselves can run in parallel. Each line is *what it is → why it's on the list*.
+Work down a track. The tracks themselves can run side by side. Each line is *what it is → why it's on the list*.
 
 ### A. Foundations: the physics every machine rests on
 
@@ -40,7 +40,7 @@ Work down a track; the tracks themselves can run in parallel. Each line is *what
    diagnostics chapter, ICF. Read a chapter before the machine papers that lean on it.
 2. **Hutchinson, *Introduction to Plasma Physics I*** (MIT 22.611J notes, 2003), Calibre 119 `hutchinson-22611`:
    MIT's graduate plasma course in five chapters (shielding, drifts, collisions, fluids and MHD, waves). Free on
-   OCW, joined into one book. Beside Chen (Calibre 28), which you already know, it is the deeper second pass.
+   OCW, joined into one book. Next to Chen (Calibre 28), which you already know, it's the deeper second pass.
 
 ### B. One whole machine, start to finish: ITER
 
@@ -64,7 +64,7 @@ Work down a track; the tracks themselves can run in parallel. Each line is *what
 3. **ITR-26-009, Codes and standards for ITER's structural design**, Calibre 105 `iter-codes`: which code governs
    which component (RCC-MR, ASME, EN), and why.
 4. **ITER Technical Basis** (EDA DS 24, 2002), Calibre 102 `iter-tech-basis`: the 816-page reference behind the
-   2001 design. Dip into it from the other entries; it is not for reading straight through.
+   2001 design. Dip into it from the other entries, since it isn't meant to be read straight through.
 5. **ITER Vacuum Handbook** (ITR-19-004), Calibre 106 `iter-vacuum`, *math in images*: what a vacuum system must
    meet to connect to ITER. Pairs with your lab-vacuum work.
 
@@ -92,7 +92,7 @@ Work down a track; the tracks themselves can run in parallel. Each line is *what
    how every ITER plant system plugs into central control. EPICS underneath, like your own IOCs.
 4. ***Fusion Physics*, the diagnostics chapter**, Calibre 101: what each diagnostic measures and why.
 5. **Helion: how Polaris is measured**, Paperless 752: four of Helion's own posts (plasma,
-   neutron and electrical diagnostics, its D-T run), one bookmark each. Blog posts, not peer review.
+   neutron and electrical diagnostics, its D-T run), one bookmark each. These are blog posts, and haven't been peer reviewed.
 6. **ITER Electrical Design Handbook: EMC, earthing, cabling** (Calibre 108 `iter-emc`, 109 `iter-earthing`,
    110 `iter-cabling`, with 107 `iter-edh-codes` for the standards): how to keep a diagnostic's signal clean next
    to megawatts of power supplies. Directly useful to your hardware.

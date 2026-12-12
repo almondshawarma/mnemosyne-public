@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Run once on the Obelisk, by Aman, from the mnemosyne clone (~/helios/mnemosyne). Idempotent: existing
+# Run once on the homelab, by Aman, from the mnemosyne clone (~/helios/mnemosyne). Idempotent: existing
 # secrets are kept. Nothing is printed except file names. See docs/deploy.md.
 #
 # - random service tokens:      secrets/{anki_core_token,propose_token,approve_token}

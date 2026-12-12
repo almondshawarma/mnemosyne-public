@@ -5,7 +5,7 @@ helios-preview lists /mnt/data/helios/jobs/<id>/: meta.json (name, cmd, state, s
 own jobs; this writes them for a clip render, so a scene a chat submitted shows up there while it waits, while it
 renders (the sandbox's output, line by line), and after (the stills, a /watch link, or the error).
 
-Used by scripts/render_runner.py (chats' clips, re-renders) on the Obelisk, and by scripts/render.py (a Claude Code
+Used by scripts/render_runner.py (chats' clips, re-renders) on the homelab, and by scripts/render.py (a Claude Code
 session's render) over ssh, through the command line below. Standard library only: the runner runs on the host's
 python3. Records are only written where the jobs folder exists; anywhere else every call does nothing.
 

@@ -1,4 +1,4 @@
-"""The clip toolkit (clips.toolkit): what a chat reads before writing a scene, live from the Obelisk's copies."""
+"""The clip toolkit (clips.toolkit): what a chat reads before writing a scene, live from the homelab's copies."""
 from pathlib import Path
 
 from mnemosyne import clips

@@ -195,7 +195,7 @@ books:
     slug: young
     course: {PHYS207: [21-32], PHYS221: [17-20, 33-36]}    # PHYS 206 (ch 1-16) is done: those are self-study
     aliases: [young, university-physics, uphys, up]
-  # Hibbeler, Engineering Mechanics: Statics & Dynamics, 15th ed. (2026-10-12): one scanned PDF, OCR'd on the Obelisk,
+  # Hibbeler, Engineering Mechanics: Statics & Dynamics, 15th ed. (2026-10-12): one scanned PDF, OCR'd on the homelab,
   # with an outline from the book's contents and page labels added. Statics and Dynamics each number from p. 1, so
   # they're two entries; chapters 1-11 are Statics, 12-22 Dynamics. MEEN 221 covers 1-10, 12, and 13 (its syllabus).
   hibbeler-statics:

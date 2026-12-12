@@ -1,4 +1,4 @@
-"""Adds the mnemosyne_clip* tools to every Helios MCP instance: a chat writes a Manim scene, the Obelisk renders it in
+"""Adds the mnemosyne_clip* tools to every Helios MCP instance: a chat writes a Manim scene, the homelab renders it in
 a throwaway sandbox (scripts/render_runner.py) and publishes it on /watch, and the chat checks its stills. Submitting
 adds a render and never touches Anki, so the propose token is enough. Reviewed in docs/security/clip-submit.md.
 Additive and idempotent like the other patches: backs up to *.bak-mnemosyne-clips, refuses to run twice."""
@@ -18,7 +18,7 @@ TOOLS = '''    @mcp.tool()
     @mcp.tool()
     def mnemosyne_clip_submit(code: str, title: str, courses: str = "", topics: str = "", watch_for: str = "",
                               replace: str = "") -> dict:
-        """Publish an animation to Aman's /watch page: send the Manim scene's Python and the Obelisk renders it
+        """Publish an animation to Aman's /watch page: send the Manim scene's Python and the homelab renders it
         (ManimCE 0.21.0, 720p30, Python 3.14 with numpy and scipy, no network, no files but mn_style.py). Follow the
         mnemosyne-tutor skill's clips.md for the house style (`from mn_style import *`, MnScene, sections). courses and
         topics are comma-separated ("phys207, math309"). Returns the clip's slug: check it with

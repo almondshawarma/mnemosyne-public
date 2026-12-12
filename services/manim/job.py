@@ -1,4 +1,4 @@
-"""One render, inside a throwaway sandbox container on the Obelisk.
+"""One render, inside a throwaway sandbox container on the homelab.
 
     python /in/job.py SCENE_FILE SCENE_CLASS draft|final|publish
 

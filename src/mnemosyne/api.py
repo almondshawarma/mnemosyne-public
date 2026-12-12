@@ -1223,7 +1223,7 @@ def create_app(settings: Settings, core: Core | None = None, con: sqlite3.Connec
 
     @app.get("/clips/toolkit")
     async def clips_toolkit(_: Proposer) -> dict[str, Any]:
-        """amanim's API, the house style, and harvest candidates, read live from the Obelisk's copies."""
+        """amanim's API, the house style, and harvest candidates, read live from the homelab's copies."""
         return clips.toolkit(settings.scenes_dir, settings.amanim_dir, settings.media_roots)
 
     @app.get("/clips/{slug}")

@@ -1,18 +1,18 @@
-# Video for the tutor — plan (proposal, 2026-10-13)
+# Video for the tutor: the plan (proposed 2026-10-13)
 
-Two abilities for `mnemosyne-tutor`:
+This gives `mnemosyne-tutor` two new abilities:
 1. **Watch:** read a video (a 3Blue1Brown episode, a Strang 18.06 lecture) closely enough to quote it, point at a
    moment, and teach from it.
 2. **Make:** write and render short Manim animations for the ideas where motion *is* the content.
 
-Phase: the watch tools are tutor tools, which PLAN §10 puts in **P4**. Video on cards is media, which is **P5**. Nothing
+The watch tools are tutor tools, which PLAN §10 puts in **P4**. Video on cards is media, which is **P5**. Nothing
 here writes to the collection until step V4, and V4 needs a desktop session.
 
 Status (2026-10-13):
 - **V2 is built.** It uses ManimCE v0.21.0, pinned by digest, which Aman left to Claude's choice.
 - **Three scenes are published on `/watch`:** `math309/linear_map`, `phys207/gauss_flux`, and
   `phys207/mesh_matrix`.
-- **V1 works from Claude Code.** `scripts/watch.py` fetches captions and frames on the Obelisk and builds contact
+- **V1 works from Claude Code.** `scripts/watch.py` fetches captions and frames on the homelab and builds contact
   sheets; the video is never kept.
   - It was tested on Strang 18.06 L12, *Graphs, Networks, Incidence Matrices*: 762 human caption cues, then 86 frames
     on 8 sheets. Every board was legible.
@@ -22,7 +22,7 @@ Status (2026-10-13):
     library, and a request.
     - Requests go through a queue folder to the `watcher` compose service. It is isolated: its own network, a
       read-only root, no capabilities, and YouTube links only.
-    - None of it uses the TAMU gateway; the reading happens in Aman's own Claude conversation.
+    - None of it uses the school's gateway. The reading happens in Aman's own Claude conversation.
   - **Clips clear their own videos (2026-10-13).** A clip's video goes 14 days after its last open
     (`config/clips.yaml`), or whatever Aman sets for that clip on the page, or never. Its code stays, and the
     `renderer` service renders it again on request.
@@ -37,13 +37,13 @@ Status (2026-10-13):
       from the API, and the video is deleted before anything is written. The API also caps a span at 120 s and the
       frame rate at 12.
     - **What changed:**
-      - The image now has Debian's ffmpeg. yt-dlp uses it to fetch only the span; that's a new network client in the
-        same sandbox.
+      - The image now has Debian's ffmpeg. yt-dlp uses it to fetch only the span, which makes it a new network client
+        in the same sandbox.
       - The queue takes `<id>@<start>-<end>.json` requests. Their numbers are validated by the API and clamped again
         by the job.
-    - **From a session,** `scripts/watch.py --study` runs on the ThinkPad by default (Aman's own links, any site
-      yt-dlp reads). There it's outside any sandbox: the same pinned packages, the span in a temp folder outside
-      OneDrive, deleted afterwards.
+    - **From a session,** `scripts/watch.py --study` runs on the laptop by default (Aman's own links, any site
+      yt-dlp reads). There it runs outside any sandbox, with the same pinned packages, and the span goes in a temp
+      folder outside OneDrive that's deleted afterwards.
     - **Attribution:** every study records its creator, title, link, and license. Dense frames stay in gitignored
       folders.
   - **Still open:** a curated library (`config/videos.yaml`) to watch ahead of time, course by course.
@@ -53,7 +53,7 @@ Aman's answers (2026-10-13):
 - The **tailnet `/watch` page** is enough for now, so V4 waits.
 - Generated scenes **double as material to learn from**, through `metis:unpack`.
 - **Videos are never saved.** Only transcripts and the frames that matter are kept, which is option (a) below. The goal
-  is for the tutor to understand a video, not to archive it.
+  is for the tutor to understand a video, and keeping a copy doesn't help with that.
 - The engine is **ManimCE for now.**
 
 > **Later: try ManimGX** (note for a future session). Once it has been out a few months (past v0.1, with outside users
@@ -66,8 +66,8 @@ Aman's answers (2026-10-13):
 
 ## What exists already
 
-- **Claude can't take video directly.** The API and claude.ai accept images, not video files. So "watching" means:
-  the transcript with timestamps, plus frames picked from the right moments, sent as images. The book tools already do
+- **Claude can't take video directly.** The API and claude.ai accept images, but not video files. So "watching"
+  means the transcript with timestamps, plus frames picked from the right moments, sent as images. The book tools already do
   this for page images (`with_images` in `ops/helios-hooks/mnemo.py`), so the MCP plumbing works.
 - **Video already plays on AnkiMobile.** The 48 M-Sign cards carry Signbank videos through `audio.py`'s `ATTACH` and
   `store_once`.
@@ -75,51 +75,51 @@ Aman's answers (2026-10-13):
   tapping it on the iPhone opens YouTube at that second. No schema change is needed.
 - **`computing::manim`** is already in `config/topics.yaml`.
 
-## Make It Stick caution
+## A caution from Make It Stick
 
 Watching a good explanation feels like learning, and that feeling is mostly fluency. A video is **another angle** for a
 weak card (tutor §2), and retrieval comes right after it. The tutor never says "go watch this" and stops there.
 
 ---
 
-## Part 1 — Watch
+## Part 1: Watch
 
 ### Sources: `config/videos.yaml`, like `books.yaml`
 
-A curated list. Each entry gets: key, title, by, URL (playlist or video), license, courses, and topics. 3b1b entries
+A list I curate. Each entry gets a key, title, author, URL (playlist or video), license, courses, and topics. 3b1b entries
 also get the matching folder in `3b1b/videos` (`source_code`).
 
 | Course | First entries |
 |---|---|
 | MATH 309 (Leon, Haberman) | 3b1b *Essence of linear algebra*; Strang 18.06 (MIT OCW, CC BY-NC-SA); 3b1b *Differential equations* (heat equation, Fourier series) |
-| PHYS 207 (Young & Freedman ch 21–32) | to choose together, by chapter. There's less 3b1b here, so lectures matter more. |
+| PHYS 207 (Young & Freedman ch 21–32) | We'll choose together, by chapter. There's less 3b1b here, so lectures matter more. |
 | PHYS 221, MEEN 221, NUEN 201 | later, and only where a card keeps failing |
 
-Ad-hoc links ("watch this with me") work too. They're limited to YouTube, MIT OCW, and archive.org hosts, so a cloud
-caller can't make the Obelisk fetch arbitrary URLs.
+One-off links ("watch this with me") work too. They're limited to YouTube, MIT OCW, and archive.org, so a caller in
+the cloud can't make the homelab fetch any URL it likes.
 
 ### Fetch and index: `src/mnemosyne/videos.py` + `scripts/video_fetch.py`
 
-Runs on the Obelisk, on demand. Nothing is scheduled.
+This runs on the homelab when asked. Nothing is scheduled.
 
-1. **Metadata and chapters** come from `yt-dlp`, pinned and updated deliberately. YouTube breaks it every few months
-   (PO tokens, JS-runtime changes), so when a fetch fails, the tool says "update yt-dlp" instead of failing silently.
-2. **Transcript.** Use human captions first, then auto-captions. OCW's own transcript is best for 18.06. When there are
+1. **Metadata and chapters** come from `yt-dlp`, pinned, and updated on purpose. YouTube breaks it every few months
+   (PO tokens, JS-runtime changes), so when a fetch fails, the tool says "update yt-dlp" out loud.
+2. **The transcript.** Use human captions first, then auto-captions. OCW's own transcript is best for 18.06. When there are
    no captions, fall back to `faster-whisper`. It runs on CPU, or on the 2080 only when Ollama is idle, so dedupe never
    loses its GPU.
-3. **Frames that matter.** Fixed-interval sampling wastes images on 3b1b mid-animation and on Strang walking.
+3. **The frames that matter.** Sampling at fixed intervals wastes images on 3b1b mid-animation and on Strang walking.
    - Decode at 2 fps and keep **settled** frames: the picture has stopped changing for at least 1 s. That's the end of a
      3b1b animation, or a finished board.
    - For chalkboard lectures, also keep the **most-ink frame before each erase**.
    - Drop near-duplicates by perceptual hash.
    - Each kept frame is stored with the caption line at its timestamp.
-4. **Storage.**
+4. **Storing it.**
    - Keep the frames, about 30 MB per video, in `media/video/watch/<id>/` (gitignored, like ASL).
    - Delete the video file once frames are cut. A request for an arbitrary moment re-fetches only that second
      (`ffmpeg -ss`).
-   - The search index (SQLite FTS + Ollama embeddings) is a cache, as `library.py`'s is: delete it and it rebuilds.
+   - The search index (SQLite FTS + Ollama embeddings) is a cache, like `library.py`'s. Delete it and it rebuilds.
 
-### MCP tools: read-only, every instance, propose token (like the book tools)
+### MCP tools: read-only, on every instance, with the propose token (like the book tools)
 
 | Tool | Returns |
 |---|---|
@@ -131,22 +131,22 @@ Runs on the Obelisk, on demand. Nothing is scheduled.
 
 The loop: read the transcript, look at the contact sheet, and pull full frames only where the board or equation matters.
 
-Rough cost (image tokens ≈ w×h/750):
+About what it costs (image tokens ≈ w×h/750):
 - **A 20-minute 3b1b episode:** about 4k tokens of transcript plus about 6 contact sheets at about 1.8k each, so
   roughly 15k in total.
 - **A 50-minute Strang lecture:** about 10k of transcript plus boards.
 
-All of the watching happens in Aman's own Claude session. The server only cuts frames, so there's no gateway allowance
-and no spend.
+All of the watching happens in Aman's own Claude session. The server only cuts frames, so it uses none of the gateway's
+allowance and costs nothing.
 
-### Tutor skill: a new §2 bullet and a short §1 entry
+### The tutor skill: a new §2 bullet and a short §1 entry
 
 - **Another angle for a weak card.** Search the library for the idea, give the timestamped link and a sentence on what to
   watch for, then ask the retrieval question afterwards.
 - **Watching together.** When Aman asks "what did Strang mean at 31:40?", pull those frames and that transcript span
   and work it with him. Log the question with `mnemosyne_log_question` as usual.
 - **Cards from a video** go through `mnemosyne-cards` with `Source: "3b1b EoLA ch. 6, 7:40"` and a timestamped
-  `SourceLink`. Canon 9 (source-faithful, in the source's notation) applies as it does to a lecture.
+  `SourceLink`. Canon 9 (faithful to the source, in its notation) applies as it does to a lecture.
 - The `mnemosyne-books` skill pattern carries over: cite the moment the way it cites a page.
 
 ### V1 is done when
@@ -157,21 +157,21 @@ and no spend.
 
 ---
 
-## Part 2 — Make
+## Part 2: Make
 
-### Engine: ManimGX if it passes a bake-off, else ManimCE
+### The engine: ManimGX if it passes a bake-off, and ManimCE if not
 
 **ManimGX** ([PyPI](https://pypi.org/project/manimgx/), [repo](https://github.com/academa-labs/manimgx)) is Academa's
 engine, first released 2026-10-07. It has a Rust/wgpu core and Manim CE's API. On paper it fits this job better than
 CE:
 
-- **`manimgx inspect`** writes a storyboard PNG and checks 2D layout without rendering, and exits 1 on problems. That's
-  the feedback loop below, already built.
+- **`manimgx inspect`** writes a storyboard PNG, checks the 2D layout without rendering, and exits 1 on problems.
+  That's the feedback loop below, already built.
 - **No TeX Live.** `MathTex` is converted to Typst. On Linux with no GPU it draws on the CPU (Mesa lavapipe) with
   nothing more to install, so the sandbox image is small.
-- **Statically typed.** A type checker catches a wrong keyword before a render. At runtime, most mobjects silently
+- **It's statically typed.** A type checker catches a wrong keyword before a render. At runtime, most mobjects silently
   ignore keywords they don't accept.
-- **Fast**, by the vendor's own benchmark (11.5× ManimGL, 90× CE).
+- **It's fast,** by the vendor's own benchmark (11.5× ManimGL, 90× CE).
 
 The risks:
 - **It's v0.1.1 and six days old,** with two maintainers. Pin the version and hash, and run it only in the sandbox (a
@@ -180,32 +180,32 @@ The risks:
   `\nabla`, `pmatrix`, `aligned`) isn't documented either way. `MathTypst` is the fallback.
 - **Its behavior differs from CE in places.** Simultaneous animations on one mobject add their movements, and
   `.animate` applies its calls when the animation starts. Claude knows it only from its docs (`llms.txt`, its
-  `skills/manimgx`), not from training.
+  `skills/manimgx`), and never saw it in training.
 - **It needs Python 3.13 or newer.** That's fine in its own container, which never touches mnemosyne's 3.12
   environment.
 
-**Bake-off (the first task of V2).** Render the same two scenes in both engines, in the sandbox on the Obelisk:
+**The bake-off (V2's first task).** Render the same two scenes in both engines, in the sandbox on the homelab:
 - MATH 309: a 2×2 matrix as a transformation, with its eigenvectors staying on their span;
 - PHYS 207: flux through a Gaussian surface, with \(\oint \vec E\cdot d\vec A = Q_\text{enc}/\varepsilon_0\).
 
 Judge on four things: the formulas match the course's notation exactly, `inspect` catches real layout problems, render
-time on the Obelisk's CPU, and how many rounds Claude needs to get a clean clip. ManimGX wins ties. Since the APIs
+time on the homelab's CPU, and how many rounds Claude needs to get a clean clip. ManimGX wins ties. Since the APIs
 match, scenes port between the two either way.
 
 **ManimCE** is the fallback. Its releases are stable and versioned, and its official Docker image
 (`manimcommunity/manim`, pinned to a release tag) renders headless with TeX Live included. Models also write it more
 reliably than anything else, because most public Manim code and docs are CE.
 
-**ManimGL** is 3b1b's own engine. It isn't a candidate for generating:
+**ManimGL** is 3b1b's own engine. It isn't a candidate for making clips:
 - It renders through OpenGL and is built around an interactive window. It has no official image, and headless use needs
   Mesa+Xvfb or EGL work.
 - Its API also changes without versioning.
 - It's still useful for **reading** 3b1b's scene code (`mnemosyne_video_source`). The two dialects aren't compatible, so
-  a 3b1b scene gets *translated* to the chosen engine, not run.
+  a 3b1b scene gets *translated* to the chosen engine, and isn't run as it is.
 
 ### What gets animated
 
-Clips of 10–40 s, silent, one idea each: the canon's atomicity applied to motion. Pick ideas where a still image loses
+Clips are 10–40 s, silent, and one idea each, which is the canon's one-idea rule applied to motion. Pick ideas where a still image loses
 the point. Some examples:
 - a matrix as a transformation, and eigenvectors staying on their span;
 - Fourier partial sums and the Gibbs overshoot;
@@ -215,7 +215,7 @@ the point. Some examples:
 - a rigid body's moment balance (MEEN 221);
 - a Bateman decay chain filling and draining.
 
-### Where it renders: a sandbox on the Obelisk
+### Where it renders: a sandbox on the homelab
 
 Rendering runs code a model wrote, so it's isolated:
 
@@ -233,13 +233,13 @@ The command is `manimgx render scene.py Scene -r 1280x720 --fps 30` with ManimGX
   small `mn_style.py`. Its colors match `shared.css`, its type sizes are legible on an iPhone, and it adds safe margins
   and a background behind labels. Most model-written Manim bugs are layout bugs: overlaps and text off-screen. The style
   module removes most of them.
-- **Numbers on screen** come from `scipy.constants`, `pint`, or `anchors.yaml` inside the scene code, never typed in
-  (invariant 6). A clip that goes on a card is held to the verify gate like the card itself.
+- **Numbers on screen** come from `scipy.constants`, `pint`, or `anchors.yaml` inside the scene code, and are never
+  typed in (invariant 6). A clip that goes on a card is held to the verify gate like the card itself.
 - **Outputs** go to `media/render/<id>/`: the mp4, one still per section, and the scene source. A Ledger `render` row
-  (migration) keeps the source, its sha, the card's `MnemosyneID` if any, and its status. The source is the record; the
-  mp4 is a cache that can be re-rendered.
+  (migration) keeps the source, its sha, the card's `MnemosyneID` if any, and its status. The source is the record, and the
+  mp4 is a cache that can be rendered again.
 
-### The feedback loop is what makes it good
+### The feedback loop makes it good
 
 Claude can't see a render unless the tools show it one.
 1. **Type-check the scene.** This step is ManimGX only.
@@ -256,11 +256,11 @@ Every scene is also a worked example of Manim for him (`computing::manim`):
 - Its code carries comments on the *moves*: why this mobject, why this order, how the layout was kept clear.
 - The `/watch` page shows the code beside the clip.
 - When a scene teaches a technique he hasn't seen, `metis:unpack` turns it into a write-up and a drill in his metis
-  curriculum, with cards through the canon. Not every scene does this; only the ones with a new move.
+  curriculum, with cards through the canon. Only the scenes with a new move get this.
 
 ### Steps
 
-- **V2: Claude Code only, no new tool.** `scripts/render.py` sends a scene to the Obelisk over ssh and runs the sandbox.
+- **V2: Claude Code only, with no new tool.** `scripts/render.py` sends a scene to the homelab over ssh and runs the sandbox.
   Aman watches on a tailnet page, `/watch/<id>`, next to `/review`.
   - *Done when:* a 20 s clip for a real weak card is rendered, Claude catches and fixes at least one layout problem from
     its own stills, and Aman watches it on the iPhone over Tailscale.
@@ -285,8 +285,8 @@ Every scene is also a worked example of Manim for him (`computing::manim`):
 
 | Invariant | How this keeps it |
 |---|---|
-| No collection writes outside anki-core; no schema from server | V1–V3 never touch Anki. V4's field is added on Desktop by Aman. |
-| No paid spend (2026-10-07) | Watching happens in Aman's Claude session. Fetching, frames, Whisper, and rendering are local. Nothing uses the TAMU allowance unless he asks for a video to be carded by the pipeline. |
+| No collection writes outside anki-core, and no schema changes from the server | V1–V3 never touch Anki. V4's field is added on Desktop by Aman. |
+| No paid spend (2026-10-07) | Watching happens in Aman's Claude session. Fetching, frames, Whisper, and rendering are local. Nothing uses the school gateway's allowance unless he asks for a video to be carded by the pipeline. |
 | Cloud tools only propose | The watch tools are read-only. Render runs code, so it waits for the security review before reaching claude.ai. |
 | Numbers verified | Scene numbers come from scipy/pint/anchors, and clips on cards go through the gate. |
 | Scheduled writes only at 04:15 | Nothing is scheduled. Fetches and renders run on request. |

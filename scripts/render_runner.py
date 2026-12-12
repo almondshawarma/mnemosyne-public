@@ -1,4 +1,4 @@
-"""Render the clips waiting in media/render-queue, each in its own throwaway sandbox container. Runs on the Obelisk
+"""Render the clips waiting in media/render-queue, each in its own throwaway sandbox container. Runs on the homelab
 every minute from Aman's crontab, under flock so only one runs at a time:
 
     * * * * * flock -n /tmp/mn-render.lock python3 ~/helios/mnemosyne/scripts/render_runner.py >> ... # mnemosyne-render-runner

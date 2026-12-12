@@ -1,5 +1,5 @@
 """Card payloads a session left in metis's `cards/inbox/` because it could commit to metis but couldn't reach the api
-(the fallback of metis's unpack skill, metis:unpack). The 04:15 job proposes them, after the Obelisk's nightly pull of metis.
+(the fallback of metis's unpack skill, metis:unpack). The 04:15 job proposes them, after the homelab's nightly pull of metis.
 
 Proposing writes Ledger drafts only, never the collection, and every card is held for Aman. Re-proposing a file is
 a no-op (the payload hash), so files stay where they are and each night's run over them changes nothing.

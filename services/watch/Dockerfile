@@ -1,6 +1,6 @@
 # The watcher (watch_job.py): captions and the frames that matter from a lecture video, never the video itself; and
 # study mode (study.py's measurements of one span).
-# Built on the Obelisk: docker build -t mnemosyne-watch:1 services/watch   (scripts/watch.py runs it)
+# Built on the homelab: docker build -t mnemosyne-watch:1 services/watch   (scripts/watch.py runs it)
 # yt-dlp is pinned; YouTube changes often, so when fetching breaks, bump it here and rebuild. scripts/watch.py reads
 # the pip line to run studies locally with the same versions. Debian's ffmpeg lets yt-dlp fetch only a study's span
 # (imageio-ffmpeg's static build segfaults on network reads in this image, 2026-10-24).

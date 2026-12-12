@@ -1,11 +1,11 @@
-"""Render a Manim scene in the sandbox on the Obelisk, and bring its stills back to look at.
+"""Render a Manim scene in the sandbox on the homelab, and bring its stills back to look at.
 
     uv run scripts/render.py scenes/phys207/gauss_flux.py            # draft: 480p15, fast, for checking
     uv run scripts/render.py scenes/phys207/gauss_flux.py --final    # 720p30, published on /watch
     uv run scripts/render.py scenes/phys207/gauss_flux.py --hq       # 720p30 as a draft: what the runner would take
     uv run scripts/render.py scenes/phys207/gauss_flux.py --publish  # 1080p60 + title/end cards, to upload elsewhere
 
-An export (--publish) never touches /watch: it lands in media/render/.exports/<slug>/ on the Obelisk and comes back to
+An export (--publish) never touches /watch: it lands in media/render/.exports/<slug>/ on the homelab and comes back to
 exports/<slug>-1080p60.mp4 here, with exports/<slug>.txt: a title, description, credits and chapters to paste into the
 upload form. It also brings the sound kit for Resolve (scripts/cues.py): <slug>-markers.edl, a marker at every cue the
 scene made (its flares and hits, sections, captions, cards), and <slug>-tone-<name>.wav, one stem per computed tone.
@@ -15,15 +15,15 @@ Run it from a Claude Code session (it uses the `obelisk` ssh alias). Scene code 
 only inside a throwaway container: no network, read-only root, no capabilities, capped CPU, memory, processes, and
 time. The scene and scenes/mn_style.py go in read-only; /out is the only thing it can write.
 
-- Drafts land in media/render/.drafts/<slug>/ on the Obelisk, which /watch doesn't list.
+- Drafts land in media/render/.drafts/<slug>/ on the homelab, which /watch doesn't list.
 - Finals land in media/render/<slug>/ (clip.mp4, stills/, render.json, scene.py), which /watch serves.
 - Either way, render.json and the stills are copied to .render/<slug>/ here (gitignored), so Claude can look at each
   section's last frame before anyone else sees the clip.
 - It also shows on Helios's Jobs & Renders page (:8095) while it renders, with the sandbox's output as it comes, then
-  the stills (scripts/helios_jobs.py, run on the Obelisk).
+  the stills (scripts/helios_jobs.py, run on the homelab).
 
 Every render also gets Aman's own style layers, read-only beside the scene:
-- amanim, his technique library (fields, Lorentz paths, Feynman lines, waves), from the Obelisk's ~/helios/amanim,
+- amanim, his technique library (fields, Lorentz paths, Feynman lines, waves), from the homelab's ~/helios/amanim,
   which the nightly pull keeps current. Its commit lands in render.json. `--amanim PATH` sends a local working copy
   instead, for developing amanim and a scene together.
 - scenes/brand.py, his design tokens (generated from helios_tokens.yaml, gitignored), when it exists: mn_style.py
@@ -43,15 +43,15 @@ import sys
 import time
 from pathlib import Path
 
-IMAGE = "mnemosyne-manim:1"                # services/manim/Dockerfile, built on the Obelisk
+IMAGE = "mnemosyne-manim:1"                # services/manim/Dockerfile, built on the homelab
 HOST = "obelisk"
-REMOTE = "helios/mnemosyne/media/render"   # relative to the home directory on the Obelisk
+REMOTE = "helios/mnemosyne/media/render"   # relative to the home directory on the homelab
 ROOT = Path(__file__).resolve().parent.parent
 STYLE = ROOT / "scenes" / "mn_style.py"
 BRAND = ROOT / "scenes" / "brand.py"       # Aman's design tokens; gitignored, generated from helios_tokens.yaml
-AMANIM = "helios/amanim"                   # on the Obelisk, under home; the nightly pull keeps it current
+AMANIM = "helios/amanim"                   # on the homelab, under home; the nightly pull keeps it current
 JOB = ROOT / "services" / "manim" / "job.py"
-RECORD = "python3 ~/helios/mnemosyne/scripts/helios_jobs.py"   # the Jobs page's records, on the Obelisk
+RECORD = "python3 ~/helios/mnemosyne/scripts/helios_jobs.py"   # the Jobs page's records, on the homelab
 HELIOS_JOBS = "/mnt/data/helios/jobs"
 TIMEOUT = 300                              # seconds for a draft; a scene that needs longer is too long for a clip
 TIMEOUT_720 = 900                          # at 720p30, the same cap scripts/render_runner.py gives a chat's clip
@@ -93,7 +93,7 @@ def docker_args(name: str, in_dir: str, out_dir: str, scene: str, cls: str, qual
 
 
 def sandbox(job: str, scene: str, cls: str, quality: str) -> str:
-    """The docker command, as one shell line for the Obelisk. The name lets a timeout kill the container itself:
+    """The docker command, as one shell line for the homelab. The name lets a timeout kill the container itself:
     killing the docker client alone would leave it running."""
     name = f"mn-render-{Path(scene).stem.replace('_', '-')}"
     limit = {"final": TIMEOUT_720, "publish": TIMEOUT_PUBLISH}.get(quality, TIMEOUT)
@@ -136,7 +136,7 @@ def main() -> int:
                     help="720p30 like --final, but kept as a draft: to time a clip against the runner's cap")
     ap.add_argument("--publish", action="store_true",
                     help="1080p60 with title and end cards, to post elsewhere: lands in exports/ here, not on /watch")
-    ap.add_argument("--amanim", type=Path, help="a local amanim checkout to use instead of the Obelisk's")
+    ap.add_argument("--amanim", type=Path, help="a local amanim checkout to use instead of the homelab's")
     ap.add_argument("--kit", action="store_true",
                     help="write the Resolve sound kit (marker EDL, tone WAVs) for a draft too, into .render/<slug>/; "
                          "--publish always writes it into exports/")
@@ -193,7 +193,7 @@ def main() -> int:
         text.write_text(upload_text(meta), encoding="utf-8")
         print(f"to upload: {video}\n           {text}")
     if args.publish or args.kit:
-        # here, not at the top: render_runner.py imports docker_args from this file under the Obelisk's
+        # here, not at the top: render_runner.py imports docker_args from this file under the homelab's
         # bare python3, which has no numpy (cues.py needs it). A top-level import stopped the queue on 10-28.
         from cues import write_kit  # beside this script: the marker EDL and tone stems
         folder = EXPORTS if args.publish else local

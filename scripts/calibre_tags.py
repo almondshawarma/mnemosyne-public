@@ -1,4 +1,4 @@
-"""Tag every book in Calibre with how an AI should treat it: run on the Obelisk from ~/helios/mnemosyne.
+"""Tag every book in Calibre with how an AI should treat it: run on the homelab from ~/helios/mnemosyne.
 
     python3 scripts/calibre_tags.py            # dry run: what would change
     python3 scripts/calibre_tags.py --apply    # write it through calibredb, as Calibre's own user

@@ -18,7 +18,7 @@ stuck lectures", or Telegram's ⏳ nudge), card them here, on his own Claude acc
      "link": "<its Paperless link>"}`. The link must be the document's Paperless link: settling looks for it.
    - Lecture tag `course::<code>::lNN-<slug of the title>` on every card, as for any lecture.
    - **Propose them through the checked path** when you're in Claude Code on the laptop: `POST /inbox` with
-     `{"payload": …, "origin": "session", "checks": true}` and the approve token, run on the Obelisk over ssh
+     `{"payload": …, "origin": "session", "checks": true}` and the approve token, run on the homelab over ssh
      (the token stays there; see the obelisk-access notes). That is the pipeline's own gate: the number checks,
      dedupe, and the approval policy, so slides auto-approve and anything doubtful waits on the review page.
    - **Figure cards (canon 24)** go in the same payload, with `figure` and no `Image` or `Occlusion`. The api reads
@@ -48,7 +48,7 @@ When a returned exam or homework is tagged `mnemosyne-error` (the gateway gave u
 2. Write the debrief in exactly the format the pipeline asks the model for: `DEBRIEF` in `src/mnemosyne/graded.py`,
    with this skill's canon for the cards (M-Error for conceptual and fact misses only; `src::exam` or `src::homework`,
    the lecture's tag, `type::trap`, deck Now).
-3. `POST /graded/<doc_id>/written` with the JSON as the body and the approve token, run on the Obelisk over ssh.
+3. `POST /graded/<doc_id>/written` with the JSON as the body and the approve token, run on the homelab over ssh.
    It is checked like the model's but strictly: any problem comes back as a 422 and nothing is written. Fix and
    send it again. Once accepted, the cards wait on the review page, the mistakes reach the tutor, the stub gets the
    debrief, and the document is tagged done.

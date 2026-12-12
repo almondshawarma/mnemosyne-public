@@ -18,9 +18,9 @@ restate them.
 **Ground rules:**
 - Never buy a standard. Never fetch from a mirror of a paid one. Never create an account for him (MyNCEES, NFPA,
   ASME are his).
-- Claude never handles credentials: tokens are used in place on the Obelisk (`obelisk-access` memory).
+- Claude never handles credentials: tokens are used in place on the homelab (`obelisk-access` memory).
 - A bulk change to his library gets a dry run and a snapshot in `docs/runs/` first.
-- Deploying means telling him what changes on the Obelisk.
+- Deploying means telling him what changes on the homelab.
 - Commit only the files you changed. Another session may have work in the other checkout.
 
 ## 1. Where it goes
@@ -39,7 +39,7 @@ never cards them.
   tool)`). Record its URL and SHA-256; they become the watch's baseline.
 - **CFR parts:** run `uv run scripts/cfr_pdf.py OUT 10:20 40:261` on the laptop. It renders eCFR with a bookmark per
   §, and `cfr.json` gives each part's name, as-of date, and last amendment (the watch's baseline).
-- **NRC documents (Reg Guides, NUREGs):** nrc.gov answers scripts with 403, from both the laptop and the Obelisk,
+- **NRC documents (Reg Guides, NUREGs):** nrc.gov answers scripts with 403, from both the laptop and the homelab,
   and the ADAMS API needs a key. Don't disguise the client. Use the built-in browser:
   - Reg Guides: the Division 1 index (`nrc.gov/regulations-legislation/regulatory-guides-by-division/…`) has pages
     of 20. Each guide's row and the history rows after it carry the revision, its date, and the `ML…` PDF link. The
@@ -69,7 +69,7 @@ never cards them.
 
 ## 3. Paperless
 
-Run a script in the api container on the Obelisk (`docker compose exec -T api python /dev/stdin < x.py`) with
+Run a script in the api container on the homelab (`docker compose exec -T api python /dev/stdin < x.py`) with
 `mnemosyne.ingest.paperless.Paperless`.
 
 - `set_tags(doc, ids, document_type)` **replaces** every tag. Paperless's auto-matching mis-tags new uploads
@@ -99,7 +99,7 @@ Run a script in the api container on the Obelisk (`docker compose exec -T api py
    - an unnumbered outline means read by page;
    - a section over the page cap means read it in parts;
    - near-empty pages are pictures, and a reading attaches their images by itself.
-4. **`ai:*` tags:** on the Obelisk, `python3 scripts/calibre_tags.py` (dry run), then `--apply`.
+4. **`ai:*` tags:** on the homelab, `python3 scripts/calibre_tags.py` (dry run), then `--apply`.
 5. **Organization:** give the book a line in `config/calibre.yaml`: `kind` (one), and `subjects` in topics.yaml's names
    (`physics.em`). Then `python3 scripts/calibre_org.py` (dry run; it lists unclassified books), then `--apply`. Its
    shelves follow the tags, add-only. The design is in `docs/design/calibre-organization.md`.
@@ -124,7 +124,7 @@ Then:
 
 1. Run `uv run pytest -q tests/test_watch.py tests/test_calibre_org.py tests/test_library.py`, `ruff`, and `pyright`
    on whatever you touched in `src/`.
-2. Commit and push to main (standing OK). On the Obelisk, `git pull` and `docker compose up -d --build api`:
+2. Commit and push to main (standing OK). On the homelab, `git pull` and `docker compose up -d --build api`:
    books.yaml and watch.yaml are baked into the image.
 3. Check `/health`.
 4. `GET /books` lists the new key, and `GET /books/<key>/read?where=…` returns the right citation.

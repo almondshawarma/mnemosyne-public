@@ -1,11 +1,11 @@
-"""Watch a lecture video: captions and the frames that matter, cut on the Obelisk; the video itself is never kept.
+"""Watch a lecture video: captions and the frames that matter, cut on the homelab; the video itself is never kept.
 
     uv run scripts/watch.py https://www.youtube.com/watch?v=6-wh6yvk6uc     # fetch (once) and copy back
     uv run scripts/watch.py 6-wh6yvk6uc --frames 12:30,25:10               # the kept frames nearest those times
 
 Run it from a Claude Code session (the `obelisk` ssh alias). The work happens in the mnemosyne-watch container
 (services/watch/): it reads captions with yt-dlp, streams the video into the container's memory to pick frames, and
-writes meta.json, transcript.md, frames/, and contact sheets to media/watch/<id>/ on the Obelisk. The container has
+writes meta.json, transcript.md, frames/, and contact sheets to media/watch/<id>/ on the homelab. The container has
 network (it has to reach YouTube) but no capabilities, a read-only root, and capped memory and time.
 
 Copied back to .watch/<id>/ here (gitignored): meta.json, transcript.md, frames.json, and sheets/. Read the transcript,
@@ -15,7 +15,7 @@ images, not video.
 Study mode, for dissecting an animation Aman admires (the loop is in the mnemosyne-clips skill):
 
     uv run scripts/watch.py https://youtu.be/kYB8IZa5AuE --study 1:20-2:10 [--fps 6]   # here, on this machine
-    uv run scripts/watch.py <link> --study 1:20-2:10 --on obelisk                      # in the Obelisk's sandbox
+    uv run scripts/watch.py <link> --study 1:20-2:10 --on obelisk                      # in the homelab's sandbox
 
 A study is small (a minute of CPU), so it runs here by default: the same watch_job.py, with the packages pinned in
 services/watch/Dockerfile (uv fetches them once; with no ffmpeg installed, the imageio-ffmpeg wheel's). Only the span is
@@ -125,7 +125,7 @@ def frames(vid: str, local: Path, at: list[float]) -> None:
 # ---------- study mode ----------
 
 def pins() -> list[str]:
-    """The watcher image's pinned packages (its Dockerfile's pip line), so a study here runs what the Obelisk runs,
+    """The watcher image's pinned packages (its Dockerfile's pip line), so a study here runs what the homelab runs,
     plus a static ffmpeg for machines without one (the image has Debian's)."""
     m = re.search(r"pip install --no-cache-dir ([^\n]+)", (WATCHER / "Dockerfile").read_text(encoding="utf-8"))
     if not m:
@@ -180,7 +180,7 @@ def study(raw: str, span: str, fps: float, on: str, credit: dict[str, str]) -> i
     if "'" in source:
         raise SystemExit("a link with a quote in it isn't accepted")
     if key.startswith("file-") and on == "obelisk":
-        raise SystemExit("a video file is studied here, not on the Obelisk")
+        raise SystemExit("a video file is studied here, not on the homelab")
     flags = [x for k, v in credit.items() if v for x in (f"--{k}", v)]
     a, _, b = span.partition("-")
     start, end = seconds(a), seconds(b)

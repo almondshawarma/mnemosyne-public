@@ -39,7 +39,7 @@ TOOLS = '''    @mcp.tool()
 
     @mcp.tool()
     def mnemosyne_video_request(video: str) -> dict:
-        """Ask the watcher on the Obelisk to watch a YouTube video (a link or the 11-character id): it keeps the
+        """Ask the watcher on the homelab to watch a YouTube video (a link or the 11-character id): it keeps the
         captions and the frames that matter, never the video itself, and costs no AI tokens. A lecture takes about two
         minutes; check with mnemosyne_videos, then read it with mnemosyne_video_watch. Already watched: says so."""
         return mnemo.video_request(video)

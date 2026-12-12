@@ -1,4 +1,4 @@
-# LLM routing (CLAUDE.md: model IDs live only here). Secrets are files under secrets/ on the Obelisk.
+# LLM routing (CLAUDE.md: model IDs live only here). Secrets are files under secrets/ on the homelab.
 providers:
   tamu:                                   # TAMU AI Chat gateway, OpenAI-compatible (school material)
     kind: openai

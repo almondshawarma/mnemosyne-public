@@ -1,15 +1,15 @@
 ---
 name: mnemosyne-clips
-description: Make an animated clip for Aman's /watch page. Use whenever he asks for an animation, a video, a clip, a Manim scene, a visualization, or a picture that moves of anything he studies ("make a video showing the four subspaces", "animate the Compton shift", "show me this in 3D", "visualize the field", "draw how A moves the plane"), or when an idea is motion and a weak card needs another angle. Also when he shares a Desmos graph (its JSON state) to turn into a clip. Also for dissecting an animation he admires ("study this 3b1b span", "why does this look so good", "break down the motion here"): the study-mode loop. Writes a ManimCE scene in his house style (mn_style, his amanim library, his design tokens) and publishes it through mnemosyne_clip_submit, which renders it on the Obelisk; a video rendered in Claude's own sandbox never reaches him.
+description: Make an animated clip for Aman's /watch page. Use whenever he asks for an animation, a video, a clip, a Manim scene, a visualization, or a picture that moves of anything he studies ("make a video showing the four subspaces", "animate the Compton shift", "show me this in 3D", "visualize the field", "draw how A moves the plane"), or when an idea is motion and a weak card needs another angle. Also when he shares a Desmos graph (its JSON state) to turn into a clip. Also for dissecting an animation he admires ("study this 3b1b span", "why does this look so good", "break down the motion here"): the study-mode loop. Writes a ManimCE scene in his house style (mn_style, his amanim library, his design tokens) and publishes it through mnemosyne_clip_submit, which renders it on the homelab; a video rendered in Claude's own sandbox never reaches him.
 ---
 
 # mnemosyne-clips
 
 A clip is a short Manim animation of one idea from his courses, published on `/watch` (the review page's server, same
-token). He watches on his phone. The clip *is* its code: the Obelisk renders it in a sandbox, keeps the code, and can
+token). He watches on his phone. The clip *is* its code: the homelab renders it in a sandbox, keeps the code, and can
 render it again after the video is cleared.
 
-**Publish through the Obelisk, never your own sandbox.** A chat can't upload a video file. If you can run Manim
+**Publish through the homelab, never your own sandbox.** A chat can't upload a video file. If you can run Manim
 yourself, use it for drafts only; the clip he sees is the one `mnemosyne_clip_submit` renders.
 
 ## Where you are
@@ -27,7 +27,7 @@ yourself, use it for drafts only; the clip he sees is the one `mnemosyne_clip_su
     render with `--final`, which publishes it.
   - **From a Desmos graph** he made: `amanim.desmos` translates its math exactly, and the scene adds the story
     ([clips.md](clips.md), "From a Desmos graph").
-  - amanim is `https://github.com/almondshawarma/amanim` here (`~/helios/amanim` on the Obelisk, pulled nightly).
+  - amanim is `https://github.com/almondshawarma/amanim` here (`~/helios/amanim` on the homelab, pulled nightly).
     Improve it when a scene needs something reusable, with tests, and push.
 
 ## Pattern-match first: the gallery

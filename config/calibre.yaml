@@ -1,5 +1,5 @@
 # How his Calibre library is organized (docs/design/calibre-organization.md). scripts/calibre_org.py applies it
-# on the Obelisk: a dry run by default, --apply to write. Re-running is a no-op.
+# on the homelab: a dry run by default, --apply to write. Re-running is a no-op.
 #
 # It owns three tag families and nothing else:
 #   kind:<kind>             what sort of book it is (one per book, from `kinds`)

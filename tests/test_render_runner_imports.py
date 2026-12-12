@@ -1,4 +1,4 @@
-"""The render runner runs from Aman's crontab under the Obelisk's bare /usr/bin/python3: the standard library and
+"""The render runner runs from Aman's crontab under the homelab's bare /usr/bin/python3: the standard library and
 nothing else. Whatever it imports (render.py's docker_args, helios_jobs) must import there too. On 2026-10-28 a
 top-level `from cues import write_kit` in render.py pulled in numpy, and every run died on import with the chat's
 clips sitting in the queue. The queue's alert check (render_queue_check.py) runs there too."""
@@ -19,7 +19,7 @@ class Refuse(importlib.abc.MetaPathFinder):
         top = name.partition(".")[0]
         if top in sys.stdlib_module_names or top in local:
             return None
-        raise ModuleNotFoundError(f"not on the Obelisk's python3: {name}")
+        raise ModuleNotFoundError(f"not on the homelab's python3: {name}")
 sys.meta_path.insert(0, Refuse())
 sys.path.insert(0, scripts)
 import render_runner, render_queue_check

@@ -1,6 +1,6 @@
 """Guide filing from a chat (2026-11-20, handoff "guide filing tools"): adds to every Helios MCP instance
 - mnemosyne_guide_submit: a guide a claude.ai session wrote, held for Aman. The PDF travels by the synced inbox
-  (laptop <vault>/Sources/.inbox -> the vault's Sources/.inbox on the Obelisk); the tool sends only the manifest and
+  (laptop <vault>/Sources/.inbox -> the vault's Sources/.inbox on the homelab); the tool sends only the manifest and
   the file's name. Nothing is filed or built until he taps File on /review (invariant 7). The propose token is enough.
 - mnemosyne_guides: the guides, or one guide's section decks (cards new / seen / held / weak, cards waiting for review).
 - mnemosyne_topics: the topic:: and principle:: vocabulary (config/topics.yaml), so cards pick valid tags first time.
@@ -16,7 +16,7 @@ ANCHOR = "    if mnemo.can_approve():\n"
 TOOLS = '''    @mcp.tool()
     def mnemosyne_guide_submit(manifest: dict, pdf: str, note: str = "") -> dict:
         """File a guide you wrote for Aman (the mnemosyne-guide skill) once he approves it. First write the PDF into
-        his connected folder <vault>\\\\Sources\\\\.inbox with device_commit_files (Syncthing carries it to the Obelisk
+        his connected folder <vault>\\\\Sources\\\\.inbox with device_commit_files (Syncthing carries it to the homelab
         in seconds), then call this with `pdf` = the file's name there ("why-light.pdf") and `manifest` = the guide's
         guide.yaml as a JSON object: slug (lowercase-hyphenated; the src::guide::<slug>::s<n> tag), title (Paperless
         files it as "Guide - <title>"), deck (Why-Light -> ~Guide::Why-Light), courses (["PHYS221", ...]),

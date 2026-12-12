@@ -3,8 +3,8 @@
 # backlog is through and reviews are keeping pace with the lectures.
 walk_minutes: 60          # the whole walking hour is Anki for now
 desk_minutes: 40
-# Languages (Aman, 2026-10-31): ASL, French, and the IPA French needs, nothing else for now. French is for Paris and
-# ITER in May 2027; its share came out of Now, Core, and IPA.
+# Languages (Aman, 2026-10-31): ASL, French, and the IPA French needs, nothing else for now. French's share came out of Now,
+# Core, and IPA.
 priority_weights:         # share of governed new cards; a deck with none left passes its share on
   Now: 0.40               # was 0.45
   Core: 0.20              # was 0.25

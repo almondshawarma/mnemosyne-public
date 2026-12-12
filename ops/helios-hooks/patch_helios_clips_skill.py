@@ -8,14 +8,14 @@ import sys
 from pathlib import Path
 
 STACK = Path.home() / "helios" / "stack"
-OLD_SUBMIT = '''        """Publish an animation to Aman's /watch page: send the Manim scene's Python and the Obelisk renders it
+OLD_SUBMIT = '''        """Publish an animation to Aman's /watch page: send the Manim scene's Python and the homelab renders it
         (ManimCE 0.21.0, 720p30, Python 3.14 with numpy and scipy, no network, no files but mn_style.py). Follow the
         mnemosyne-tutor skill's clips.md for the house style (`from mn_style import *`, MnScene, sections). courses and
         topics are comma-separated ("phys207, math309"). Returns the clip's slug: check it with
         mnemosyne_clip_status, and to fix what its stills show, submit again with replace=<slug>. At most 20 a day."""
 '''
 NEW_SUBMIT = '''        """Publish an animation, video, or visualization to Aman's /watch page. Use this for any request for a video or
-        an animation of his course material: send the Manim scene's Python and the Obelisk renders it (ManimCE
+        an animation of his course material: send the Manim scene's Python and the homelab renders it (ManimCE
         0.21.0, 720p30, Python 3.14 with numpy and scipy, no network, no files but mn_style.py and amanim). A video
         rendered in your own sandbox never reaches him. Follow the mnemosyne-clips skill (clips.md; 3d.md for 3D) for
         the house style (`from mn_style import *`, MnScene or MnScene3D, sections). courses and topics are

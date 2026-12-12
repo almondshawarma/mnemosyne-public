@@ -63,7 +63,7 @@ class Settings(BaseSettings):
 
     @property
     def media_roots(self) -> list[Path]:
-        """Where pipeline media is found: the Obelisk's media folder (videos), then the repo's data/ (IPA audio)."""
+        """Where pipeline media is found: the homelab's media folder (videos), then the repo's data/ (IPA audio)."""
         return [p for p in (self.media_dir, self.repo / "data") if p is not None]
 
     @property

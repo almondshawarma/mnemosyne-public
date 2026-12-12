@@ -1,10 +1,10 @@
-"""Watch one video, inside the container scripts/watch.py starts on the Obelisk: keep what a reader needs, not the video.
+"""Watch one video, inside the container scripts/watch.py starts on the homelab: keep what a reader needs, not the video.
 
     python watch_job.py VIDEO_ID     # one video into /out (scripts/watch.py, from a session)
     python watch_job.py --serve      # the watcher service: requests from /queue (videos.py) into /watch/<id>
     python watch_job.py --study SOURCE START END [FPS] [--out DIR --tmp DIR]   # study mode: one span, densely
 
-Writes (to /out, or /watch/<id> in the service; the Obelisk's media/watch/<id>/):
+Writes (to /out, or /watch/<id> in the service; the homelab's media/watch/<id>/):
 - meta.json: title, channel, duration, license, chapters, link;
 - transcript.json: the caption segments (human captions first, YouTube's automatic ones if there are none);
 - transcript.md: the same as timestamped paragraphs, for reading;

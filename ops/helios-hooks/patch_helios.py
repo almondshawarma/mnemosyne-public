@@ -1,4 +1,4 @@
-"""Additive mnemosyne hooks for the Helios stack on the Obelisk. Backs up every file it touches to
+"""Additive mnemosyne hooks for the Helios stack on the homelab. Backs up every file it touches to
 <file>.bak-mnemosyne first and aborts before writing anything if an anchor isn't found exactly once."""
 import shutil
 import sys

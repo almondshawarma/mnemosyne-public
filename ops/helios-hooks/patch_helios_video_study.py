@@ -14,7 +14,7 @@ TOOLS = '''    @mcp.tool()
     def mnemosyne_video_study(video: str, start: str, end: str, fps: float = 6, look: str = ""):
         """Study one span (up to 120 s) of an animation Aman admires (3Blue1Brown, motion design), to dissect its
         craft with him (the "Dissecting a video" loop in the mnemosyne-clips skill: he says what he thinks works
-        first). The first call queues it for the watcher on the Obelisk (YouTube links only; a minute or two); call
+        first). The first call queues it for the watcher on the homelab (YouTube links only; a minute or two); call
         again with the same video, start, and end to read it: the motion curve as an image (holds shaded, cuts red,
         caption starts ticked), each shot's key frame with its palette, tone, and where its ink sits, the holds and
         moves with their easing, the transcript, and the attribution to cite whenever a finding or frame is used.

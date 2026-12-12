@@ -58,4 +58,4 @@ from it so far is the taste guide, `TASTE.md` in the amanim repo.
   no length, so a span past the end is cut to what's there. Portrait video gets tall filmstrip cells.
 - **A saved file** (Reddit needs a login, so download it yourself):
   `uv run scripts/watch.py <file.mp4> --study 0:00-0:14 --creator "<who>" --title "<what>" --link "<post>"`. The
-  file is read in place and never copied. It's studied on this machine, not the Obelisk.
+  file is read in place and never copied. It's studied on this machine, not the homelab.

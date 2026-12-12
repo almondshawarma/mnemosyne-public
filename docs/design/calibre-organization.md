@@ -1,6 +1,6 @@
 # Calibre organization
 
-**Tier 1** (metis D-025). A bulk change to the metadata of about 80 books in a library Aman curates by hand. It can be
+**Tier 1** (metis D-025). This is a bulk change to the metadata of about 80 books, in a library Aman curates by hand. It can be
 undone from a snapshot, and it touches no card.
 
 > Drafted by Claude, not yet reviewed by Aman (he said "you draft and execute", 2026-12-04, while studying for
@@ -28,11 +28,11 @@ it's for. That organization has to stay true as books are added, without him mai
   every course it lists, and the book is on that course's shelf.
 - **A4 Shelves are complete.** Every book whose tags match a managed shelf's rule is on that shelf. Nothing is
   removed from a shelf (his own additions stay).
-- **A5 Junk is gone, nothing else of his is.** The tags listed under `drop:` are removed. An ISBN or URL kept in a
+- **A5 The junk is gone, and nothing else of his is.** The tags listed under `drop:` are removed. An ISBN or URL kept in a
   dropped tag survives as an identifier. Every other tag of his, and every `ai:*`/`mnemosyne:*` tag, is unchanged.
 - **A6 Authors are right where a book says so.** No author name contains a stray `|`. Author sorts are "Last,
   First" and in the authors' order. A cookbook's author is set only where its own pages name the author.
-- **A7 Re-running is a no-op**, and a dry run lists every change before it is made. The run's diff and the snapshot
+- **A7 Running it again changes nothing,** and a dry run lists every change before it's made. The run's diff and the snapshot
   of the metadata from before it are kept in `docs/runs/`.
 - **A8 The tools still read the books.** After the change, `mnemosyne_books` lists the same keys and a reading of
   one book succeeds (the books tools key on Calibre ids, which don't change).
@@ -41,9 +41,9 @@ it's for. That organization has to stay true as books are added, without him mai
 
 - `config/calibre.yaml` holds each book's subjects, kind, series, and author fixes; the shelves and their rules;
   and the tags to drop. `scripts/calibre_org.py` applies it the way `calibre_tags.py` applies the `ai:*` tags: a
-  dry run by default, `--apply` writes through `calibredb` as Calibre's own user. It owns three tag families
+  dry run by default, and `--apply` writes through `calibredb` as Calibre's own user. It owns three tag families
   (`subject:`, `kind:`, `course:`), adds and removes only those, and never touches `ai:*` or `mnemosyne:*`.
-- **Tags, not custom columns.** A custom column would change the library's schema. Calibre-Web shows tags as a
+- **Tags, and no custom columns.** A custom column would change the library's schema. Calibre-Web shows tags as a
   browsable category already, and Calibre desktop nests `subject:physics.em` under `subject:physics` when
   hierarchical tags are on (Preferences → Look & feel → Tag browser).
 - **Shelves are rules over tags**, written add-only into Calibre-Web's `app.db` under SQLite's own locking (no
@@ -52,16 +52,16 @@ it's for. That organization has to stay true as books are added, without him mai
 
 ## Alternatives considered
 
-- **Calibre-Web's shelf API** needs a signed-in session, which would mean Claude handling his password. Rejected.
-- **Custom columns** (`#course`, `#kind`) are cleaner in Calibre desktop but a schema change on a library he
-  manages; tags give the same browsing in Calibre-Web.
-- **Automatic classification** (by an LLM, or by the books' own subject metadata) misfiles: the imported subjects
-  are the junk being removed. With 83 books, a reviewed list is cheap and exact.
+- **Calibre-Web's shelf API** needs a signed-in session, which would mean Claude handling his password, so it's out.
+- **Custom columns** (`#course`, `#kind`) are cleaner in Calibre desktop, but they'd change the schema of a library
+  he manages, and tags give the same browsing in Calibre-Web.
+- **Automatic classification** (by an LLM, or by the books' own subject metadata) misfiles books, since the imported
+  subjects are the junk being removed. With 83 books, a reviewed list is cheap and exact.
 
 ## Failure modes
 
 - A book added later without a config entry gets no `subject:`/`kind:`, and the dry run says so ("unclassified").
 - `calibredb set_metadata --field tags:` replaces all of a book's tags, so the script always writes the full
   merged set (his + `ai:*`/`mnemosyne:*` + its own).
-- If Calibre-Web is writing `app.db` at that moment, SQLite's busy timeout waits; on failure nothing is half-written
-  (one transaction).
+- If Calibre-Web is writing `app.db` at that moment, SQLite's busy timeout waits. If it fails, nothing is half
+  written (it's one transaction).

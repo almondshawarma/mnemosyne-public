@@ -4,7 +4,7 @@
     uv run scripts/guide.py cards docs/guides/qm-linalg [--section 7]
     uv run scripts/guide.py decks docs/guides/qm-linalg
 
-- `publish` sends guide.yaml and the PDF to POST /guides on the Obelisk: the PDF is filed in Paperless as an AI
+- `publish` sends guide.yaml and the PDF to POST /guides on the homelab: the PDF is filed in Paperless as an AI
   document (or replaces the guide's earlier copy, with the cards that link to it following), and the section decks
   build now. Without --pdf only the sections and their cards change. With --pdf it first runs guide_nav.py's
   navigation check (links resolve, outline and printed contents cover every section) and refuses a PDF that

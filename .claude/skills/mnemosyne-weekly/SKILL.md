@@ -126,7 +126,7 @@ The levers:
     - raise `FLAG` when flagged cards are nearly all approved (`flagged_outcomes`).
 - **Cards:**
   - **New cards for gaps:** write them by the canon and propose them through the checked path (`stuck.md`, step
-    4: `POST /inbox` with `checks: true`, run on the Obelisk). They go through the number checks, dedupe, and the
+    4: `POST /inbox` with `checks: true`, run on the homelab). They go through the number checks, dedupe, and the
     approval policy like any others.
   - **Fixing an existing card:** give him an Anki search (`nid:…,…`) to paste in the Browser, select all, and Mark
     (Ctrl+K). The leech doctor diagnoses each one the next morning, and he applies the fix on the Leeches tab. The

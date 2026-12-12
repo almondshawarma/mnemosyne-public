@@ -26,7 +26,7 @@ for a draft, <code>--hq</code> to time it at 720p, <code>--final</code> to publi
 <li>Limits: 870 s of rendering at 720p30 and 20 submissions a day. A clip waits while another renders.</li></ul>
 <h3>Any other job (Blender, a Manim script, a long command)</h3><ul>
 <li><b>From a Helios chat:</b> <code>submit_job</code>, kind <code>demo</code>, <code>blender</code>, or <code>manim</code>.</li>
-<li><b>On the Obelisk:</b> <code>~/helios/stack/tools/helios_job.py &lt;name&gt; "&lt;command&gt;"</code>.</li></ul>
+<li><b>On the homelab:</b> <code>~/helios/stack/tools/helios_job.py &lt;name&gt; "&lt;command&gt;"</code>.</li></ul>
 </details>"""  # mnemosyne-preview
 
 

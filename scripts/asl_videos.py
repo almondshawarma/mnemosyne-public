@@ -5,7 +5,7 @@ conditions of use invite saving its videos. Each sign's citation-form video is r
 downloaded once, and re-encoded small (360p, no audio, H.264, under anki-core's 1 MB media limit). It's recorded in
 manifest.json with the attribution the license needs. Requests are spaced out: it's an academic server.
 
-Run on the Obelisk (ffmpeg, network, and the media folder the api mounts read-only):
+Run on the homelab (ffmpeg, network, and the media folder the api mounts read-only):
     python3 scripts/asl_videos.py              # every sign in data/asl.yaml without a video yet
     python3 scripts/asl_videos.py --first 50   # just the first 50 of the list
 Then build the cards with scripts/asl_cards.py. The writer attaches each video by its meaning (mnemosyne/audio.py).

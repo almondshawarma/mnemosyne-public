@@ -1,6 +1,6 @@
 {
   "name": "mnemosyne",
-  "description": "mnemosyne-cards (the card canon), mnemosyne-tutor (tutoring from his Anki), mnemosyne-books (his textbooks: quote, cite, practice problems), mnemosyne-clips (animated clips for /watch, rendered on the Obelisk), mnemosyne-guide (a first-principles guide to any topic, filed in Paperless, with a deck per section). mnemosyne-sources (onboarding a book or document: Calibre or Paperless, books.yaml, tags and shelves, the source watch). mnemosyne-curriculum (a self-paced course on any topic, or a school course augmented: units in Obsidian, a companion guide, decks, Todoist, metis calibration). The unpack skill lives in the metis plugin (metis:unpack).",
+  "description": "mnemosyne-cards (the card canon), mnemosyne-tutor (tutoring from his Anki), mnemosyne-books (his textbooks: quote, cite, practice problems), mnemosyne-clips (animated clips for /watch, rendered on the homelab), mnemosyne-guide (a first-principles guide to any topic, filed in Paperless, with a deck per section). mnemosyne-sources (onboarding a book or document: Calibre or Paperless, books.yaml, tags and shelves, the source watch). mnemosyne-curriculum (a self-paced course on any topic, or a school course augmented: units in Obsidian, a companion guide, decks, Todoist, metis calibration). The unpack skill lives in the metis plugin (metis:unpack).",
   "author": {
     "name": "Aman Sharma"
   }

@@ -1,4 +1,4 @@
-"""P2 integration test against the TEST sync user only (runs in the `integration` image on the Obelisk).
+"""P2 integration test against the TEST sync user only (runs in the `integration` image on the homelab).
 
     python scripts/integration_p2.py seed    # build a test collection (M-* types, decks) and full-upload it
     python scripts/integration_p2.py run     # propose → approve → write via anki-core-test → verify from a fresh client

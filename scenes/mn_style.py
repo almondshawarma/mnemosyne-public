@@ -1,7 +1,7 @@
 """House style for mnemosyne's Manim scenes, and a layout check that runs at every section break.
 
 Scenes are ManimCE (the version is pinned in scripts/render.py) and start with `from mn_style import *`, which also
-brings in all of manim. They render in a sandbox on the Obelisk and play on /watch, mostly on an iPhone. So:
+brings in all of manim. They render in a sandbox on the homelab and play on /watch, mostly on an iPhone. So:
 
 - Colors are Aman's design tokens (brand.py, generated from his helios_tokens.yaml), the same look as his own
   videos. Technique comes from amanim, his library, which every render has beside the scene: `from amanim import ...`.

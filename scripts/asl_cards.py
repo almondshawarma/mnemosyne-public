@@ -2,7 +2,7 @@
 
     uv run scripts/asl_cards.py MANIFEST [--first N] > asl.json
 
-MANIFEST is the media folder's video/asl/manifest.json, copied from the Obelisk. One note per sign: meaning → sign
+MANIFEST is the media folder's video/asl/manifest.json, copied from the homelab. One note per sign: meaning → sign
 it (you sign, then compare with the video), and video → meaning. The video isn't in the payload: the writer attaches
 it by meaning. Cards go to Lang::ASL, which has to exist on Desktop first (docs/desktop-sessions/2026-10-asl.md).
 """

@@ -3,7 +3,7 @@ for 2 s (the case where a ThreeDScene redraws everything on every frame), and ti
 
     uv run scripts/render.py scenes/bench/cost_3d.py --hq --amanim ../amanim
 
-writes bench.json beside the draft on the Obelisk (media/render/.drafts/cost-3d/). The numbers are seconds of
+writes bench.json beside the draft on the homelab (media/render/.drafts/cost-3d/). The numbers are seconds of
 rendering per second of video at the quality rendered, and they go into the clips skill's 3d.md cost table. Not a clip:
 there's nothing to watch.
 """
