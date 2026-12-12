@@ -49,3 +49,7 @@ Anki syncs your devices through AnkiWeb, which is free and works fine here. You 
 ## Thanks
 
 To everyone who makes [Anki](https://apps.ankiweb.net), which is free and open source. Buying the iPhone app helps fund it. Cards reach the server through raslab's [anki-sync-mcp](https://github.com/raslab/anki-sync-mcp). This project isn't affiliated with either.
+
+## License
+
+The code is [MIT](LICENSE). The fonts, the IPA recordings, and `services/anki-core` keep their own licenses, which sit beside them.
